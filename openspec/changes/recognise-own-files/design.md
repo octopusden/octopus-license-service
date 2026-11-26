@@ -1,0 +1,81 @@
+## Context
+
+- Builds on `skip-non-library-files` (layers skipped before naming) and `recognise-own-packages` (module ids of the builds read recorded in `LibraryTable`, rule C). Both land first; the spec deltas here restate their text.
+- `ChecksumNamer.name(table)`, per checksum-only id: skip when named after an internal group; else `store.bySha256`; a copy in an own repository → `table.recordCopyInOwnRepository(sha256)`; else the first copy with a Maven layout renames it.
+- `Ownership.isOurs(id, copyInOwnRepository)` decides a checksum-only id by `isInternalFileName` or the recorded copy. `isOwnRepository(repo) = repo.endsWith("local") && prefixes.any { repo.startsWith(it) }`.
+- `JfrogPorts(url, token, xrayPoll)` builds one `ArtifactoryClassicClient`; `ArtifactoryArtifactStore` queries it by AQL.
+- The unidentified rows of ours in the run of all external components:
+
+| Seen as | Where its evidence is | Rule |
+|---|---|---|
+| `portal-core-2.4.0.jar` inside `portal-2.4.0.zip`, module `org.example.portal:portal-core:2.4.0` in the zip's build | the builds read | own artifact, by module |
+| `portal-core-2.4.0.jar`, built by another component, stored as `org/example/portal/portal-core/2.4.0/portal-core-2.4.0.pom` | our repository, by name | own artifact, by name search |
+| a jar whose sha256 is in `rnd-maven-release-cold-cache` | our repository, a name the prefix rule misses | own repository patterns |
+| `processing-client-3.1.0.jar`, released years ago, archived out of the main Artifactory | the cold Artifactory | cold lookup |
+| `wallet-app-release.apk`, `classes.jar` in `sample-sdk-4.13.3.aar` | the file itself | apps and SDKs |
+
+## Goals / Non-Goals
+
+**Goals:**
+- A checksum-only file of ours is `INTERNAL` whenever a build, a stored copy or its own kind proves it.
+- No third-party file becomes ours by a coincidence of names.
+
+**Non-Goals:**
+- Ownership of named packages: `recognise-own-packages`.
+- Naming a file of ours by a fuzzy match (same name, other version).
+
+## Decisions
+
+### 1. Own repositories are patterns
+
+- `OwnershipRules.ownRepositories: List<String>`, each a whole-name pattern where `*` matches any run of characters and every other character matches itself.
+- `isOwnRepository(repo)`: the name matches any pattern.
+- Configuration: `license-service.ownership.own-repositories`. The old `own-repository-prefixes` stays readable: each prefix `p` is added as the pattern `p*local`. Both lists are joined; at least one entry in all is required.
+- Patterns, not a list of names: repository names follow conventions (`rnd-*-local`), and a new repository of the same convention needs no config change.
+
+### 2. Ownership facts of one scan
+
+- `OwnershipFacts` and `Ownership.isOurs(id, facts)` come from `recognise-own-packages` (its Decision 5): `ownChecksums` and `buildModules`.
+- This change adds one fact: `aarEntries`, the entries of the released files that are `.aar`, for Decision 6.
+- `ownChecksums` gains two sources: a cold copy in one of our repositories (Decision 4) and a name-search hit (Decision 3).
+
+### 3. Named after an artifact of ours
+
+- The stem is the file name without `.jar`. The candidates for `<artifactId>-<version>` are the stem and each prefix of it that ends right before a `-` and itself contains a `-`: `portal-core-2.4.0-plain` gives `portal-core-2.4.0-plain`, `portal-core-2.4.0` and `portal-core`.
+- A candidate is proven when it equals `<artifactId>-<version>` of:
+  - **a module of the builds read**, whose group is an internal group. No call. Done in `Ownership`, from the facts.
+  - else **a stored file** found by one AQL name search: `$or` of `name $match "<candidate>.*"` and `"<candidate>-*"` over all candidates, kept when the copy's repository is ours, its path ends in `{artifactId}/{version}` and the group before it is an internal group. Done in `ChecksumNamer`; a hit records the checksum as ours.
+- The internal-group condition on the stored copy is what keeps a vendor jar uploaded by hand to our repository out (its path carries the vendor's group).
+- `ArtifactStore.byNames(prefixes: List<String>): List<StoredFile>`, memoized per scan like the other queries.
+- The version must be part of the match: the stem has to start with `<artifactId>-<version>` and continue with nothing or `-`.
+
+### 4. The cold Artifactory
+
+- A second `ArtifactStore`, optional, from `license-service.cold-artifactory.url` and `.token`. `JfrogPorts` builds its client when the URL is set; `ScanPorts.coldStore: ArtifactStore?`.
+- Asked by `bySha256` only, only when the main store returned no copy at all.
+- Its copies go through the same steps as the main store's: a copy in an own repository → ours; else a Maven layout renames the file, and a Maven id of an internal group is ours by the existing rule.
+- Unreachable → `InventorySourceUnavailableException`, as the main store: a report never depends on which store answered.
+- URL set without a token → the service does not start; token without URL → ignored.
+
+### 5. Order in `ChecksumNamer`
+
+- Per checksum-only id, first match wins: layer (skip) → internal file name (ours) → own artifact by module (ours, no call) → main `bySha256` (own repository: ours; Maven layout: rename) → cold `bySha256` when the main store had no copy → name search (ours).
+- The checksum lookups come before the name search: a checksum is the stronger evidence, and a renamed third-party file must not be claimed by a name.
+
+### 6. Our Android apps and SDKs
+
+- In `Ownership.isOurs`: a checksum-only file named `*.apk` is ours; a file named `classes.jar` is ours when its `foundIn` is not empty and every entry is a released `.aar`.
+- An app in our release is ours: third-party apps are not shipped inside our distributions.
+- `classes.jar` is the code an `.aar` was compiled from; directly in our released `.aar`, it is that module's code. Inside an `.aar` nested in a zip, the `.aar` may be a dependency, so it is left alone.
+
+## Out of Scope
+
+- A name match without the version: see the proposal.
+- Name search in the cold Artifactory: its repositories hold old releases, found by checksum; no rows in the run needed a name search there.
+
+## Risks / Trade-offs
+
+- A too-broad pattern in `own-repositories` makes vendor files stored there by checksum ours. Mitigated by the config review; patterns stay per convention.
+- A candidate split can match a different artifact (`portal-core-2.4.0-1.jar` against the module `portal-core:2.4.0`, read as classifier `1`). Accepted: the match still needs one of our modules or our stored files of that exact name and version.
+- The name search costs one AQL query per checksum-only file still unnamed after the checksum lookups. Bounded by the number of such files (417 distinct in the run), memoized per scan.
+- The cold Artifactory's hits cannot be measured offline. Measured by rerunning the components with `own_name` rows (task 6).
