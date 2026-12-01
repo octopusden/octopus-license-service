@@ -43,6 +43,9 @@ license-service:
   # (golang: [git.example.com], helm: [observability-suite]); a maven key stops the service.
   # Optional: cold-artifactory url, where old releases are archived, with its token from Vault; a url
   # without a token stops the service. When it cannot be asked, a report goes on without it.
+  # public-sources: when enabled, outside packages Xray and Artifactory know nothing of are asked of
+  # deps.dev, pub.dev, the CocoaPods CDN and GitHub, by id or checksum only. List our own packages of
+  # those types in ownership internal-names first. Optional there: public-sources github-token, from Vault.
   license-registry:
     refresh-interval: PT15M
     retry-interval: PT1M
@@ -52,3 +55,11 @@ license-service:
   license-texts:
     download-timeout: PT10S
     failure-retry-after: PT5M
+  public-sources:
+    enabled: false
+    timeout: PT15S
+    cache-ttl: PT24H
+    deps-dev-url: https://api.deps.dev
+    pub-dev-url: https://pub.dev
+    cocoapods-cdn-url: https://cdn.cocoapods.org
+    github-api-url: https://api.github.com

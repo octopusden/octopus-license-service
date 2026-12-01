@@ -4,10 +4,12 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.octopusden.octopus.license.inventory.impl.FakeLicenseDatabase
+import org.octopusden.octopus.license.inventory.impl.FakePublicRegistry
 import org.octopusden.octopus.license.inventory.impl.OWNERSHIP
 import org.octopusden.octopus.license.inventory.impl.shared.LibraryTable
 import org.octopusden.octopus.license.inventory.impl.shared.Ownership
 import org.octopusden.octopus.license.inventory.model.Evidence.BUILD_RECORD
+import org.octopusden.octopus.license.inventory.model.LicenseSource
 import org.octopusden.octopus.license.inventory.model.PackageId
 
 class LicenseFillerTest {
@@ -50,5 +52,52 @@ class LicenseFillerTest {
         LicenseFiller(database).fill(table)
 
         assertEquals(emptyList<List<String>>(), database.asked)
+    }
+
+    @Test
+    @DisplayName("still without a license after the database: the public registry's, under PUBLIC_REGISTRY")
+    fun publicRegistry() {
+        found("pkg:pub/http@0.13.6")
+        found("pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.17.0")
+        val database = FakeLicenseDatabase(mapOf("pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.17.0" to setOf("Apache-2.0")))
+        val registry = FakePublicRegistry(mapOf("pkg:pub/http@0.13.6" to setOf("BSD-3-Clause")))
+
+        LicenseFiller(database, registry).fill(table)
+
+        assertEquals(listOf("pkg:pub/http@0.13.6"), registry.asked)
+        assertEquals(
+            mapOf(
+                "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.17.0" to
+                    mapOf(LicenseSource.LICENSE_DATABASE to setOf("Apache-2.0")),
+                "pkg:pub/http@0.13.6" to mapOf(LicenseSource.PUBLIC_REGISTRY to setOf("BSD-3-Clause")),
+            ),
+            table.libraries().associate { it.id.toString() to it.licensesBySource },
+        )
+    }
+
+    @Test
+    @DisplayName("ours by internal names or as a local Go module: never sent to a public registry")
+    fun oursNotSentOut() {
+        val ownership = OWNERSHIP.copy(internalNames = mapOf("pub" to listOf("sample_sdk")))
+        val table = LibraryTable(Ownership(ownership))
+        listOf("pkg:pub/sample_sdk@0.0.1", "pkg:golang/local-module@(devel)", "pkg:pub/http@0.13.6").forEach {
+            table.add(PackageId.parse(it), emptySet(), BUILD_RECORD, "zip")
+        }
+        val registry = FakePublicRegistry()
+
+        LicenseFiller(FakeLicenseDatabase(), registry).fill(table)
+
+        assertEquals(listOf("pkg:pub/http@0.13.6"), registry.asked)
+    }
+
+    @Test
+    @DisplayName("a package with a license from any source is not sent to a public registry")
+    fun licensedNotAsked() {
+        found("pkg:pub/http@0.13.6", "BSD-3-Clause")
+        val registry = FakePublicRegistry()
+
+        LicenseFiller(FakeLicenseDatabase(), registry).fill(table)
+
+        assertEquals(emptyList<String>(), registry.asked)
     }
 }

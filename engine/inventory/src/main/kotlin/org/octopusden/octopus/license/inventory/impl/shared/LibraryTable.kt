@@ -61,9 +61,13 @@ internal class LibraryTable(
     fun addLicenses(
         id: PackageId,
         licenses: Set<String>,
+        source: LicenseSource,
     ) {
-        rows[id]?.addLicenses(licenses, LicenseSource.LICENSE_DATABASE)
+        rows[id]?.addLicenses(licenses, source)
     }
+
+    /** By what is known so far: final once every file is read and checksum naming has run. */
+    fun isOurs(id: PackageId): Boolean = rows[id]?.let { ownership.isOurs(id, facts(), it.foundIn) } ?: false
 
     private fun Row.addLicenses(
         names: Set<String>,
@@ -89,7 +93,7 @@ internal class LibraryTable(
     }
 
     fun libraries(): List<FoundLibrary> {
-        val facts = OwnershipFacts(ownChecksums.toSet(), buildModules, aarEntries.toSet())
+        val facts = facts()
         return rows
             .map { (id, row) ->
                 FoundLibrary(
@@ -102,6 +106,8 @@ internal class LibraryTable(
                 )
             }.sortedBy { it.id.toString() }
     }
+
+    private fun facts() = OwnershipFacts(ownChecksums.toSet(), buildModules, aarEntries.toSet())
 
     private companion object {
         val SOURCE_OF = mapOf(Evidence.BINARY_SCAN to LicenseSource.BINARY_SCAN, Evidence.SBOM to LicenseSource.SBOM)

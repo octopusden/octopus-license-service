@@ -15,6 +15,7 @@ import org.octopusden.octopus.license.inventory.model.Finding
 import org.octopusden.octopus.license.inventory.model.FindingCode.NOT_IN_XRAY
 import org.octopusden.octopus.license.inventory.model.FindingCode.NOT_SCANNABLE
 import org.octopusden.octopus.license.inventory.model.FindingCode.NO_DISTRIBUTION
+import org.octopusden.octopus.license.inventory.model.FindingCode.PUBLIC_SOURCE_UNAVAILABLE
 import org.octopusden.octopus.license.inventory.model.FoundLibrary
 import org.octopusden.octopus.license.inventory.model.LicenseSource
 import org.octopusden.octopus.license.inventory.model.ReleasedFile
@@ -297,6 +298,23 @@ class JfrogLicenseInventoryScannerTest {
 
         assertEquals(listOf(Finding(NOT_IN_XRAY, zipEntry, "Xray has not indexed this file")), inventory.findings)
         assertEquals(setOf(BUILD_RECORD), inventory.releasedFiles.single().evidence)
+    }
+
+    @Test
+    @DisplayName("a public source that could not answer: one note per source, after the file findings")
+    fun publicSourceUnavailable() {
+        workedExample()
+        val registry = FakePublicRegistry(unavailable = mapOf("pub.dev" to 40))
+        val withRegistry =
+            JfrogLicenseInventoryScanner({ ScanPorts(records, store, scanner, database, publicRegistry = registry) }, OWNERSHIP)
+
+        assertEquals(
+            listOf(
+                Finding(NOT_SCANNABLE, "$GROUP:$COMPONENT-config:yaml", "plain file, Xray does not index this type"),
+                Finding(PUBLIC_SOURCE_UNAVAILABLE, "pub.dev", "40 lookups left unanswered"),
+            ),
+            withRegistry.scan(workedTarget, FULL_WAIT).findings,
+        )
     }
 
     @Test

@@ -1,95 +1,105 @@
 ## 1. Port and adapters (Decisions 1, 2)
 
-- [ ] 1.1 Write failing unit tests, each adapter against a stub HTTP server:
-  - [ ] 1.1.1 `DepsDevClient`: Go `blevesearch/segment` `0.9.1` asks `…/versions/v0.9.1` and returns `Apache-2.0`
-  - [ ] 1.1.2 `DepsDevClient`: a version already starting with `v` is not prefixed again
-  - [ ] 1.1.3 `DepsDevClient`: 404 returns `null`; 500, 429 and a timeout throw `PublicRegistryUnavailableException`
-  - [ ] 1.1.4 `DepsDevClient`: the hash query sends the sha256 as base64 and returns the Maven key; npm-only results return `null`
-  - [ ] 1.1.5 `DepsDevClient`: several Maven results, the one whose artifact the file name starts with wins (`catalina-ha.jar` → `tomcat-catalina-ha`), else the first by name and version
-  - [ ] 1.1.6 `PubDevClient`: tags `license:bsd-3-clause`, `license:osi-approved` give `BSD-3-Clause`; an unknown tag is kept as written
-  - [ ] 1.1.7 `CocoaPodsCdnClient`: the shard path of `Alamofire` is `d/a/9`; license as a string and as `{type}` both read
-  - [ ] 1.1.8 `CocoaPodsCdnClient`: `GoogleUtilities@7.13.3#Logger` asks the `GoogleUtilities` podspec
-  - [ ] 1.1.9 `GitHubClient`: `license.spdx_id` returned; `NOASSERTION` returns `null`; the token, when set, is sent as a bearer token
-  - [ ] 1.1.10 `GitHubClient`: 403 with `x-ratelimit-remaining: 0` throws as unavailable; 403 otherwise returns `null`
-  - [ ] 1.1.11 `RoutingPublicRegistry`: a `golang` module that deps.dev does not know falls back to GitHub only under `github.com/`
-  - [ ] 1.1.12 `RoutingPublicRegistry`: `(devel)` and a 64-hex version skip deps.dev
-  - [ ] 1.1.13 `RoutingPublicRegistry`: `github.com/grafana/grafana/pkg/plugins` maps to the repository `grafana/grafana`
-  - [ ] 1.1.14 `RoutingPublicRegistry`: `pypi`, `cpp` and `helm` return `null` without a call
-- [ ] 1.2 Implement:
-  - [ ] 1.2.1 `impl/port/PublicRegistry.kt`: the port
-  - [ ] 1.2.2 `exception/PublicRegistryUnavailableException.kt`
-  - [ ] 1.2.3 `impl/adapter/publicregistry/DepsDevClient.kt`, `PubDevClient.kt`, `CocoaPodsCdnClient.kt`, `GitHubClient.kt`
-  - [ ] 1.2.4 `impl/adapter/publicregistry/RoutingPublicRegistry.kt`: routing by type and the Go fallback
-  - [ ] 1.2.5 `impl/adapter/publicregistry/NoPublicRegistry.kt`: answers `null`, used when disabled
-- [ ] 1.3 Confirm `:license-inventory:test` passes.
+- [x] 1.1 Write unit tests, each adapter against a stub HTTP server (`StubRegistries`). Answers are shaped as the real registries gave them on 2026-12-01:
+  - [x] 1.1.1 `DepsDevClient`: Go `blevesearch/segment` `0.9.1` asks `…/versions/v0.9.1` and returns `Apache-2.0`
+  - [x] 1.1.2 `RoutingPublicRegistry`: a version already starting with `v` is not prefixed again
+  - [x] 1.1.3 `DepsDevClient`: 404 and an empty license list return `null`; 500, 429 and a timeout throw `PublicRegistryUnavailableException`
+  - [x] 1.1.4 `DepsDevClient`: the hash query sends the sha256 as base64; npm results are dropped, Maven kept
+  - [x] 1.1.5 `RoutingPublicRegistry`: among several Maven results, the one whose artifact name and the file name without its extension contain one another wins (`catalina-ha.jar` → `tomcat-catalina-ha`), else the first by name and version
+  - [x] 1.1.6 `PubDevClient`: `license:bsd-3-clause` gives `BSD-3-Clause`; `fsf-libre`, `osi-approved` and `unknown` are not licenses; an unlisted tag is kept as written
+    - `license:unknown` added after the probe: pub.dev gave it for 3 of the run's packages.
+  - [x] 1.1.7 `CocoaPodsCdnClient`: the shard of `Alamofire` is `d/a/2` and of `GoogleUtilities` `0/8/4` (md5 computed apart from the code); license as a string and as `{type}` both read
+    - The plan said `d/a/9` for Alamofire: wrong, corrected from the md5.
+  - [x] 1.1.8 `RoutingPublicRegistry`: `GoogleUtilities@7.13.3#Logger` and `#Network` ask the `GoogleUtilities` podspec once
+  - [x] 1.1.9 `GitHubClient`: `license.spdx_id` returned; `NOASSERTION` returns `null`; the token is sent as a bearer token, and no header without one
+  - [x] 1.1.10 `GitHubClient`: 403 with `x-ratelimit-remaining: 0` throws as unavailable; 403 otherwise returns `null`
+  - [x] 1.1.11 `RoutingPublicRegistry`: a `golang` module that deps.dev does not know falls back to GitHub, only under `github.com/`
+  - [x] 1.1.12 `RoutingPublicRegistry`: `(devel)` and a 64-hex version skip deps.dev
+  - [x] 1.1.13 `RoutingPublicRegistry`: `github.com/grafana/grafana/apps/dashboard` and `github.com/grafana/grafana` both map to `grafana/grafana`, asked once
+  - [x] 1.1.14 `RoutingPublicRegistry`: `pypi`, `maven` and `npm` return `null` without a call
+  - [x] 1.1.15 `RoutingPublicRegistry`: deps.dev failing for a Go module does not fall back to GitHub (added on review)
+- [x] 1.2 Implement:
+  - [x] 1.2.1 `impl/port/PublicRegistry.kt`: the port, with `unavailable()` and `None`
+  - [x] 1.2.2 `exception/PublicRegistryUnavailableException.kt`
+  - [x] 1.2.3 `impl/adapter/publicregistry/PublicHttp.kt`; `impl/adapter/publicregistry/client/`: `DepsDevClient.kt`, `PubDevClient.kt`, `CocoaPodsCdnClient.kt`, `GitHubClient.kt`
+  - [x] 1.2.4 `impl/adapter/publicregistry/RoutingPublicRegistry.kt`: routing by type, the Go fallback, the choice among Maven answers
+  - [x] 1.2.5 `PublicRegistry.None` instead of a `NoPublicRegistry` class: an object on the port is enough
+  - [x] 1.2.6 `impl/adapter/publicregistry/PublicSources.kt`: the adapters and cache for the service, `forScan()` per scan (added on review)
+- [x] 1.3 Confirm `:license-inventory:test` passes. Green: `PublicRegistryAdaptersTest` 10, `RoutingPublicRegistryTest` 14.
 
 ## 2. Licenses of outside packages (Decisions 3, 5)
 
-- [ ] 2.1 Write failing unit tests:
-  - [ ] 2.1.1 `LicenseFillerTest`: a `pub` package without a license gets pub.dev's under `PUBLIC_REGISTRY`
-  - [ ] 2.1.2 `LicenseFillerTest`: a Maven package Xray's database answers is not asked of the public registry
-  - [ ] 2.1.3 `LicenseFillerTest`: a package of ours by `internal-names` is never asked
-  - [ ] 2.1.4 `LicenseFillerTest`: a Go module of ours by rule B (no dot) is never asked
-  - [ ] 2.1.5 `LibraryTableTest`: `addLicenses` records the given source; `LICENSE_DATABASE` stays the source for Xray's answers
-- [ ] 2.2 Implement:
-  - [ ] 2.2.1 `model/LicenseSource.kt`: `PUBLIC_REGISTRY`
-  - [ ] 2.2.2 `impl/shared/LibraryTable.kt`: `addLicenses(id, licenses, source)` and `isOurs(id)`
-  - [ ] 2.2.3 `impl/completing/LicenseFiller.kt`: asks the public registry after Xray's database, for outside packages only
-- [ ] 2.3 Confirm `:license-inventory:test` and `:license-evaluation:test` pass; a new source key must not create a disagreement on its own.
+- [x] 2.1 Write unit tests:
+  - [x] 2.1.1 `LicenseFillerTest`: a `pub` package without a license gets the registry's, under `PUBLIC_REGISTRY`; the Maven one keeps `LICENSE_DATABASE`
+  - [x] 2.1.2 `LicenseFillerTest`: a package Xray's database answers is not asked of the public registry
+  - [x] 2.1.3 `LicenseFillerTest`: a package of ours by `internal-names` is never asked
+  - [x] 2.1.4 `LicenseFillerTest`: a Go module of ours by rule B (no dot) is never asked
+  - [x] 2.1.5 `LibraryTableTest`: the existing calls pass `LICENSE_DATABASE` explicitly; `addLicenses` records the given source
+  - [x] 2.1.6 `LicenseFillerTest`: a package with a license from any source is not asked (added on review)
+- [x] 2.2 Implement:
+  - [x] 2.2.1 `model/LicenseSource.kt`: `PUBLIC_REGISTRY`
+  - [x] 2.2.2 `impl/shared/LibraryTable.kt`: `addLicenses(id, licenses, source)` and `isOurs(id)`
+  - [x] 2.2.3 `impl/completing/LicenseFiller.kt`: asks the public registry after Xray's database, for outside packages only
+- [x] 2.3 Confirm `:license-inventory:test` and `:license-evaluation:test` pass. Green. A library with only `PUBLIC_REGISTRY` names has one source, so it cannot disagree.
 
 ## 3. Names of checksum-only files (Decision 4)
 
-- [ ] 3.1 Write failing unit tests:
-  - [ ] 3.1.1 `ChecksumNamerTest`: no stored copy, nothing of ours by name, deps.dev answers a Maven key → renamed with `CHECKSUM_MATCH`
-  - [ ] 3.1.2 `ChecksumNamerTest`: the renamed file merges with Xray's row of the same Maven id
-  - [ ] 3.1.3 `ChecksumNamerTest`: a file proven ours by the name search is not asked
-  - [ ] 3.1.4 `ChecksumNamerTest`: a file renamed from a stored copy is not asked
-  - [ ] 3.1.5 `ChecksumNamerTest`: an image layer is not asked
-  - [ ] 3.1.6 `ChecksumNamerTest`: deps.dev knowing nothing leaves the file checksum-only
-- [ ] 3.2 Implement `impl/completing/ChecksumNamer.kt`: the deps.dev step last, the order of `JfrogLicenseInventoryScanner` unchanged (naming, then filling).
-- [ ] 3.3 Confirm `:license-inventory:test` passes.
+- [x] 3.1 Write unit tests:
+  - [x] 3.1.1 `ChecksumNamerTest`: no stored copy, nothing of ours by name, the index answers a Maven id → renamed with `CHECKSUM_MATCH`
+  - [x] 3.1.2 `ChecksumNamerTest`: the renamed file merges with Xray's row of the same Maven id and keeps its licenses
+  - [x] 3.1.3 `ChecksumNamerTest`: a file proven ours by the name search is not asked
+  - [x] 3.1.4 `ChecksumNamerTest`: a file renamed from a stored copy is not asked
+  - [x] 3.1.5 `ChecksumNamerTest`: an image layer is not asked
+  - [x] 3.1.6 `ChecksumNamerTest`: the index knowing nothing leaves the file checksum-only with its licenses
+  - [x] 3.1.7 `ChecksumNamerTest`: an `.apk`, ours by its kind, is not asked (added on review)
+    - Found while writing 3.1: the namer's own checks (internal name, own module, stored copies, name search) do not cover the `.apk` and `classes.jar` rules. The step asks `table.isOurs` first, so every ownership rule applies.
+- [x] 3.2 Implement `impl/completing/ChecksumNamer.kt`: the index last, after `table.isOurs`; the scanner's order (naming, then filling) unchanged.
+- [x] 3.3 Confirm `:license-inventory:test` passes. Green: `ChecksumNamerTest` 28.
 
 ## 4. Failures and cache (Decisions 6, 7)
 
-- [ ] 4.1 Write failing unit tests:
-  - [ ] 4.1.1 the first failure of a source stops further calls to it in the scan; the others keep their licenses as they were
-  - [ ] 4.1.2 one `PUBLIC_SOURCE_UNAVAILABLE` finding per source per scan, counting the packages left unasked
-  - [ ] 4.1.3 the finding is a note: grading unchanged by it alone
-  - [ ] 4.1.4 within a scan, the same id is asked once; two modules of one GitHub repository cost one call
-  - [ ] 4.1.5 across scans, an answer and a "not known" are reused until `cache-ttl`, then asked again (clock injected)
-  - [ ] 4.1.6 a failure is not reused by the next scan
-- [ ] 4.2 Implement:
-  - [ ] 4.2.1 `model/FindingCode.kt`: `PUBLIC_SOURCE_UNAVAILABLE(false)`
-  - [ ] 4.2.2 `impl/port/ScanPorts.kt`: `publicRegistry`, memoized per scan with the stop-after-failure rule
-  - [ ] 4.2.3 `impl/adapter/publicregistry/CachingPublicRegistry.kt`: process-wide, TTL, hits and misses only
-- [ ] 4.3 Confirm `:license-inventory:test` and `:license-trust:test` pass.
+- [x] 4.1 Write unit tests (`RoutingPublicRegistryTest`, `JfrogLicenseInventoryScannerTest`):
+  - [x] 4.1.1 the first failure of a source stops further calls to it in the scan; other sources still answer
+  - [x] 4.1.2 one `PUBLIC_SOURCE_UNAVAILABLE` finding per source, after the file findings, with the lookups left unanswered
+  - [x] 4.1.3 the finding is a note: `PUBLIC_SOURCE_UNAVAILABLE(false)`, and no trust rule maps it
+  - [x] 4.1.4 within a scan the same key is asked once; two modules of one GitHub repository cost one call
+  - [x] 4.1.5 across scans an answer and a "not known" are reused until `cache-ttl`, then asked again (clock injected)
+  - [x] 4.1.6 a failure is not reused by the next scan
+- [x] 4.2 Implement:
+  - [x] 4.2.1 `model/FindingCode.kt`: `PUBLIC_SOURCE_UNAVAILABLE(false)`
+  - [x] 4.2.2 `impl/port/ScanPorts.kt`: `publicRegistry`, passed through `memoized()`; the per-scan memo and the stop-after-failure rule live in `RoutingPublicRegistry`, which is already per scan
+  - [x] 4.2.3 `impl/adapter/publicregistry/AnswerCache.kt`: shared, TTL, answers and "not known" only, expired entries purged past 50 000
+  - [x] 4.2.4 `JfrogLicenseInventoryScanner`: the findings from `unavailable()`
+- [x] 4.3 Confirm `:license-inventory:test` and `:license-trust:test` pass. Green.
 
 ## 5. Configuration (Decision 8)
 
-- [ ] 5.1 Write failing tests:
-  - [ ] 5.1.1 config test: `enabled` unset → the disabled registry; no outside call in a scan
-  - [ ] 5.1.2 config test: URLs, timeout, `cache-ttl` and `github-token` bind and reach the adapters
-  - [ ] 5.1.3 config test: `enabled: true` with defaults starts with the public URLs
-- [ ] 5.2 Implement:
-  - [ ] 5.2.1 `configuration/LicenseServiceProperties.kt`: `PublicSourcesProperties`
-  - [ ] 5.2.2 `configuration/LicenseServiceConfig.kt`: build the registry and pass it to the scanner
-  - [ ] 5.2.3 `JfrogLicenseInventoryScanner` and `JfrogPorts`: take the registry
-  - [ ] 5.2.4 `application.yaml`: the settings, commented, `enabled: false`
-- [ ] 5.3 Confirm `:license-service:test` passes.
+- [x] 5.1 Write tests (`LicenseServiceConfigTest`):
+  - [x] 5.1.1 `enabled` unset → `access()` is `null`, the scanner gets no public sources
+  - [x] 5.1.2 URLs, timeout, `cache-ttl` and `github-token` bind
+  - [x] 5.1.3 `enabled: true` with defaults gives the public URLs, 15 s, 24 h, no token, and the scanner starts
+- [x] 5.2 Implement:
+  - [x] 5.2.1 `configuration/LicenseServiceProperties.kt`: `PublicSourcesProperties` and `access()`
+  - [x] 5.2.2 `configuration/LicenseServiceConfig.kt`: pass `access()` to the scanner
+  - [x] 5.2.3 `JfrogLicenseInventoryScanner` and `JfrogPorts`: take `PublicSourcesAccess`
+  - [x] 5.2.4 `application.yaml`: the settings, commented, `enabled: false`
+  - [x] 5.2.5 `model/PublicSourcesAccess.kt`, as `ArtifactoryAccess` is for the cold Artifactory (added on review)
+- [x] 5.3 Confirm `:license-service:test` passes. Green: 132.
 
 ## 6. Rollout prerequisites (proposal, Rollout note)
 
-- [ ] 6.1 From an OKD pod of the service, `curl` each of the four hosts and record the result here.
+- [ ] 6.1 From an OKD pod of the service, `curl` each of the six hosts (`api.deps.dev`, `pub.dev`, `cdn.cocoapods.org`, `cdn.jsdelivr.net`, `raw.githubusercontent.com`, `api.github.com`) and record the result here.
+  - The CocoaPods CDN redirects to `cdn.jsdelivr.net`, then to `raw.githubusercontent.com`; found while writing 1.1.7. (added on review)
 - [ ] 6.2 Extend `ownership.internal-names` in the config repository: `pub`, `cocoapods` and `golang` names of ours from the run, in Spring Cloud Config, not here. Confirm the list with the owning teams.
 - [ ] 6.3 Create a GitHub token without scopes, store it in Vault, and reference it as `github-token`.
 
 ## 7. Finalization
 
-- [ ] 7.1 Full build green: `./gradlew build`.
-- [ ] 7.2 Static analysis clean (detekt, ktlint as the build runs them).
-- [ ] 7.3 Out of scope holds: by grep, no Maven Central search URL, no `cpp`, `helm` or `pypi` adapter, and nothing sent in a body except the deps.dev hash query.
+- [x] 7.1 Full build green: `./gradlew build`, 596 tests, none skipped.
+- [x] 7.2 Static analysis clean: detekt and ktlint as the build runs them. Fixed on the way: `ThrowsCount` in `PublicHttp` (the send moved to its own function), line lengths, class ordering, ktlint formatting.
+- [x] 7.3 Out of scope holds, by grep over `engine/inventory/src/main`: no `search.maven.org`, no adapter for `cpp`, `helm` or `pypi`, and every call is a GET (`PublicHttp` builds `GET()` only).
 - [ ] 7.4 Rerun the components of the mobile, Grafana-based plugin and Tomcat groups with `service_scan.py --only`, against a service with this change enabled; compare with the saved run:
-  - [ ] 7.4.1 unknown `pub`, `cocoapods`, `swift` libraries: expected from 210 down to about 30, all ours or Flutter plugin pods
+  - [ ] 7.4.1 unknown `pub`, `cocoapods`, `swift` libraries: expected from 210 down to about 33, all ours, Flutter plugin pods, or a license the source does not name
   - [ ] 7.4.2 the Grafana-based plugin: expected 0 outside Go modules without a license
   - [ ] 7.4.3 unidentified Tomcat jars: expected 0
-- [ ] 7.5 Risks in `design.md` still stand as written, or are updated with what the rerun showed.
+- [x] 7.5 Risks in `design.md` still stand as written. The probe's GitHub limit was reached at about 60 calls, which confirms the risk on GitHub's limit.

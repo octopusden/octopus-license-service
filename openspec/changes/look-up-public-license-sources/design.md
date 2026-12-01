@@ -43,12 +43,14 @@
 
 ### 1. One port, one adapter per source
 
-- Port `PublicRegistry` in `impl/port`:
-  - `licensesOf(id: PackageId.Purl): Set<String>?`: `null` when the source does not know the package;
-  - `mavenIdBySha256(sha256: String): PackageId?`;
-  - both throw `PublicRegistryUnavailableException` when a source cannot answer (network error, 5xx, 429, timeout).
-- Adapters in `impl/adapter/publicregistry`: `DepsDevClient`, `PubDevClient`, `CocoaPodsCdnClient`, `GitHubClient`. Each turns one call into licenses or a key, and a 404 into `null`.
-- `RoutingPublicRegistry` picks the adapter by `PackageId.type`. For `golang` it falls back to GitHub when deps.dev returns `null` and the module starts with `github.com/`. Every other type that has no adapter returns `null` without a call.
+- Port `PublicRegistry` in `impl/port`, one scan's view of the registries:
+  - `licensesOf(id: PackageId.Purl): Set<String>?`: `null` when no registry names a license, or the one asked failed;
+  - `mavenIdBySha256(sha256, fileName): PackageId.Purl?`;
+  - `unavailable(): Map<String, Int>`: the sources that failed in this scan, with the lookups each left unanswered;
+  - `PublicRegistry.None`, used when disabled, answers nothing and asks nothing.
+- Adapters in `impl/adapter/publicregistry/client`: `DepsDevClient`, `PubDevClient`, `CocoaPodsCdnClient`, `GitHubClient`, over one `PublicHttp` in `impl/adapter/publicregistry`. Each turns one call into licenses or ids, a 404 into `null`, and a failure into `PublicRegistryUnavailableException`.
+- `PublicSources` holds the adapters and the cache for the whole service; `forScan()` gives a `RoutingPublicRegistry` per scan.
+- `RoutingPublicRegistry` picks the adapter by `PackageId.type`. For `golang` it falls back to GitHub when deps.dev returns `null` and the module starts with `github.com/`. Every other type returns `null` without a call. It catches the adapters' failures (Decision 6), so the port never throws.
 - HTTP goes through `java.net.http.HttpClient` and Jackson, both already on the runtime classpath, so no new client library is needed.
 
 ### 2. Which id each source is asked with
@@ -70,23 +72,24 @@
 
 - It runs last in `ChecksumNamer`: layer → internal name → own module → main `bySha256` → cold `bySha256` → name search → **deps.dev by SHA-256**.
 - It runs after the name search because the name search is what proves a file ours, and a file of ours must not be sent out.
-- A hit is kept when its system is `MAVEN`. With several Maven answers, the one whose artifact the file name starts with wins, else the first by name and version. It renames the file exactly as a stored Maven copy does: evidence `CHECKSUM_MATCH`, merged with an existing row of that id.
+- A hit is kept when its system is `MAVEN`. With several Maven answers, the one whose artifact name and the file name without its extension contain one another wins (`catalina-ha.jar` and `tomcat-catalina-ha`), else the first by name and version. It renames the file exactly as a stored Maven copy does: evidence `CHECKSUM_MATCH`, merged with an existing row of that id.
 - The renamed package goes through the existing `LicenseFiller` path: Xray's license database for Maven, then this change's public sources. A non-Maven answer (npm, PyPI) is ignored: its file name is the only id the rest of the pipeline could match.
 
 ### 5. Licenses carry their source
 
 - `LicenseSource.PUBLIC_REGISTRY` is added; `LibraryTable.addLicenses(id, licenses, source)` takes the source instead of always writing `LICENSE_DATABASE`.
-- Which public source answered is logged per package, not kept in the model: the report has no field that would use it.
+- Which public source answered is not kept: the report has no field that would use it, and the package type tells it.
 
 ### 6. Failures
 
-- A `PublicRegistryUnavailableException` leaves the package as it was. The inventory records `FindingCode.PUBLIC_SOURCE_UNAVAILABLE` (a note, not a violation) once per source per scan, with the number of packages left unasked.
+- A `PublicRegistryUnavailableException` leaves the package as it was. The inventory records `FindingCode.PUBLIC_SOURCE_UNAVAILABLE` (a note, not a violation) once per source per scan, with the number of lookups it left unanswered. No trust rule reads the code: an unanswered package is already unknown or unidentified, which grading counts.
 - After the first failure of a source within a scan, that source is not asked again in the same scan, so a source that is down costs one timeout and not one per package.
-- Timeouts: connect 5 s, request 15 s, configurable.
+- When deps.dev fails for a Go module, GitHub is not asked in its place: the module stays as it was, like any unanswered lookup.
+- Timeouts: connect 5 s, request 15 s (configurable).
 
 ### 7. Cache
 
-- Per scan: memoized like the other ports in `ScanPorts.memoized()`, keyed by the id each source is asked with. So 26 Grafana modules of one repository cost one GitHub call.
+- Per scan: `RoutingPublicRegistry` keeps each answer by the key the source is asked with (a Go module version, a GitHub repository, a pod version, a sha256). So all the Grafana modules of one repository cost one GitHub call. `ScanPorts.memoized()` passes it through unchanged.
 - Across scans: one process-wide cache of answers and of "not known", expiring after `cache-ttl` (default `PT24H`). Failures are never cached across scans.
 - No persistence: a restart asks again.
 
@@ -107,7 +110,7 @@ license-service:
 
 - The URLs are settings so tests point them at a stub server, and so an Artifactory remote repository or a proxy can stand in later without a code change.
 - `enabled: false` wires a `PublicRegistry` that answers `null` to everything, so the scan behaves exactly as today.
-- The JVM's standard proxy properties apply to the client.
+- The JVM's standard proxy properties apply to the client. The client follows redirects (the CocoaPods CDN redirects twice).
 
 ## Out of Scope
 

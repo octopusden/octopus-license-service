@@ -5,6 +5,7 @@ import org.octopusden.octopus.license.inventory.impl.port.ArtifactStore
 import org.octopusden.octopus.license.inventory.impl.port.BinaryScanner
 import org.octopusden.octopus.license.inventory.impl.port.BuildRecords
 import org.octopusden.octopus.license.inventory.impl.port.LicenseDatabase
+import org.octopusden.octopus.license.inventory.impl.port.PublicRegistry
 import org.octopusden.octopus.license.inventory.impl.port.data.BuildRecord
 import org.octopusden.octopus.license.inventory.impl.port.data.StoredFile
 import org.octopusden.octopus.license.inventory.model.BuildRef
@@ -103,4 +104,28 @@ internal class FakeLicenseDatabase(
         asked += packages.map { it.toString() }
         return packages.mapNotNull { purl -> licenses[purl.toString()]?.let { purl to it } }.toMap()
     }
+}
+
+/** Licenses by purl and Maven ids by sha256; records every id asked about. */
+internal class FakePublicRegistry(
+    private val licenses: Map<String, Set<String>> = emptyMap(),
+    private val bySha256: Map<String, String> = emptyMap(),
+    private val unavailable: Map<String, Int> = emptyMap(),
+) : PublicRegistry {
+    val asked = mutableListOf<String>()
+
+    override fun licensesOf(id: PackageId.Purl): Set<String>? {
+        asked += id.toString()
+        return licenses[id.toString()]
+    }
+
+    override fun mavenIdBySha256(
+        sha256: String,
+        fileName: String,
+    ): PackageId.Purl? {
+        asked += "sha256:$sha256"
+        return bySha256[sha256]?.let { PackageId.parse(it) as PackageId.Purl }
+    }
+
+    override fun unavailable() = unavailable
 }

@@ -1,5 +1,6 @@
 package org.octopusden.octopus.license.service.configuration
 
+import org.octopusden.octopus.license.inventory.model.PublicSourcesAccess
 import org.octopusden.octopus.license.target.model.ConfiguredExclusion
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.util.unit.DataSize
@@ -24,6 +25,7 @@ import java.time.Duration
  * @param ownership what is ours, so the scan follows our archives and evaluation calls them internal.
  * @param licenseTexts how the license texts the registry gives only as a URL are downloaded.
  * @param coldArtifactory where old releases are archived, out of the main Artifactory.
+ * @param publicSources the public registries asked about outside packages Xray and Artifactory know nothing of.
  */
 @ConfigurationProperties("license-service")
 data class LicenseServiceProperties(
@@ -39,6 +41,7 @@ data class LicenseServiceProperties(
     val ownership: OwnershipProperties = OwnershipProperties(),
     val licenseTexts: LicenseTextsProperties = LicenseTextsProperties(),
     val coldArtifactory: ColdArtifactoryProperties = ColdArtifactoryProperties(),
+    val publicSources: PublicSourcesProperties = PublicSourcesProperties(),
 )
 
 /**
@@ -49,6 +52,41 @@ data class ColdArtifactoryProperties(
     val url: String? = null,
     val token: String? = null,
 )
+
+/**
+ * Off unless [enabled]: then the scan asks deps.dev, pub.dev, the CocoaPods CDN and GitHub about
+ * outside packages, sending only their ids and checksums. The URLs are settings so a mirror can
+ * stand in.
+ *
+ * @param timeout of one request; a registry that times out is not asked again in that scan.
+ * @param cacheTtl how long an answer is reused across reports.
+ * @param githubToken a token without scopes, from Vault; without it GitHub allows 60 calls an hour.
+ */
+data class PublicSourcesProperties(
+    val enabled: Boolean = false,
+    val timeout: Duration = Duration.ofSeconds(15),
+    val cacheTtl: Duration = Duration.ofHours(24),
+    val depsDevUrl: String = "https://api.deps.dev",
+    val pubDevUrl: String = "https://pub.dev",
+    val cocoapodsCdnUrl: String = "https://cdn.cocoapods.org",
+    val githubApiUrl: String = "https://api.github.com",
+    val githubToken: String? = null,
+) {
+    fun access(): PublicSourcesAccess? =
+        if (enabled) {
+            PublicSourcesAccess(
+                depsDevUrl,
+                pubDevUrl,
+                cocoapodsCdnUrl,
+                githubApiUrl,
+                githubToken?.takeIf { it.isNotBlank() },
+                timeout,
+                cacheTtl,
+            )
+        } else {
+            null
+        }
+}
 
 /**
  * @param downloadTimeout how long one text's download may take, connecting and its body included.

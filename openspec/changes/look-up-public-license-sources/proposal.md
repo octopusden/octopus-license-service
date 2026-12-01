@@ -12,9 +12,9 @@ Measured against the public sources, by the ids and checksums of that run:
 
 | Group | Asked | Answered | Source |
 |---|---|---|---|
-| Dart packages | 137 | 122 | pub.dev |
+| Dart packages | 137 | 119 | pub.dev |
 | CocoaPods | 64 | 52 | CocoaPods CDN |
-| Swift packages | 9 | 8 | GitHub |
+| Swift packages | 9 | 6 | GitHub |
 | Outside Go modules | 69 | 26, then 42 more | deps.dev, then GitHub |
 | Renamed public jars | 72 files | 56 (every Tomcat jar) | deps.dev, by SHA-256 |
 
@@ -46,7 +46,7 @@ The libraries left unanswered are almost all ours, under a name the ownership se
   - mobile, Go and Swift libraries that were `UNKNOWN` get a license and a verdict. For the Grafana modules that verdict is `NOT_ALLOWED` (AGPL-3.0) rather than `UNKNOWN`;
   - renamed public jars leave `UNIDENTIFIED`;
   - `licensesBySource` may hold the new key `PUBLIC_REGISTRY`, and reports may carry the new finding code.
-- Network: the service's pods call `api.deps.dev`, `pub.dev`, `cdn.cocoapods.org` and `api.github.com` over HTTPS.
+- Network: the service's pods call `api.deps.dev`, `pub.dev`, `cdn.cocoapods.org` and `api.github.com` over HTTPS. The CocoaPods CDN redirects to `cdn.jsdelivr.net` and then `raw.githubusercontent.com`, so those two hosts must be reachable too.
 
 ## Out of scope
 
@@ -58,7 +58,7 @@ The libraries left unanswered are almost all ours, under a name the ownership se
 
 ## Rollout note
 
-- **Off by default.** `license-service.public-sources.enabled` is `false` until the pods' egress to the four hosts is confirmed.
+- **Off by default.** `license-service.public-sources.enabled` is `false` until the pods' egress to the six hosts is confirmed.
 - **Ownership settings first.** Before turning it on, extend `ownership.internal-names` with our own packages that the run found under public package types. Otherwise their names are sent to pub.dev and CocoaPods, and a public package of the same name could lend them its license:
   - `pub`: our Flutter packages that are not on pub.dev (the run found 15);
   - `cocoapods`: the iOS pods of those packages (6 in the run);

@@ -13,4 +13,7 @@ enum class LicenseSource {
 
     /** Xray's license database, asked by coordinates when no other source named any (D9). */
     LICENSE_DATABASE,
+
+    /** A public registry (deps.dev, pub.dev, CocoaPods, GitHub), asked last, for packages not ours. */
+    PUBLIC_REGISTRY,
 }

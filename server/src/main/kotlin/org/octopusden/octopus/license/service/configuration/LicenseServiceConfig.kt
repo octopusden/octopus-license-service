@@ -82,6 +82,7 @@ class LicenseServiceConfig(
             ownershipRules,
             properties.xray.scanPollInterval,
             coldArtifactory(),
+            properties.publicSources.access(),
         )
 
     private fun coldArtifactory() =

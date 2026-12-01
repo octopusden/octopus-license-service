@@ -89,7 +89,7 @@ After reading every file, the service SHALL look up each package Xray knows only
 
 A copy in a repository matching one of our repository patterns SHALL make it ours, unrenamed.
 
-When a copy's path ends in `{artifact}/{version}` and its name starts with `{artifact}-{version}`, or deps.dev answers a Maven package for the sha256, the package SHALL become `pkg:maven/{group}/{artifact}@{version}`. The evidence `CHECKSUM_MATCH` SHALL be added, the licenses found for the unnamed file SHALL NOT be carried over, and the package SHALL be merged with a package of that id if one exists. Among several Maven answers from deps.dev, the one whose artifact the file name starts with SHALL be taken, else the first by name and version.
+When a copy's path ends in `{artifact}/{version}` and its name starts with `{artifact}-{version}`, or deps.dev answers a Maven package for the sha256, the package SHALL become `pkg:maven/{group}/{artifact}@{version}`. The evidence `CHECKSUM_MATCH` SHALL be added, the licenses found for the unnamed file SHALL NOT be carried over, and the package SHALL be merged with a package of that id if one exists. Among several Maven answers from deps.dev, the one whose artifact name and the file name without its extension contain one another SHALL be taken, else the first by name and version.
 
 #### Scenario: Renamed copy of a Maven Central jar
 
@@ -119,7 +119,7 @@ When a copy's path ends in `{artifact}/{version}` and its name starts with `{art
 #### Scenario: Cold Artifactory unreachable
 
 - **WHEN** the cold Artifactory cannot be asked
-- **THEN** the inventory fails as when the main Artifactory cannot be asked
+- **THEN** it is not asked again in the scan, the files only it could have named stay checksum-only, and the inventory has one `COLD_ARTIFACTORY_UNAVAILABLE` finding
 
 #### Scenario: Copy of a public jar in no cache
 
@@ -145,12 +145,17 @@ When a copy's path ends in `{artifact}/{version}` and its name starts with `{art
 
 ### Requirement: A public source that fails never fails the inventory
 
-When a public source cannot answer (a network error, a timeout, HTTP 429 or 5xx), the service SHALL leave the package as it was, SHALL NOT ask that source again in the same scan, and SHALL record one note-level finding `PUBLIC_SOURCE_UNAVAILABLE` per source per scan, naming the source and the number of packages it left unasked. A failure SHALL NOT be remembered beyond the scan.
+When a public source cannot answer (a network error, a timeout, HTTP 429 or 5xx), the service SHALL leave the package as it was, SHALL NOT ask that source again in the same scan, and SHALL record one note-level finding `PUBLIC_SOURCE_UNAVAILABLE` per source per scan, naming the source and the number of lookups it left unanswered. A failure SHALL NOT be remembered beyond the scan.
 
 #### Scenario: pub.dev down
 
 - **WHEN** pub.dev times out for the first of 40 Dart packages without a license
-- **THEN** the other 39 are not asked of pub.dev, all 40 keep no license, the inventory completes, and it holds one `PUBLIC_SOURCE_UNAVAILABLE` finding for pub.dev counting 40
+- **THEN** the other 39 are not asked of pub.dev, all 40 keep no license, the inventory completes, and it holds one `PUBLIC_SOURCE_UNAVAILABLE` finding for pub.dev with `40 lookups left unanswered`
+
+#### Scenario: deps.dev down for a Go module
+
+- **WHEN** deps.dev fails for `pkg:golang/github.com/a/b@1.0.0`
+- **THEN** GitHub is not asked in its place and the module keeps no license
 
 #### Scenario: GitHub rate limit
 

@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.octopusden.octopus.license.evaluation.LicenseEvaluator
 import org.octopusden.octopus.license.inventory.LicenseInventoryScanner
 import org.octopusden.octopus.license.inventory.model.OwnershipRules
+import org.octopusden.octopus.license.inventory.model.PublicSourcesAccess
 import org.octopusden.octopus.license.policy.LicensePolicySource
 import org.octopusden.octopus.license.target.LicenseTargetResolver
 import org.octopusden.octopus.license.target.model.ConfiguredExclusion
@@ -200,6 +201,66 @@ class LicenseServiceConfigTest {
             .run { context ->
                 val messages = startupMessages(context)
                 assertTrue(messages.any { "license-service.cold-artifactory.token" in it }, messages.toString())
+            }
+    }
+
+    @Test
+    @DisplayName("public sources are off unless enabled: nothing to reach the scanner")
+    fun publicSourcesOff() {
+        withAllSettings().run { context ->
+            assertEquals(null, context.startupFailure)
+            assertEquals(null, context.getBean(LicenseServiceProperties::class.java).publicSources.access())
+        }
+    }
+
+    @Test
+    @DisplayName("enabled with defaults: the public registries' own URLs, a 15 s timeout, a day of cache, no GitHub token")
+    fun publicSourcesDefaults() {
+        withAllSettings()
+            .withPropertyValues("license-service.public-sources.enabled=true")
+            .run { context ->
+                assertEquals(
+                    PublicSourcesAccess(
+                        "https://api.deps.dev",
+                        "https://pub.dev",
+                        "https://cdn.cocoapods.org",
+                        "https://api.github.com",
+                        null,
+                        Duration.ofSeconds(15),
+                        Duration.ofHours(24),
+                    ),
+                    context.getBean(LicenseServiceProperties::class.java).publicSources.access(),
+                )
+                assertEquals(1, context.getBeansOfType(LicenseInventoryScanner::class.java).size)
+            }
+    }
+
+    @Test
+    @DisplayName("URLs, timeout, cache time and GitHub token bind")
+    fun publicSourcesBind() {
+        withAllSettings()
+            .withPropertyValues(
+                "license-service.public-sources.enabled=true",
+                "license-service.public-sources.timeout=PT3S",
+                "license-service.public-sources.cache-ttl=PT1H",
+                "license-service.public-sources.deps-dev-url=http://localhost:5",
+                "license-service.public-sources.pub-dev-url=http://localhost:6",
+                "license-service.public-sources.cocoapods-cdn-url=http://localhost:7",
+                "license-service.public-sources.github-api-url=http://localhost:8",
+                "license-service.public-sources.github-token=gh-token",
+            ).run { context ->
+                assertEquals(
+                    PublicSourcesAccess(
+                        "http://localhost:5",
+                        "http://localhost:6",
+                        "http://localhost:7",
+                        "http://localhost:8",
+                        "gh-token",
+                        Duration.ofSeconds(3),
+                        Duration.ofHours(1),
+                    ),
+                    context.getBean(LicenseServiceProperties::class.java).publicSources.access(),
+                )
             }
     }
 

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.octopusden.octopus.license.inventory.exception.InventorySourceUnavailableException
 import org.octopusden.octopus.license.inventory.impl.FakeArtifactStore
+import org.octopusden.octopus.license.inventory.impl.FakePublicRegistry
 import org.octopusden.octopus.license.inventory.impl.OWNERSHIP
 import org.octopusden.octopus.license.inventory.impl.build
 import org.octopusden.octopus.license.inventory.impl.module
@@ -27,6 +28,7 @@ class ChecksumNamerTest {
     private val namer = ChecksumNamer(store, Ownership(OWNERSHIP))
     private val cold = FakeArtifactStore()
     private val namerWithCold = ChecksumNamer(store, Ownership(OWNERSHIP), cold)
+    private val tomcat = "pkg:maven/org.apache.tomcat/tomcat-catalina-ha@11.0.29"
 
     private fun unnamed(fileName: String) =
         PackageId.parse("generic://sha256:$sha256/$fileName").also {
@@ -354,5 +356,97 @@ class ChecksumNamerTest {
         unnamed("blob.so")
 
         assertEquals(emptyList<Finding>(), namerWithCold.name(table))
+    }
+
+    private fun namerWith(registry: FakePublicRegistry) = ChecksumNamer(store, Ownership(OWNERSHIP), registry = registry)
+
+    @Test
+    @DisplayName("in no Artifactory and not ours: the public checksum index names it, as a stored Maven copy would")
+    fun namedByPublicIndex() {
+        unnamed("catalina-ha.jar")
+        val registry = FakePublicRegistry(bySha256 = mapOf(sha256 to tomcat))
+
+        namerWith(registry).name(table)
+
+        assertEquals(
+            listOf(FoundLibrary(PackageId.parse(tomcat), emptySet(), setOf(BINARY_SCAN, CHECKSUM_MATCH), setOf("zip"), false)),
+            table.libraries(),
+        )
+    }
+
+    @Test
+    @DisplayName("named by the public index into the package Xray already named: one library, its licenses kept")
+    fun publicIndexMerges() {
+        unnamed("catalina-ha.jar")
+        table.add(PackageId.parse(tomcat), setOf("Apache-2.0"), BINARY_SCAN, "zip")
+
+        namerWith(FakePublicRegistry(bySha256 = mapOf(sha256 to tomcat))).name(table)
+
+        assertEquals(listOf(tomcat to setOf("Apache-2.0")), table.libraries().map { it.id.toString() to it.licenses })
+    }
+
+    @Test
+    @DisplayName("ours by the name search: never sent to the public index")
+    fun oursNotSentOut() {
+        unnamed("portal-core-2.4.0.jar")
+        store.add(stored("portal-core-2.4.0.pom", path = "org/example/portal/portal-core/2.4.0", sha256 = "other"))
+        val registry = FakePublicRegistry()
+
+        namerWith(registry).name(table)
+
+        assertEquals(emptyList<String>(), registry.asked)
+    }
+
+    @Test
+    @DisplayName("ours by its own kind (an .apk): never sent to the public index")
+    fun appNotSentOut() {
+        unnamed("wallet-app-release.apk")
+        val registry = FakePublicRegistry()
+
+        namerWith(registry).name(table)
+
+        assertEquals(emptyList<String>(), registry.asked)
+    }
+
+    @Test
+    @DisplayName("named by a stored copy: the public index is not asked")
+    fun storedCopyFirst() {
+        unnamed("netty-common-4.1.107.Final.jar")
+        store.add(
+            stored(
+                "netty-common-4.1.107.Final.jar",
+                path = "io/netty/netty-common/4.1.107.Final",
+                repo = "maven-central-cache",
+                sha256 = sha256,
+            ),
+        )
+        val registry = FakePublicRegistry()
+
+        namerWith(registry).name(table)
+
+        assertEquals(emptyList<String>(), registry.asked)
+    }
+
+    @Test
+    @DisplayName("an image layer is never sent to the public index")
+    fun layerNotSentOut() {
+        unnamed("${"3f".repeat(32)}.tar")
+        val registry = FakePublicRegistry()
+
+        namerWith(registry).name(table)
+
+        assertEquals(emptyList<String>(), registry.asked)
+    }
+
+    @Test
+    @DisplayName("the public index knows nothing: stays checksum-only with its licenses")
+    fun publicIndexKnowsNothing() {
+        val id = unnamed("blob.so")
+        val registry = FakePublicRegistry()
+
+        namerWith(registry).name(table)
+
+        assertEquals(listOf("sha256:$sha256"), registry.asked)
+        assertEquals(listOf(id.toString() to setOf("Unknown")), table.libraries().map { it.id.toString() to it.licenses })
     }
 }

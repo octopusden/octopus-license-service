@@ -2,6 +2,7 @@ package org.octopusden.octopus.license.inventory.impl.completing
 
 import org.octopusden.octopus.license.inventory.exception.InventorySourceUnavailableException
 import org.octopusden.octopus.license.inventory.impl.port.ArtifactStore
+import org.octopusden.octopus.license.inventory.impl.port.PublicRegistry
 import org.octopusden.octopus.license.inventory.impl.port.data.StoredFile
 import org.octopusden.octopus.license.inventory.impl.shared.LibraryTable
 import org.octopusden.octopus.license.inventory.impl.shared.Ownership
@@ -14,7 +15,8 @@ import org.octopusden.octopus.license.inventory.model.PackageId
  * in a remote cache under its coordinates; that copy names it. Our own files are left as they are,
  * and a copy in one of our repositories, or a stored artifact of ours of the same name and version,
  * is recorded, so the table marks the file ours. First match wins; a checksum is stronger evidence
- * than a name, so the name search comes last.
+ * than a name, so the name search comes after the stored copies. The public checksum index comes
+ * last of all, once nothing proves the file ours, so no file of ours is sent out.
  *
  * @param coldStore where old releases are archived, out of [store]; asked by checksum only, and only
  * for a file [store] holds no copy of. An archive is a best effort: unreachable, it is not asked again
@@ -24,6 +26,7 @@ internal class ChecksumNamer(
     private val store: ArtifactStore,
     private val ownership: Ownership,
     private val coldStore: ArtifactStore? = null,
+    private val registry: PublicRegistry = PublicRegistry.None,
 ) {
     /** @return a finding when the cold store could not be asked. */
     fun name(table: LibraryTable): List<Finding> {
@@ -51,13 +54,24 @@ internal class ChecksumNamer(
                 table.recordOwnChecksum(unnamed.sha256)
                 return@forEach
             }
-            val named = copies.firstNotNullOfOrNull { it.mavenId() }
-            when {
-                named != null -> table.rename(unnamed, named)
-                isStoredArtifactOfOurs(unnamed.fileName) -> table.recordOwnChecksum(unnamed.sha256)
-            }
+            nameByCopyOrElsewhere(table, unnamed, copies)
         }
         return listOfNotNull(coldDown?.let { Finding(FindingCode.COLD_ARTIFACTORY_UNAVAILABLE, COLD_SUBJECT, it.message.orEmpty()) })
+    }
+
+    /** [copies] hold none in our repositories. */
+    private fun nameByCopyOrElsewhere(
+        table: LibraryTable,
+        unnamed: PackageId.ChecksumOnly,
+        copies: List<StoredFile>,
+    ) {
+        val named = copies.firstNotNullOfOrNull { it.mavenId() }
+        when {
+            named != null -> table.rename(unnamed, named)
+            isStoredArtifactOfOurs(unnamed.fileName) -> table.recordOwnChecksum(unnamed.sha256)
+            !table.isOurs(unnamed) ->
+                registry.mavenIdBySha256(unnamed.sha256, unnamed.fileName)?.let { table.rename(unnamed, it) }
+        }
     }
 
     private fun StoredFile.mavenId(): PackageId? {

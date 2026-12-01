@@ -5,13 +5,17 @@ import org.octopusden.octopus.license.inventory.impl.port.data.StoredFile
 import org.octopusden.octopus.license.inventory.model.BuildRef
 import org.octopusden.octopus.license.inventory.model.PackageId
 
-/** @param coldStore where old releases are archived, out of [store]; none when not configured. */
+/**
+ * @param coldStore where old releases are archived, out of [store]; none when not configured.
+ * @param publicRegistry this scan's view of the public registries; [PublicRegistry.None] when disabled.
+ */
 internal data class ScanPorts(
     val records: BuildRecords,
     val store: ArtifactStore,
     val scanner: BinaryScanner,
     val database: LicenseDatabase,
     val coldStore: ArtifactStore? = null,
+    val publicRegistry: PublicRegistry = PublicRegistry.None,
 ) {
     /**
      * The same ports, each answer kept for the rest of one scan: the same build, file and Xray scan
@@ -42,6 +46,7 @@ internal data class ScanPorts(
                 },
             database = database,
             coldStore = coldStore?.memoized(),
+            publicRegistry = publicRegistry,
         )
 }
 

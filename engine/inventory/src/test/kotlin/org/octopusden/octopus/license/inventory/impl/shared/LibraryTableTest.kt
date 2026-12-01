@@ -87,7 +87,7 @@ class LibraryTableTest {
         val table = LibraryTable(Ownership(OWNERSHIP))
         table.add(unnamed, setOf("Apache-2.0"), BINARY_SCAN, "zip")
         table.rename(unnamed, netty)
-        table.addLicenses(netty, setOf("Apache-2.0"))
+        table.addLicenses(netty, setOf("Apache-2.0"), LicenseSource.LICENSE_DATABASE)
 
         assertEquals(mapOf(LicenseSource.LICENSE_DATABASE to setOf("Apache-2.0")), table.libraries().single().licensesBySource)
     }
@@ -149,7 +149,7 @@ class LibraryTableTest {
         val table = LibraryTable(Ownership(OWNERSHIP))
         table.add(guava, emptySet(), BUILD_RECORD, "zip")
 
-        table.addLicenses(guava, setOf("Apache-2.0"))
+        table.addLicenses(guava, setOf("Apache-2.0"), LicenseSource.LICENSE_DATABASE)
 
         assertEquals(setOf("Apache-2.0"), table.libraries().single().licenses)
     }

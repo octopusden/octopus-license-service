@@ -18,8 +18,10 @@ import org.octopusden.octopus.license.inventory.model.ArtifactoryAccess
 import org.octopusden.octopus.license.inventory.model.Evidence
 import org.octopusden.octopus.license.inventory.model.FileStatus
 import org.octopusden.octopus.license.inventory.model.Finding
+import org.octopusden.octopus.license.inventory.model.FindingCode
 import org.octopusden.octopus.license.inventory.model.LicenseInventory
 import org.octopusden.octopus.license.inventory.model.OwnershipRules
+import org.octopusden.octopus.license.inventory.model.PublicSourcesAccess
 import org.octopusden.octopus.license.inventory.model.ReleasedFile
 import org.octopusden.octopus.license.target.model.LicenseTarget
 import java.time.Duration
@@ -42,6 +44,7 @@ class JfrogLicenseInventoryScanner internal constructor(
      * @param xrayPoll how often a pending Xray scan is asked about again.
      * @param coldArtifactory where old releases are archived; checksum-only files the platform's
      * Artifactory holds no copy of are looked up there.
+     * @param publicSources the public registries asked last about outside packages; none asked without it.
      */
     constructor(
         url: String,
@@ -49,7 +52,8 @@ class JfrogLicenseInventoryScanner internal constructor(
         ownership: OwnershipRules,
         xrayPoll: Duration = Duration.ofSeconds(10),
         coldArtifactory: ArtifactoryAccess? = null,
-    ) : this(JfrogPorts(url, token, xrayPoll, coldArtifactory)::create, ownership)
+        publicSources: PublicSourcesAccess? = null,
+    ) : this(JfrogPorts(url, token, xrayPoll, coldArtifactory, publicSources)::create, ownership)
 
     override fun scan(
         target: LicenseTarget,
@@ -72,8 +76,11 @@ class JfrogLicenseInventoryScanner internal constructor(
             }
         findings += listing.findings
         if (!listing.nothingToRead) {
-            findings += ChecksumNamer(scan.store, ownership, scan.coldStore).name(table)
-            LicenseFiller(scan.database).fill(table)
+            findings += ChecksumNamer(scan.store, ownership, scan.coldStore, scan.publicRegistry).name(table)
+            LicenseFiller(scan.database, scan.publicRegistry).fill(table)
+            scan.publicRegistry.unavailable().forEach { (source, unanswered) ->
+                findings += Finding(FindingCode.PUBLIC_SOURCE_UNAVAILABLE, source, "$unanswered lookups left unanswered")
+            }
         }
         return LicenseInventory(target.componentVersion, listing.builds.map { it.ref }, files, table.libraries(), findings.toList())
     }
