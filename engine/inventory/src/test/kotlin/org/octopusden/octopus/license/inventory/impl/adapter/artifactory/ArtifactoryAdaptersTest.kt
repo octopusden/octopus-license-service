@@ -139,26 +139,29 @@ class ArtifactoryAdaptersTest {
     }
 
     @Test
-    @DisplayName("files named after any of several prefixes come from one AQL query, each prefix followed by . or -")
+    @DisplayName("files named after any of several prefixes, each followed by . or -, come from one AQL query over the given repositories")
     fun byNames() {
         jfrog.answer(AQL, 200 to """{"results":[{"repo":"a-local","path":"org/example/core/2.4.0","name":"core-2.4.0.pom"}]}""")
 
         assertEquals(
             listOf(StoredFile("a-local", "org/example/core/2.4.0", "core-2.4.0.pom", null, null)),
-            store.byNames(listOf("core-2.4.0-plain", "core-2.4.0")),
+            store.byNames(listOf("core-2.4.0-plain", "core-2.4.0"), listOf("a-*-local", "b-local")),
         )
         assertEquals(
-            """items.find({"${'$'}or":[{"name":{"${'$'}match":"core-2.4.0-plain.*"}},{"name":{"${'$'}match":"core-2.4.0-plain-*"}},""" +
-                """{"name":{"${'$'}match":"core-2.4.0.*"}},{"name":{"${'$'}match":"core-2.4.0-*"}}]})""" +
+            """items.find({"${'$'}and":[{"${'$'}or":[""" +
+                """{"name":{"${'$'}match":"core-2.4.0-plain.*"}},{"name":{"${'$'}match":"core-2.4.0-plain-*"}},""" +
+                """{"name":{"${'$'}match":"core-2.4.0.*"}},{"name":{"${'$'}match":"core-2.4.0-*"}}]},""" +
+                """{"${'$'}or":[{"repo":{"${'$'}match":"a-*-local"}},{"repo":{"${'$'}match":"b-local"}}]}]})""" +
                 """.include("repo","path","name")""",
             jfrog.requests.single().body,
         )
     }
 
     @Test
-    @DisplayName("no prefix asks nothing")
+    @DisplayName("no prefix or no repository asks nothing")
     fun byNoNames() {
-        assertEquals(emptyList<StoredFile>(), store.byNames(emptyList()))
+        assertEquals(emptyList<StoredFile>(), store.byNames(emptyList(), listOf("a-local")))
+        assertEquals(emptyList<StoredFile>(), store.byNames(listOf("core-2.4.0"), emptyList()))
         assertEquals(0, jfrog.requests.size)
     }
 

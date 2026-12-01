@@ -44,7 +44,7 @@
 - The stem is the file name without `.jar`. The candidates for `<artifactId>-<version>` are the stem and each prefix of it that ends right before a `-` and itself contains a `-`: `portal-core-2.4.0-plain` gives `portal-core-2.4.0-plain`, `portal-core-2.4.0` and `portal-core`.
 - A candidate is proven when it equals `<artifactId>-<version>` of:
   - **a module of the builds read**, whose group is an internal group. No call. Done in `Ownership`, from the facts.
-  - else **a stored file** found by one AQL name search: `$or` of `name $match "<candidate>.*"` and `"<candidate>-*"` over all candidates, kept when the copy's repository is ours, its path ends in `{artifactId}/{version}` and the group before it is an internal group. Done in `ChecksumNamer`; a hit records the checksum as ours.
+  - else **a stored file** found by one AQL name search: `$or` of `name $match "<candidate>.*"` and `"<candidate>-*"` over all candidates, limited by `repo $match` to the own-repository patterns (a name such as `commons-io-*` is in every remote cache), kept when its path ends in `{artifactId}/{version}` and the group before it is an internal group. Done in `ChecksumNamer`; a hit records the checksum as ours.
 - The internal-group condition on the stored copy is what keeps a vendor jar uploaded by hand to our repository out (its path carries the vendor's group).
 - `ArtifactStore.byNames(prefixes: List<String>): List<StoredFile>`, memoized per scan like the other queries.
 - The version must be part of the match: the stem has to start with `<artifactId>-<version>` and continue with nothing or `-`.

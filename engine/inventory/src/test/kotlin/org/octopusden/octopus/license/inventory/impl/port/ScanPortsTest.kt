@@ -24,7 +24,7 @@ class ScanPortsTest {
             ports.records.find("sample-portal_ee", "2.4.0-118")
             ports.store.bySha1("0a1b")
             ports.store.byPath("org/example", "missing.zip")
-            ports.store.byNames(listOf("core-2.4.0"))
+            ports.store.byNames(listOf("core-2.4.0"), listOf("a-local"))
             ports.scanner.scan(file)
         }
 

@@ -22,12 +22,21 @@ internal class ArtifactoryArtifactStore(
 
     override fun bySha256(sha256: String) = items("""{"sha256":${json(sha256)}}""", """"repo","path","name"""")
 
-    override fun byNames(prefixes: List<String>): List<StoredFile> {
-        if (prefixes.isEmpty()) return emptyList()
-        val names =
-            prefixes.flatMap { prefix -> listOf("$prefix.*", "$prefix-*") }.joinToString(",") { """{"name":{"${'$'}match":${json(it)}}}""" }
-        return items("""{"${'$'}or":[$names]}""", """"repo","path","name"""")
+    /** A common name such as `commons-io-*` is stored in every remote cache too: only [repositories] are searched. */
+    override fun byNames(
+        prefixes: List<String>,
+        repositories: List<String>,
+    ): List<StoredFile> {
+        if (prefixes.isEmpty() || repositories.isEmpty()) return emptyList()
+        val names = prefixes.flatMap { prefix -> listOf("$prefix.*", "$prefix-*") }.joinToString(",") { match("name", it) }
+        val repos = repositories.joinToString(",") { match("repo", it) }
+        return items("""{"${'$'}and":[{"${'$'}or":[$names]},{"${'$'}or":[$repos]}]}""", """"repo","path","name"""")
     }
+
+    private fun match(
+        field: String,
+        pattern: String,
+    ) = """{"$field":{"${'$'}match":${json(pattern)}}}"""
 
     override fun read(file: StoredFile): ByteArray =
         calls.call(JfrogCalls.ARTIFACTORY, "file ${file.fullPath}") {

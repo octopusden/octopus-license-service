@@ -51,7 +51,7 @@ private fun ArtifactStore.memoized(): ArtifactStore {
         private val bySha1 = HashMap<String, StoredFile?>()
         private val byPath = HashMap<Pair<String, String>, StoredFile?>()
         private val bySha256 = HashMap<String, List<StoredFile>>()
-        private val byNames = HashMap<List<String>, List<StoredFile>>()
+        private val byNames = HashMap<Pair<List<String>, List<String>>, List<StoredFile>>()
 
         override fun bySha1(sha1: String) = bySha1.once(sha1) { store.bySha1(sha1) }
 
@@ -62,7 +62,10 @@ private fun ArtifactStore.memoized(): ArtifactStore {
 
         override fun bySha256(sha256: String) = bySha256.once(sha256) { store.bySha256(sha256) }
 
-        override fun byNames(prefixes: List<String>) = byNames.once(prefixes) { store.byNames(prefixes) }
+        override fun byNames(
+            prefixes: List<String>,
+            repositories: List<String>,
+        ) = byNames.once(prefixes to repositories) { store.byNames(prefixes, repositories) }
 
         override fun read(file: StoredFile) = store.read(file)
     }

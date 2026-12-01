@@ -55,7 +55,7 @@ internal class ChecksumNamer(
     private fun isStoredArtifactOfOurs(fileName: String): Boolean {
         val candidates = ownership.artifactCandidates(fileName)
         if (candidates.isEmpty()) return false
-        return store.byNames(candidates).any { copy ->
+        return store.byNames(candidates, ownership.ownRepositories).any { copy ->
             val parts = copy.path.split('/')
             val artifactVersion = parts.takeLast(2).joinToString("-")
             ownership.isOwnRepository(copy.repo) &&

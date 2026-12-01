@@ -11,6 +11,8 @@ import org.octopusden.octopus.license.inventory.model.PackageId
 internal class Ownership(
     private val rules: OwnershipRules,
 ) {
+    val ownRepositories get() = rules.ownRepositories
+
     private val ownRepositoryPatterns =
         rules.ownRepositories.map { pattern -> Regex(pattern.split('*').joinToString(".*") { Regex.escape(it) }) }
 
