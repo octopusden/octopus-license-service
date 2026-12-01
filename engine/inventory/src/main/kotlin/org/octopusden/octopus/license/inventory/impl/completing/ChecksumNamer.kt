@@ -16,7 +16,7 @@ internal class ChecksumNamer(
 ) {
     fun name(table: LibraryTable) {
         table.ids.filterIsInstance<PackageId.ChecksumOnly>().forEach { unnamed ->
-            if (ownership.isInternalFileName(unnamed.fileName)) return@forEach
+            if (unnamed.isImageLayer || ownership.isInternalFileName(unnamed.fileName)) return@forEach
             val copies = store.bySha256(unnamed.sha256)
             if (copies.any { ownership.isOwnRepository(it.repo) }) {
                 table.recordCopyInOwnRepository(unnamed.sha256)

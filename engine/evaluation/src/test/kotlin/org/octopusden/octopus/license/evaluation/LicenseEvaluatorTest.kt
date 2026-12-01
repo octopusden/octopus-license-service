@@ -85,6 +85,31 @@ class LicenseEvaluatorTest {
     }
 
     @Test
+    @DisplayName("a layer of a docker save archive in a zip counts nowhere, and is not unidentified")
+    fun savedLayerCountsNowhere() {
+        val savedLayer = library("generic://sha256:${"cd".repeat(32)}/${"3f".repeat(32)}.tar", setOf("Unknown"))
+
+        val assessment = evaluator.evaluate(inventory(savedLayer), policy)
+
+        assertEquals(LicenseAssessment(assessment.inventory, emptyList(), SkippedPackages(0, 0, emptyMap())), assessment)
+    }
+
+    @Test
+    @DisplayName("a JDK file next to the JDK's OS package is skipped as one: it adds to the total and to the file's count")
+    fun jdkFileWithItsPackage() {
+        val inventory =
+            inventory(
+                library("generic://sha256:${"cd".repeat(32)}/jrt-fs.jar"),
+                library("pkg:rpm/java-17-openjdk-headless@17.0.10"),
+            )
+
+        val assessment = evaluator.evaluate(inventory, policy)
+
+        assertEquals(emptyList<AssessedLibrary>(), assessment.libraries)
+        assertEquals(SkippedPackages(osPackages = 2, baseImagePython = 0, perFile = mapOf(ZIP to 2)), assessment.skipped)
+    }
+
+    @Test
     @DisplayName("no library: nothing assessed, nothing skipped, the inventory kept")
     fun empty() {
         val inventory = inventory()

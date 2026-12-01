@@ -78,6 +78,27 @@ class ChecksumNamerTest {
     }
 
     @Test
+    @DisplayName("an image layer of a docker save archive is never looked up: no layer is stored on its own")
+    fun imageLayerNotLookedUp() {
+        val id = unnamed("3f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8.tar")
+
+        namer.name(table)
+
+        assertEquals(listOf(id), table.libraries().map { it.id })
+        assertEquals(emptyList<String>(), store.asked)
+    }
+
+    @Test
+    @DisplayName("a tar not named as a layer is looked up like any other file")
+    fun otherTarLookedUp() {
+        unnamed("config-bundle.tar")
+
+        namer.name(table)
+
+        assertEquals(1, store.asked.size)
+    }
+
+    @Test
     @DisplayName("ours by a copy in an own repository: stays checksum-only, and is ours (D2)")
     fun oursByRepository() {
         val id = unnamed("parser.jar")

@@ -12,14 +12,28 @@ import org.octopusden.octopus.license.evaluation.image
 import org.octopusden.octopus.license.evaluation.library
 import org.octopusden.octopus.license.evaluation.zip
 import org.octopusden.octopus.license.inventory.model.Evidence
+import org.octopusden.octopus.license.inventory.model.FoundLibrary
 
 class PackageScopeTest {
-    private val scope = PackageScope(listOf(zip, image))
+    private val scope = PackageScope(listOf(zip, image), emptyList())
 
     @Test
     @DisplayName("an image layer is dropped, wherever it was found (D3.1)")
     fun imageLayer() {
         assertEquals(Scope.IMAGE_LAYER, scope.of(library("pkg:docker/sample/base@sha256__ab12", foundIn = setOf(IMAGE))))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["3f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8.tar", "layer.tar"])
+    @DisplayName("a layer of a docker save archive, packed in a zip, is dropped as an image layer")
+    fun savedImageLayer(fileName: String) {
+        assertEquals(Scope.IMAGE_LAYER, scope.of(library("generic://sha256:${"cd".repeat(32)}/$fileName", foundIn = setOf(ZIP))))
+    }
+
+    @Test
+    @DisplayName("a tar not named as a layer is counted")
+    fun otherTar() {
+        assertEquals(Scope.COUNTED, scope.of(library("generic://sha256:${"cd".repeat(32)}/config-bundle.tar", foundIn = setOf(ZIP))))
     }
 
     @ParameterizedTest(name = "{0}")
@@ -60,6 +74,70 @@ class PackageScopeTest {
             scope.of(library("pkg:pypi/requests@2.31.0", foundIn = setOf(IMAGE), evidence = setOf(Evidence.BINARY_SCAN, declaredBy))),
         )
         assertEquals(Scope.COUNTED, scope.of(library("pkg:pypi/requests@2.31.0", foundIn = setOf(IMAGE), evidence = setOf(declaredBy))))
+    }
+
+    private fun jdkFile(
+        fileName: String,
+        vararg foundIn: String,
+    ) = library("generic://sha256:${"ef".repeat(32)}/$fileName", foundIn = foundIn.toSet())
+
+    private fun scopeWith(vararg libraries: FoundLibrary) = PackageScope(listOf(zip, image), libraries.toList())
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(
+        strings = [
+            "pkg:rpm/java-17-openjdk-headless@17.0.10",
+            "pkg:deb/openjdk-17-jre-headless@17.0.10",
+            "pkg:alpine/openjdk17-jre@17.0.10",
+            "pkg:rpm/Java-11-OpenJDK@11.0.22",
+            "pkg:rpm/jdk-17@17.0.10",
+        ],
+    )
+    @DisplayName("a JDK file found only in files holding a JDK OS package is an OS package")
+    fun jdkFileWithPackage(jdkPackage: String) {
+        val file = jdkFile("jrt-fs.jar", ZIP)
+
+        assertEquals(Scope.OS_PACKAGE, scopeWith(file, library(jdkPackage, foundIn = setOf(ZIP))).of(file))
+    }
+
+    @Test
+    @DisplayName("a JDK file in a file with no JDK OS package is counted: a JDK the component bundles itself stays visible")
+    fun jdkFileWithoutPackage() {
+        val file = jdkFile("jrt-fs.jar", ZIP)
+
+        assertEquals(Scope.COUNTED, scopeWith(file, library("pkg:rpm/openssl-libs@3.0.7", foundIn = setOf(ZIP))).of(file))
+    }
+
+    @Test
+    @DisplayName("a JDK file in two files, only one holding a JDK OS package, is counted")
+    fun jdkFileInOneFileWithoutPackage() {
+        val file = jdkFile("rt.jar", IMAGE, ZIP)
+
+        assertEquals(Scope.COUNTED, scopeWith(file, library("pkg:rpm/java-1.8.0-openjdk@1.8.0.402", foundIn = setOf(IMAGE))).of(file))
+    }
+
+    @Test
+    @DisplayName("a JDK file found in no file is counted")
+    fun jdkFileFoundNowhere() {
+        val file = jdkFile("jrt-fs.jar")
+
+        assertEquals(Scope.COUNTED, scopeWith(file, library("pkg:rpm/java-17-openjdk-headless@17.0.10", foundIn = setOf(ZIP))).of(file))
+    }
+
+    @Test
+    @DisplayName("javafx-swt.jar is not a JDK file: JavaFX does not come with an OpenJDK package")
+    fun javafxIsNotJdk() {
+        val file = jdkFile("javafx-swt.jar", ZIP)
+
+        assertEquals(Scope.COUNTED, scopeWith(file, library("pkg:rpm/java-17-openjdk@17.0.10", foundIn = setOf(ZIP))).of(file))
+    }
+
+    @Test
+    @DisplayName("a library Xray named after a JDK file is not affected: only a checksum-only file goes with the package")
+    fun namedJdkFileNotAffected() {
+        val named = library("pkg:maven/org.example/rt@1.0", foundIn = setOf(ZIP))
+
+        assertEquals(Scope.COUNTED, scopeWith(named, library("pkg:rpm/java-17-openjdk@17.0.10", foundIn = setOf(ZIP))).of(named))
     }
 
     @ParameterizedTest(name = "{0}")
