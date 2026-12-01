@@ -101,6 +101,11 @@ A checksum-only file renamed to Maven coordinates SHALL be marked by its new id.
 - **WHEN** no build read for the component version has a module with group or artifact `xerces`, and a library is `pkg:maven/xerces/xmlParserAPIs@2.6.2`
 - **THEN** it is not ours
 
+#### Scenario: Dotless group of a module at another version
+
+- **WHEN** a build read for the component version has the module `org.example:log4j:2.4.0` and a library is `pkg:maven/log4j/log4j@1.2.17`
+- **THEN** it is not ours: subprojects of one build share its version, a third-party library under the same name does not
+
 #### Scenario: Dotted group equal to a module's group
 
 - **WHEN** a build read for the component version has the module `org.acme:app:1.0` and a library is `pkg:maven/org.acme/acme-client@3.0`

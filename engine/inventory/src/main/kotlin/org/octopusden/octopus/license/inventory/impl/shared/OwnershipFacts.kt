@@ -13,16 +13,17 @@ internal data class OwnershipFacts(
     val aarEntries: Set<String> = emptySet(),
 ) {
     /**
-     * The groups Gradle may have given a sibling subproject of a module read: its group or, for
-     * the root project's name, its artifact. Only dotless ones: a real Maven group has a dot, a
-     * Gradle default group never does.
+     * The groups Gradle may have given a sibling subproject of a module read, each with that
+     * module's version: its group or, for the root project's name, its artifact. Only dotless ones:
+     * a real Maven group has a dot, a Gradle default group never does. Subprojects of one build share
+     * its version; a third-party library under the same dotless name almost never has it too.
      */
-    val defaultGroups: Set<String> by lazy {
+    val defaultGroups: Set<Pair<String, String>> by lazy {
         buildModules
             .map { it.split(':') }
             .filter { parts -> parts.size == GAV_PARTS && parts.none { it.isBlank() } }
-            .flatMap { (group, artifact) -> listOf(group, artifact) }
-            .filterNot { '.' in it }
+            .flatMap { (group, artifact, version) -> listOf(group to version, artifact to version) }
+            .filterNot { (group) -> '.' in group }
             .toSet()
     }
 

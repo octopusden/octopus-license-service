@@ -32,6 +32,7 @@
   - [x] 3.1.2 `OwnershipTest`: a dotless group equal to a recorded module artifact is ours (`simicx-tests/message-defs`)
   - [x] 3.1.3 `OwnershipTest`: a dotless group with no recorded candidate is not ours (`xerces/xmlParserAPIs`)
   - [x] 3.1.4 `OwnershipTest`: a dotted group equal to a module's group is not ours by this rule
+  - [x] 3.1.7 `OwnershipTest`: a dotless group equal to a module's group or artifact at another version is not ours (added on review)
   - [x] 3.1.5 `LibraryTableTest`: candidates recorded from one file's build make a library found in another file of the same scan ours
   - [x] 3.1.6 `FileContentReaderTest`: a nested build's modules are recorded, as well as the released file's build
   - [x] 3.1.7 a module id that is not `g:a:v` records nothing and does not fail the scan

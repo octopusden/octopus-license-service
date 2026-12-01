@@ -23,7 +23,7 @@ internal class Ownership(
         foundIn: Set<String> = emptySet(),
     ) = when (id) {
         is PackageId.Purl ->
-            id.mavenCoordinates()?.let { isInternalGroup(it.groupId) || it.groupId in facts.defaultGroups }
+            id.mavenCoordinates()?.let { isInternalGroup(it.groupId) || (it.groupId to it.version) in facts.defaultGroups }
                 ?: (hasInternalName(id.type, id.name) || isLocalGoModule(id))
         is PackageId.ChecksumOnly ->
             isInternalFileName(id.fileName) ||

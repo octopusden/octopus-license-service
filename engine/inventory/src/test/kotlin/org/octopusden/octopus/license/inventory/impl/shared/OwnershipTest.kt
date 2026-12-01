@@ -235,6 +235,13 @@ class OwnershipTest {
     }
 
     @Test
+    @DisplayName("a dotless group equal to a module's name is not ours at another version: a third-party library may share the name")
+    fun defaultGroupOtherVersion() {
+        assertFalse(isOursInBuild("pkg:maven/log4j/log4j@1.2.17", "org.example:log4j:2.4.0"))
+        assertFalse(isOursInBuild("pkg:maven/nfc_card/hexec@4.13.2", "nfc_card:sdk:4.13.3"))
+    }
+
+    @Test
     @DisplayName("a dotted group equal to a module's group is not ours by this rule: only Gradle's default group has no dot")
     fun dottedGroupOfModule() {
         assertFalse(isOursInBuild("pkg:maven/org.acme/acme-client@3.0", "org.acme:app:1.0"))

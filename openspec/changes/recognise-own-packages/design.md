@@ -44,9 +44,9 @@
 ### 3. Rule C: Gradle's default group of the same build
 
 - `LibraryTable.recordBuildModules(build)`, called from `Visit.collect` for every build read, records each module id `g:a:v` as it is.
-- A Maven package whose group has no `.` and equals the `g` or the `a` of a recorded module id is ours. Whole ids are kept, not only the dotless parts, so `recognise-own-files` can match a file name against them.
+- A Maven package whose group has no `.` and equals the `g` or the `a` of a recorded module id, and whose version equals that module's version, is ours. Whole ids are kept, not only the dotless parts, so `recognise-own-files` can match a file name against them.
 - Per scan, not per file: one component version is one source of truth for what its builds produced.
-- The dotless condition is what keeps it safe: real third-party Maven groups without a dot exist (`xerces`, `msv`, `activemq`), and they become ours only if one of our own builds also has a module named exactly that.
+- The dotless condition is what keeps it safe: real third-party Maven groups without a dot exist (`xerces`, `msv`, `activemq`), and they become ours only if one of our own builds also has a module named exactly that, at the same version. The version is the second guard: subprojects of one build share it, a third-party library almost never does.
 - An exact match on module ids was considered; it covers none of the observed cases, as the dependency is a sibling subproject, not the module itself.
 
 ### 4. Where a named package is stored never makes it ours
