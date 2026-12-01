@@ -88,9 +88,10 @@
 
 ## 6. Rollout prerequisites (proposal, Rollout note)
 
-- [ ] 6.1 From an OKD pod of the service, `curl` each of the five hosts (`api.deps.dev`, `pub.dev`, `trunk.cocoapods.org`, `raw.githubusercontent.com`, `api.github.com`) and record the result here.
+- [x] 6.1 From an OKD pod of the service, ask each of the five hosts (`api.deps.dev`, `pub.dev`, `trunk.cocoapods.org`, `raw.githubusercontent.com`, `api.github.com`) and record the result here.
+  - 2026-12-01: all five answered from the pod, directly, with no proxy. The pod has no `curl`, so each request went through `openssl s_client`, the same GET the service sends. Results: the deps.dev Go version and SHA-256 query, pub.dev's score, trunk's 302 to `raw.githubusercontent.com` and the podspec there, and GitHub's repository license all gave the expected answer.
   - CocoaPods trunk redirects to `raw.githubusercontent.com`; found while writing 1.1.7. (added on review)
-- [ ] 6.2 Extend `ownership.internal-names` in the config repository: `pub`, `cocoapods` and `golang` names of ours from the run, in Spring Cloud Config, not here. Confirm the list with the owning teams.
+- [ ] 6.2 Deferred: `public-sources.enabled: true` goes into the config first, without these names. Until they land, our own `pub` and `cocoapods` packages are sent to pub.dev and CocoaPods by name. Extend `ownership.internal-names` in the config repository with the `pub` and `cocoapods` names of ours from the run (the `golang` one is already there), in Spring Cloud Config, not here. Confirm the list with the owning teams.
 - [ ] 6.3 Create a GitHub token without scopes, store it in Vault, and reference it as `github-token`.
 
 ## 7. Finalization
