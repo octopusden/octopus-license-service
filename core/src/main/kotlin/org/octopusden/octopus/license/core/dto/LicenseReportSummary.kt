@@ -115,7 +115,7 @@ data class MissingLicenseText(
  * `GPL-3.0` against an SBOM's `MIT`, for example. [verdict] is the one the report uses, on all names
  * together, where one allowed name wins.
  *
- * @param bySource source (`BINARY_SCAN`, `SBOM`, `LICENSE_DATABASE`) to its canonical license names.
+ * @param bySource source (`BINARY_SCAN`, `SBOM`, `LICENSE_DATABASE`, `PUBLIC_REGISTRY`) to its canonical license names.
  */
 data class LicenseDisagreement(
     val library: String,

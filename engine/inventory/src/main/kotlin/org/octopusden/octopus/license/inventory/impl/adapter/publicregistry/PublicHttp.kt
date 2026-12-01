@@ -1,5 +1,6 @@
 package org.octopusden.octopus.license.inventory.impl.adapter.publicregistry
 
+import com.fasterxml.jackson.core.JacksonException
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.octopusden.octopus.license.inventory.exception.PublicRegistryUnavailableException
@@ -46,12 +47,24 @@ internal class PublicHttp(
         val response = send(source, request)
         val status = response.statusCode()
         return when {
-            status == HTTP_OK -> mapper.readTree(response.body())
+            status == HTTP_OK -> parse(source, url, response.body())
             status == HTTP_TOO_MANY_REQUESTS || status >= HTTP_SERVER_ERROR || exhausted(response) ->
                 throw PublicRegistryUnavailableException(source, "$source: HTTP $status for $url")
             else -> null
         }
     }
+
+    /** A proxy's login or error page answered with 200 is a failure to reach the registry, not its answer. */
+    private fun parse(
+        source: String,
+        url: String,
+        body: String,
+    ): JsonNode =
+        try {
+            mapper.readTree(body)
+        } catch (e: JacksonException) {
+            throw PublicRegistryUnavailableException(source, "$source: no JSON in the answer for $url", e)
+        }
 
     private fun send(
         source: String,

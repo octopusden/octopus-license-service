@@ -40,13 +40,14 @@ class PublicRegistryAdaptersTest {
     }
 
     @Test
-    @DisplayName("deps.dev: 500, 429 and a timeout make it unavailable")
+    @DisplayName("deps.dev: 500, 429, a timeout and a 200 that is no JSON make it unavailable")
     fun unavailable() {
         stub.answer(goVersion("github.com/a/b", "v1"), 500)
         stub.answer(goVersion("github.com/a/b", "v2"), 429)
         stub.answer(goVersion("github.com/a/b", "v3"), 200, """{"licenses":["MIT"]}""", delay = Duration.ofSeconds(2))
+        stub.answer(goVersion("github.com/a/b", "v4"), 200, "<html>proxy login</html>")
 
-        listOf("v1", "v2", "v3").forEach { version ->
+        listOf("v1", "v2", "v4", "v3").forEach { version ->
             val e = assertThrows<PublicRegistryUnavailableException> { sources.depsDev.goLicenses("github.com/a/b", version) }
             assertEquals("deps.dev", e.source)
         }
