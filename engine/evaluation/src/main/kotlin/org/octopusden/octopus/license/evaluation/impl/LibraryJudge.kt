@@ -7,7 +7,7 @@ import org.octopusden.octopus.license.inventory.model.FoundLibrary
 import org.octopusden.octopus.license.inventory.model.PackageId
 import org.octopusden.octopus.license.policy.model.LicensePolicy
 import org.octopusden.octopus.license.policy.model.LicenseVerdict
-import org.octopusden.octopus.license.policy.model.MavenCoordinates
+import org.octopusden.octopus.license.policy.model.PackageCoordinates
 
 /**
  * The verdict on one counted library, first match wins: ours, then unnamed, then the license policy
@@ -53,10 +53,34 @@ internal class LibraryJudge(
             }?.let { judgements -> SourceDisagreement(judgements.mapValues { it.value.licenses }) }
     }
 
-    private fun coordinates(id: PackageId) =
-        (id as? PackageId.Purl)?.mavenCoordinates()?.let { MavenCoordinates(it.groupId, it.artifactId, it.version) }
+    /**
+     * What an override is matched on. A purl's namespace is its name up to the last `/`, and its
+     * version stops before qualifiers or a subpath; Xray writes C/C++ libraries as
+     * `type://namespace:name:version`. Any other id, a checksum-only one included, has none.
+     */
+    private fun coordinates(id: PackageId): PackageCoordinates? =
+        when (id) {
+            is PackageId.Purl ->
+                id.mavenCoordinates()?.let { PackageCoordinates.maven(it.groupId, it.artifactId, it.version) }
+                    ?: PackageCoordinates(
+                        id.type,
+                        id.name.substringBeforeLast('/', ""),
+                        id.name.substringAfterLast('/'),
+                        id.version.substringBefore('?').substringBefore('#'),
+                    )
+            is PackageId.Unrecognized ->
+                id.raw
+                    .takeIf { SCHEME_END in it && !it.startsWith(UNNAMED) }
+                    ?.substringAfter(SCHEME_END)
+                    ?.split(':')
+                    ?.takeIf { it.size == TYPE_ID_PARTS }
+                    ?.let { (namespace, name, version) -> PackageCoordinates(id.type, namespace, name, version) }
+            is PackageId.ChecksumOnly -> null
+        }
 
     private companion object {
         const val UNNAMED = "generic://"
+        const val SCHEME_END = "://"
+        const val TYPE_ID_PARTS = 3
     }
 }

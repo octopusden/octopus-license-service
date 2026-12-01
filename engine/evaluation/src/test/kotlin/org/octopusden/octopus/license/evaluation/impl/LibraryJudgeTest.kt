@@ -14,10 +14,28 @@ import org.octopusden.octopus.license.evaluation.model.SourceDisagreement
 import org.octopusden.octopus.license.evaluation.policy
 import org.octopusden.octopus.license.inventory.model.FoundLibrary
 import org.octopusden.octopus.license.inventory.model.LicenseSource
+import org.octopusden.octopus.license.policy.impl.parser.LicenseRegistryParser
 
 class LibraryJudgeTest {
     private val judge = LibraryJudge(policy)
     private val checksumOnly = "generic://sha256:${"cd".repeat(32)}/vendor-blob.so"
+
+    private val anyTypeJudge =
+        LibraryJudge(
+            LicenseRegistryParser.parse(
+                mapOf(
+                    "licenses-whitelist.txt" to "Apache-2.0|MIT|BSD-2-Clause",
+                    "thirdparty-licenses.properties" to
+                        """
+                        cpp--apache--http_server--[2.4,3)=Apache-2.0
+                        golang--github.com/pkg--browser--v0.0.0-20240102092130-5ac0b6a4141c=BSD-2-Clause
+                        npm----left-pad--1.3.0=MIT
+                        helm----observability-suite--1.0.280=MIT
+                        """.trimIndent(),
+                ),
+                "a1b2c3d",
+            ),
+        )
 
     private fun judged(library: FoundLibrary) = judge.judge(library).let { Triple(it.verdict, it.licenses, it.overridden) }
 
@@ -80,12 +98,58 @@ class LibraryJudgeTest {
     }
 
     @Test
-    @DisplayName("an override never applies to a package that is not Maven, whatever its name")
+    @DisplayName("a Maven override never applies to a package that is not Maven, whatever its name")
     fun overrideMavenOnly() {
         assertEquals(
             Triple(NOT_ALLOWED, listOf("GPL-3.0"), false),
             judged(library("pkg:npm/org.example/sample-lib@1.5", setOf("GPL-3.0"))),
         )
+    }
+
+    private fun overridden(id: String) = anyTypeJudge.judge(library(id)).overridden
+
+    @Test
+    @DisplayName("a C/C++ id type://namespace:name:version is overridden by its four-part key")
+    fun cppOverride() {
+        assertEquals(
+            Triple(ALLOWED, listOf("Apache-2.0"), true),
+            anyTypeJudge.judge(library("cpp://apache:http_server:2.4.71")).let {
+                Triple(it.verdict, it.licenses, it.overridden)
+            },
+        )
+    }
+
+    @Test
+    @DisplayName("a purl's namespace is its name up to the last /")
+    fun goOverride() {
+        assertEquals(true, overridden("pkg:golang/github.com/pkg/browser@v0.0.0-20240102092130-5ac0b6a4141c"))
+    }
+
+    @Test
+    @DisplayName("a purl without / has an empty namespace")
+    fun noNamespace() {
+        assertEquals(true, overridden("pkg:npm/left-pad@1.3.0"))
+    }
+
+    @Test
+    @DisplayName("a purl's qualifiers never stop an exact version from matching")
+    fun qualifiers() {
+        assertEquals(true, overridden("pkg:npm/left-pad@1.3.0?vcs_url=x"))
+        assertEquals(true, overridden("pkg:npm/left-pad@1.3.0#sub/path"))
+    }
+
+    @Test
+    @DisplayName("an id that splits into neither form, or a checksum-only file, is never overridden")
+    fun noCoordinates() {
+        assertEquals(false, overridden("cpp://http_server:2.4.71"))
+        assertEquals(false, overridden("helm://observability-suite:1.0.280"))
+        assertEquals(false, overridden(checksumOnly))
+    }
+
+    @Test
+    @DisplayName("ours with a four-part override stays INTERNAL")
+    fun internalCppOverride() {
+        assertEquals(INTERNAL, anyTypeJudge.judge(library("cpp://apache:http_server:2.4.71", ours = true)).verdict)
     }
 
     @Test

@@ -6,6 +6,7 @@ import org.octopusden.octopus.license.policy.model.LicenseText
 import org.octopusden.octopus.license.policy.model.NameLookup
 import org.octopusden.octopus.license.policy.model.OverrideRule
 import org.octopusden.octopus.license.policy.model.OverrideVersions
+import org.octopusden.octopus.license.policy.model.PackageCoordinates
 import org.octopusden.releng.versions.NumericVersionFactory
 import org.octopusden.releng.versions.VersionNames
 import org.octopusden.releng.versions.VersionRangeFactory
@@ -20,7 +21,6 @@ import java.util.Properties
  * bad line becomes one of the policy's problems.
  */
 object LicenseRegistryParser {
-    private const val GAV_PARTS = 3
     private const val WHITELIST = "licenses-whitelist.txt"
     private const val HIDDEN = "licenses-hidden.txt"
     private const val MERGES = "merges.txt"
@@ -96,14 +96,20 @@ object LicenseRegistryParser {
     ): List<OverrideRule> =
         properties(OVERRIDES, text).mapNotNull { (key, value) ->
             val licenses = names(value)
-            val parts = key.split("--")
+            // An empty value is the plugin's "do not override", not a mistake.
+            if (licenses.isEmpty()) return@mapNotNull null
+            val coordinates = OverrideKey.parse(key)
             when {
-                // An empty value is the plugin's "do not override", not a mistake.
-                licenses.isEmpty() -> null
-                parts.size != GAV_PARTS -> null.also { problems += "$OVERRIDES: '$key' is not group--artifact--version" }
+                coordinates == null ->
+                    null.also { problems += "$OVERRIDES: '$key' is neither group--artifact--version nor type--namespace--name--version" }
+                coordinates.type == PackageCoordinates.MAVEN && OverrideKey.isAnyType(key) ->
+                    null.also {
+                        problems +=
+                            "$OVERRIDES: '$key' is a Maven key in four parts; the license plugins read group--artifact--version"
+                    }
                 else ->
-                    runCatching { overrideVersions(parts[2]) }
-                        .map { OverrideRule(key, parts[0], parts[1], it, licenses.toSet()) }
+                    runCatching { overrideVersions(coordinates.version) }
+                        .map { OverrideRule(key, coordinates.type, coordinates.namespace, coordinates.name, it, licenses.toSet()) }
                         .onFailure { problems += "$OVERRIDES: '$key' has a version range that cannot be read" }
                         .getOrNull()
             }

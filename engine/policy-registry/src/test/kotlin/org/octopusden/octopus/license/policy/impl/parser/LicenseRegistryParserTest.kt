@@ -9,7 +9,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.octopusden.octopus.license.policy.exception.InvalidLicenseRegistryException
 import org.octopusden.octopus.license.policy.model.LicenseVerdict
-import org.octopusden.octopus.license.policy.model.MavenCoordinates
+import org.octopusden.octopus.license.policy.model.PackageCoordinates
 
 class LicenseRegistryParserTest {
     @Test
@@ -60,7 +60,7 @@ class LicenseRegistryParserTest {
                 ),
             )
         assertEquals(LicenseVerdict.ALLOWED, policy.judge(setOf("Apache-2.0")).verdict)
-        assertTrue(policy.judge(setOf("GPL-3.0"), MavenCoordinates("org.example", "sample-lib", "1.5")).overridden)
+        assertTrue(policy.judge(setOf("GPL-3.0"), PackageCoordinates.maven("org.example", "sample-lib", "1.5")).overridden)
         assertEquals(listOf("MIT"), policy.licensesWithoutText)
     }
 
@@ -99,7 +99,7 @@ class LicenseRegistryParserTest {
     fun overrideKeyWithoutVersion() {
         val policy = policy(registryFiles(overrides = "org.example--sample-lib=MIT\norg.example--other-lib--1.0=MIT"))
         assertEquals(1, policy.problems.size)
-        assertTrue(policy.judge(setOf("GPL-3.0"), MavenCoordinates("org.example", "other-lib", "1.0")).overridden)
+        assertTrue(policy.judge(setOf("GPL-3.0"), PackageCoordinates.maven("org.example", "other-lib", "1.0")).overridden)
     }
 
     @Test
@@ -107,7 +107,7 @@ class LicenseRegistryParserTest {
     fun unparseableRange() {
         val policy = policy(registryFiles(overrides = "org.example--sample-lib--[1.0,=MIT"))
         assertEquals(1, policy.problems.size)
-        assertEquals(false, policy.judge(setOf("GPL-3.0"), MavenCoordinates("org.example", "sample-lib", "1.0")).overridden)
+        assertEquals(false, policy.judge(setOf("GPL-3.0"), PackageCoordinates.maven("org.example", "sample-lib", "1.0")).overridden)
     }
 
     @Test
@@ -120,7 +120,44 @@ class LicenseRegistryParserTest {
     @DisplayName("a library version versions-api cannot read is not overridden, rather than failing the judgement")
     fun unreadableLibraryVersion() {
         val policy = policy(registryFiles(overrides = "org.example--sample-lib--[1.0,2.0)=MIT"))
-        val coordinates = MavenCoordinates("org.example", "sample-lib", "not a version!")
+        val coordinates = PackageCoordinates.maven("org.example", "sample-lib", "not a version!")
         assertEquals(false, policy.judge(setOf("GPL-3.0"), coordinates).overridden)
+    }
+
+    @Test
+    @DisplayName("a four-part key reads as type, namespace, name and version")
+    fun fourPartKey() {
+        val policy = policy(registryFiles(overrides = "cpp--apache--http_server--[2.4,3)=Apache-2.0"))
+        assertTrue(policy.problems.isEmpty(), policy.problems.toString())
+        assertTrue(policy.judge(emptySet(), PackageCoordinates("cpp", "apache", "http_server", "2.4.71")).overridden)
+    }
+
+    @Test
+    @DisplayName("a three-part key still reads as Maven")
+    fun threePartKeyIsMaven() {
+        val policy = policy(registryFiles(overrides = "org.example--sample-lib--1.5=MIT"))
+        assertTrue(policy.judge(emptySet(), PackageCoordinates("maven", "org.example", "sample-lib", "1.5")).overridden)
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "cpp--apache--http_server--2.4.71--x",
+            "--apache--http_server--2.4.71",
+            "cpp--apache----2.4.71",
+            "cpp--apache--http_server--",
+            "cpp--apache--http_server--[2.4,",
+        ],
+    )
+    @DisplayName("five parts, or an empty type, name or version, or an unreadable range, is a problem")
+    fun malformedFourPartKey(key: String) {
+        assertEquals(1, policy(registryFiles(overrides = "$key=Apache-2.0")).problems.size)
+    }
+
+    @Test
+    @DisplayName("Maven written with four parts is a problem naming the Maven form: the license plugins would skip it")
+    fun mavenWithFourParts() {
+        val problems = policy(registryFiles(overrides = "maven--org.example--sample-lib--1.5=MIT")).problems
+        assertTrue(problems.single().contains("group--artifact--version"), problems.toString())
     }
 }
