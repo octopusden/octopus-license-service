@@ -59,10 +59,10 @@
 - All three in `Ownership.isOurs`. One definition stays in one module.
 - `isOurs(id, facts: OwnershipFacts)`: what one scan has learned, as one value. It replaces the `copyInOwnRepository` lambda.
   - `ownChecksums: Set<String>`: the sha256 of checksum-only files proven ours, so far by a copy in one of our repositories (`LibraryTable.recordOwnChecksum`, renamed from `recordCopyInOwnRepository`).
-  - `buildModules: Set<MavenId>`: the module ids of the builds read (Decision 3).
+  - `buildModules: Set<String>`: the module ids `g:a:v` of the builds read (Decision 3).
 - `LibraryTable.libraries()` builds the facts once and passes them for every row.
 - One parameter, not one per rule: the call site stays stable as later rules add facts.
-- `OwnershipProperties.internalNames` in the server; `LicenseServiceConfig` validates that `maven` is not a key and passes the map to `OwnershipRules`.
+- `OwnershipProperties.internalNames` in the server; `OwnershipConfig` validates that `maven` is not a key and passes the map to `OwnershipRules`.
 
 ## Out of Scope
 
