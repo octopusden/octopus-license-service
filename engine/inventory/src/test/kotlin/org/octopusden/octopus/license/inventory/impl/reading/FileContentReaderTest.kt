@@ -260,6 +260,27 @@ class FileContentReaderTest {
     }
 
     @Test
+    @DisplayName("a released aar is recorded as one: the classes.jar Xray finds directly in it is ours")
+    fun releasedAarRecorded() {
+        val aar = stored("$COMPONENT-$BUILD_VERSION.aar")
+        scanner.scanned(aar, "generic://sha256:${"ef".repeat(32)}/classes.jar" to emptySet())
+
+        read(build = null, file = aar)
+
+        assertEquals(listOf(true), table.libraries().map { it.ours })
+    }
+
+    @Test
+    @DisplayName("a classes.jar in a released zip is not ours by its name")
+    fun classesJarInZip() {
+        scanner.scanned(zip, "generic://sha256:${"ef".repeat(32)}/classes.jar" to emptySet())
+
+        read()
+
+        assertEquals(listOf(false), table.libraries().map { it.ours })
+    }
+
+    @Test
     @DisplayName("the released file's build is recorded: a sibling under its root project's name is ours")
     fun releasedBuildRecorded() {
         scanner.scanned(zip, "gav://$COMPONENT:message-defs:$BUILD_VERSION" to emptySet())

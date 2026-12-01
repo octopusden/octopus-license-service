@@ -19,7 +19,8 @@ class OwnershipConfig(
         }
         return OwnershipRules(
             ownership.internalGroups.required("license-service.ownership.internal-groups"),
-            ownership.ownRepositoryPrefixes.required("license-service.ownership.own-repository-prefixes"),
+            (ownership.ownRepositories.trimmed() + ownership.ownRepositoryPrefixes.trimmed().map { "$it*local" })
+                .also { require(it.isNotEmpty()) { "license-service.ownership.own-repositories is not set" } },
             internalNames,
         )
     }

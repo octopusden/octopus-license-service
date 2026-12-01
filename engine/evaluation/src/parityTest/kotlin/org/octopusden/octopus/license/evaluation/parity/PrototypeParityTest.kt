@@ -63,7 +63,7 @@ class PrototypeParityTest {
             JfrogLicenseInventoryScanner(
                 env("JFROG_URL"),
                 env("JFROG_TOKEN"),
-                OwnershipRules(list("INTERNAL_GROUPS"), list("OWN_REPOSITORY_PREFIXES")),
+                OwnershipRules(list("INTERNAL_GROUPS"), list("OWN_REPOSITORY_PREFIXES").map { "$it*local" }),
             )
         val policy =
             BitbucketLicensePolicySource(

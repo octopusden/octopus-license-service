@@ -36,10 +36,13 @@ license-service:
   # bitbucket.host and artifactory.url in Spring Cloud Config's application.yml, bitbucket.token and
   # artifactory.token from Vault. Without any of them the service does not start.
   # From license-service.yml in Spring Cloud Config, where company names stay: exclusions,
-  # license-registry project and repository, ownership internal-groups and own-repository-prefixes.
+  # license-registry project and repository, ownership internal-groups, and ownership own-repositories
+  # (name patterns, * matching any run of characters) or the older own-repository-prefixes (p reads as p*local).
   # Without license-registry or ownership the service does not start.
   # Optional there: ownership internal-names, name prefixes per package type other than Maven
   # (golang: [git.example.com], helm: [observability-suite]); a maven key stops the service.
+  # Optional: cold-artifactory url, where old releases are archived, with its token from Vault; a url
+  # without a token stops the service.
   license-registry:
     refresh-interval: PT15M
     retry-interval: PT1M

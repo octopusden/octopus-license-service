@@ -23,9 +23,13 @@ internal class LibraryTable(
     private val rows = linkedMapOf<PackageId, Row>()
 
     private val ownChecksums = mutableSetOf<String>()
-    private val buildModules = mutableSetOf<String>()
+    private val recordedModules = mutableSetOf<String>()
+    private val aarEntries = mutableSetOf<String>()
 
     val ids: Set<PackageId> get() = rows.keys
+
+    /** The module ids of every build read so far. */
+    val buildModules: Set<String> get() = recordedModules.toSet()
 
     fun add(
         id: PackageId,
@@ -77,11 +81,15 @@ internal class LibraryTable(
 
     /** Every build read for the component version: what it produced is evidence of what is ours. */
     fun recordBuildModules(build: BuildRecord) {
-        buildModules += build.modules.map { it.id }
+        recordedModules += build.modules.map { it.id }
+    }
+
+    fun recordAarEntry(entry: String) {
+        aarEntries += entry
     }
 
     fun libraries(): List<FoundLibrary> {
-        val facts = OwnershipFacts(ownChecksums.toSet(), buildModules.toSet())
+        val facts = OwnershipFacts(ownChecksums.toSet(), buildModules, aarEntries.toSet())
         return rows
             .map { (id, row) ->
                 FoundLibrary(
@@ -89,7 +97,7 @@ internal class LibraryTable(
                     row.licenses.toSet(),
                     row.evidence.toSet(),
                     row.foundIn.toSet(),
-                    ownership.isOurs(id, facts),
+                    ownership.isOurs(id, facts, row.foundIn),
                     row.licensesBySource.mapValues { it.value.toSet() },
                 )
             }.sortedBy { it.id.toString() }

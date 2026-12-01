@@ -65,6 +65,11 @@ internal class FakeArtifactStore(
         return files.filter { it.sha256 == sha256 }
     }
 
+    override fun byNames(prefixes: List<String>): List<StoredFile> {
+        asked += "names:${prefixes.joinToString(",")}"
+        return files.filter { file -> prefixes.any { file.name.startsWith("$it.") || file.name.startsWith("$it-") } }
+    }
+
     override fun read(file: StoredFile) = contents[file] ?: error("no content for ${file.fullPath}")
 }
 

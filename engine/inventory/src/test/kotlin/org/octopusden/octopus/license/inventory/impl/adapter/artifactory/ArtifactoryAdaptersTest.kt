@@ -139,6 +139,30 @@ class ArtifactoryAdaptersTest {
     }
 
     @Test
+    @DisplayName("files named after any of several prefixes come from one AQL query, each prefix followed by . or -")
+    fun byNames() {
+        jfrog.answer(AQL, 200 to """{"results":[{"repo":"a-local","path":"org/example/core/2.4.0","name":"core-2.4.0.pom"}]}""")
+
+        assertEquals(
+            listOf(StoredFile("a-local", "org/example/core/2.4.0", "core-2.4.0.pom", null, null)),
+            store.byNames(listOf("core-2.4.0-plain", "core-2.4.0")),
+        )
+        assertEquals(
+            """items.find({"${'$'}or":[{"name":{"${'$'}match":"core-2.4.0-plain.*"}},{"name":{"${'$'}match":"core-2.4.0-plain-*"}},""" +
+                """{"name":{"${'$'}match":"core-2.4.0.*"}},{"name":{"${'$'}match":"core-2.4.0-*"}}]})""" +
+                """.include("repo","path","name")""",
+            jfrog.requests.single().body,
+        )
+    }
+
+    @Test
+    @DisplayName("no prefix asks nothing")
+    fun byNoNames() {
+        assertEquals(emptyList<StoredFile>(), store.byNames(emptyList()))
+        assertEquals(0, jfrog.requests.size)
+    }
+
+    @Test
     @DisplayName("a file's bytes are downloaded by its full path")
     fun read() {
         jfrog.answer("GET /artifactory/rnd-maven-release-local/org/example/bom.json", 200 to """{"components":[]}""")

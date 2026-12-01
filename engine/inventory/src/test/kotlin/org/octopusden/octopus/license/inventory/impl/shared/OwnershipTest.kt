@@ -12,6 +12,7 @@ import org.octopusden.octopus.license.inventory.model.PackageId
 class OwnershipTest {
     private val ownership = Ownership(OWNERSHIP)
     private val sha256 = "cd".repeat(32)
+    private val sdkAar = "org.example.sdk:sample-sdk:aar"
 
     private val withNames =
         Ownership(
@@ -56,6 +57,36 @@ class OwnershipTest {
         assertTrue(ownership.isOwnRepository("rnd-maven-release-local"))
         assertFalse(ownership.isOwnRepository("rnd-maven-virtual"))
         assertFalse(ownership.isOwnRepository("maven-central-local"))
+    }
+
+    private fun ownsRepository(
+        repo: String,
+        vararg patterns: String,
+    ) = Ownership(OWNERSHIP.copy(ownRepositories = patterns.toList())).isOwnRepository(repo)
+
+    @Test
+    @DisplayName("a repository is ours when its whole name matches a pattern, * matching any run of characters")
+    fun ownRepositoryPattern() {
+        assertTrue(ownsRepository("rnd-maven-release-local", "rnd-*-local"))
+        assertTrue(ownsRepository("rnd-maven-release-cold-cache", "rnd-*-local", "rnd-*-cold-cache"))
+        assertFalse(ownsRepository("rnd-maven-remote-cache", "rnd-*-local"))
+        assertFalse(ownsRepository("xrnd-maven-local", "rnd-*-local"))
+        assertFalse(ownsRepository("rnd-maven-local-old", "rnd-*-local"))
+    }
+
+    @Test
+    @DisplayName("a pattern without * matches that name only")
+    fun ownRepositoryExactName() {
+        assertTrue(ownsRepository("vendor-builds", "vendor-builds"))
+        assertFalse(ownsRepository("vendor-builds-local", "vendor-builds"))
+    }
+
+    @Test
+    @DisplayName("every character of a pattern but * matches itself: a dot is not any character")
+    fun ownRepositoryLiteralCharacters() {
+        assertTrue(ownsRepository("rnd.x", "rnd.x"))
+        assertFalse(ownsRepository("rndax", "rnd.x"))
+        assertFalse(ownsRepository("rnd-x", "rnd[-]x"))
     }
 
     private fun isOurs(
@@ -213,5 +244,82 @@ class OwnershipTest {
     @DisplayName("a module id that is not group:artifact:version proves nothing and fails nothing")
     fun malformedModuleId() {
         assertFalse(isOursInBuild("pkg:maven/sdk/hexec@1.0", "sdk", "sdk:1.0", ""))
+    }
+
+    private fun isOursFoundIn(
+        id: String,
+        vararg foundIn: String,
+    ) = ownership.isOurs(PackageId.parse(id), OwnershipFacts(aarEntries = setOf(sdkAar)), foundIn.toSet())
+
+    @Test
+    @DisplayName("an app in our release is ours: third-party apps are not shipped inside our distributions")
+    fun ourApp() {
+        assertTrue(isOursFoundIn("generic://sha256:$sha256/wallet-app-release.apk", "org.example:wallet:zip"))
+    }
+
+    @Test
+    @DisplayName("classes.jar found only in our released aar files is that SDK's own compiled code")
+    fun classesJarOfOurAar() {
+        assertTrue(isOursFoundIn("generic://sha256:$sha256/classes.jar", sdkAar))
+    }
+
+    @Test
+    @DisplayName("classes.jar found in an aar and a zip is not ours: the zip may carry a third-party aar")
+    fun classesJarAlsoInZip() {
+        assertFalse(isOursFoundIn("generic://sha256:$sha256/classes.jar", sdkAar, "org.example:bundle:zip"))
+    }
+
+    @Test
+    @DisplayName("classes.jar found in no released file is not ours")
+    fun classesJarFoundNowhere() {
+        assertFalse(isOursFoundIn("generic://sha256:$sha256/classes.jar"))
+    }
+
+    @Test
+    @DisplayName("a package Xray named is not ours by an apk-like or classes.jar name")
+    fun namedPackageNotByFileName() {
+        assertFalse(isOursFoundIn("pkg:npm/wallet-app-release.apk@1.0.0", sdkAar))
+        assertFalse(isOursFoundIn("pkg:maven/com.vendor/classes.jar@1.0", sdkAar))
+    }
+
+    private fun unnamedInBuild(
+        fileName: String,
+        vararg modules: String,
+    ) = isOursInBuild("generic://sha256:$sha256/$fileName", *modules)
+
+    @Test
+    @DisplayName("a jar named artifactId-version after a module of an internal group in a build read is ours")
+    fun jarOfOwnModule() {
+        assertTrue(unnamedInBuild("portal-core-2.4.0.jar", "org.example.portal:portal-core:2.4.0"))
+    }
+
+    @Test
+    @DisplayName("a jar of an own module with a classifier is ours")
+    fun jarOfOwnModuleWithClassifier() {
+        assertTrue(unnamedInBuild("portal-core-2.4.0-plain.jar", "org.example.portal:portal-core:2.4.0"))
+    }
+
+    @Test
+    @DisplayName("another version of an own module is not ours: the version is part of the evidence")
+    fun jarOfOtherVersion() {
+        assertFalse(unnamedInBuild("portal-core-2.3.9.jar", "org.example.portal:portal-core:2.4.0"))
+    }
+
+    @Test
+    @DisplayName("a name that runs on past the version without a - is not that module")
+    fun jarWithoutBoundaryAfterVersion() {
+        assertFalse(unnamedInBuild("portal-core-2.4.0x.jar", "org.example.portal:portal-core:2.4.0"))
+    }
+
+    @Test
+    @DisplayName("a module of a third-party group in a build read proves nothing")
+    fun jarOfThirdPartyModule() {
+        assertFalse(unnamedInBuild("widget-1.0.jar", "org.thirdparty:widget:1.0"))
+    }
+
+    @Test
+    @DisplayName("a file that is not a jar is not matched to a module")
+    fun notAJar() {
+        assertFalse(unnamedInBuild("portal-core-2.4.0.zip", "org.example.portal:portal-core:2.4.0"))
     }
 }

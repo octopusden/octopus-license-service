@@ -40,6 +40,7 @@ internal class FileContentReader(
             FileStatusJudge.judge(file.entry, file.kind, stored.name, scanner.scan(stored) != null, file.build != null, conventionBuild)
         if (judged.status != FileStatus.READ) return judged
         val findings = judged.findings.toMutableList()
+        if (stored.name.endsWith(AAR)) table.recordAarEntry(file.entry)
         Visit(file.entry, table, findings).collect(stored, file.build, file.ownId, depth = 0)
         return judged.copy(findings = findings.distinct())
     }
@@ -104,6 +105,8 @@ internal class FileContentReader(
     }
 
     private companion object {
+        const val AAR = ".aar"
+
         /** Archives are followed from files at this depth or less, so the deepest one read is one deeper (D7). */
         const val MAX_FOLLOWING_DEPTH = 10
         const val DOCKER = "docker"

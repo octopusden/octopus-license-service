@@ -23,6 +23,7 @@ import java.time.Duration
  * @param xray how long a scan waits for Xray to finish scanning.
  * @param ownership what is ours, so the scan follows our archives and evaluation calls them internal.
  * @param licenseTexts how the license texts the registry gives only as a URL are downloaded.
+ * @param coldArtifactory where old releases are archived, out of the main Artifactory.
  */
 @ConfigurationProperties("license-service")
 data class LicenseServiceProperties(
@@ -37,6 +38,16 @@ data class LicenseServiceProperties(
     val xray: XrayProperties = XrayProperties(),
     val ownership: OwnershipProperties = OwnershipProperties(),
     val licenseTexts: LicenseTextsProperties = LicenseTextsProperties(),
+    val coldArtifactory: ColdArtifactoryProperties = ColdArtifactoryProperties(),
+)
+
+/**
+ * Optional: without [url], checksum-only files are looked up in the main Artifactory only. The
+ * token comes from Vault; a URL without one stops the service.
+ */
+data class ColdArtifactoryProperties(
+    val url: String? = null,
+    val token: String? = null,
 )
 
 /**
@@ -78,14 +89,17 @@ data class XrayProperties(
 
 /**
  * What is ours, from Spring Cloud Config: company names stay out of this public repository.
- * [internalGroups] and [ownRepositoryPrefixes] are required and must not be empty.
+ * [internalGroups] is required and must not be empty, and so is one of [ownRepositories] and
+ * [ownRepositoryPrefixes].
  *
  * @param internalGroups Maven group prefixes.
- * @param ownRepositoryPrefixes repository name prefixes; a repository is ours when its name also ends with `local`.
+ * @param ownRepositories repository name patterns, `*` matching any run of characters.
+ * @param ownRepositoryPrefixes the older form: a prefix `p` reads as the pattern `p*local`.
  * @param internalNames name prefixes per package type other than Maven, such as `golang` or `helm`.
  */
 data class OwnershipProperties(
     val internalGroups: List<String> = emptyList(),
+    val ownRepositories: List<String> = emptyList(),
     val ownRepositoryPrefixes: List<String> = emptyList(),
     val internalNames: Map<String, List<String>> = emptyMap(),
 )

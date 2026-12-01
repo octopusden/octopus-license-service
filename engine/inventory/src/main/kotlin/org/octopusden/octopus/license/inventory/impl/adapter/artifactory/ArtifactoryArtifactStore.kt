@@ -22,6 +22,13 @@ internal class ArtifactoryArtifactStore(
 
     override fun bySha256(sha256: String) = items("""{"sha256":${json(sha256)}}""", """"repo","path","name"""")
 
+    override fun byNames(prefixes: List<String>): List<StoredFile> {
+        if (prefixes.isEmpty()) return emptyList()
+        val names =
+            prefixes.flatMap { prefix -> listOf("$prefix.*", "$prefix-*") }.joinToString(",") { """{"name":{"${'$'}match":${json(it)}}}""" }
+        return items("""{"${'$'}or":[$names]}""", """"repo","path","name"""")
+    }
+
     override fun read(file: StoredFile): ByteArray =
         calls.call(JfrogCalls.ARTIFACTORY, "file ${file.fullPath}") {
             ByteArrayOutputStream().also { client.downloadArtifactTo(file.fullPath, it) }.toByteArray()

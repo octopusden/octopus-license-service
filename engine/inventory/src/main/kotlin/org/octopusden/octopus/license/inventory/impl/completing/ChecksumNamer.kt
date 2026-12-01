@@ -1,6 +1,7 @@
 package org.octopusden.octopus.license.inventory.impl.completing
 
 import org.octopusden.octopus.license.inventory.impl.port.ArtifactStore
+import org.octopusden.octopus.license.inventory.impl.port.data.StoredFile
 import org.octopusden.octopus.license.inventory.impl.shared.LibraryTable
 import org.octopusden.octopus.license.inventory.impl.shared.Ownership
 import org.octopusden.octopus.license.inventory.model.PackageId
@@ -8,29 +9,64 @@ import org.octopusden.octopus.license.inventory.model.PackageId
 /**
  * Names the files Xray knew only by checksum (D8). A renamed copy of a Maven Central jar still sits
  * in a remote cache under its coordinates; that copy names it. Our own files are left as they are,
- * and a copy in one of our repositories is recorded, so the table marks the file ours.
+ * and a copy in one of our repositories, or a stored artifact of ours of the same name and version,
+ * is recorded, so the table marks the file ours. First match wins; a checksum is stronger evidence
+ * than a name, so the name search comes last.
+ *
+ * @param coldStore where old releases are archived, out of [store]; asked by checksum only, and only
+ * for a file [store] holds no copy of.
  */
 internal class ChecksumNamer(
     private val store: ArtifactStore,
     private val ownership: Ownership,
+    private val coldStore: ArtifactStore? = null,
 ) {
     fun name(table: LibraryTable) {
         table.ids.filterIsInstance<PackageId.ChecksumOnly>().forEach { unnamed ->
-            if (unnamed.isImageLayer || ownership.isInternalFileName(unnamed.fileName)) return@forEach
-            val copies = store.bySha256(unnamed.sha256)
+            if (unnamed.isImageLayer ||
+                ownership.isInternalFileName(unnamed.fileName) ||
+                ownership.isNamedAfterOwnModule(unnamed.fileName, table.buildModules)
+            ) {
+                return@forEach
+            }
+            val copies = store.bySha256(unnamed.sha256).ifEmpty { coldStore?.bySha256(unnamed.sha256).orEmpty() }
             if (copies.any { ownership.isOwnRepository(it.repo) }) {
                 table.recordOwnChecksum(unnamed.sha256)
                 return@forEach
             }
-            copies
-                .firstNotNullOfOrNull { copy ->
-                    val parts = copy.path.split('/')
-                    if (parts.size >= 3 && copy.name.startsWith("${parts[parts.size - 2]}-${parts.last()}")) {
-                        PackageId.maven(parts.dropLast(2).joinToString("."), parts[parts.size - 2], parts.last())
-                    } else {
-                        null
-                    }
-                }?.let { table.rename(unnamed, it) }
+            val named = copies.firstNotNullOfOrNull { it.mavenId() }
+            when {
+                named != null -> table.rename(unnamed, named)
+                isStoredArtifactOfOurs(unnamed.fileName) -> table.recordOwnChecksum(unnamed.sha256)
+            }
         }
+    }
+
+    private fun StoredFile.mavenId(): PackageId? {
+        val parts = path.split('/')
+        return if (parts.size >= MAVEN_PATH_PARTS && name.startsWith("${parts[parts.size - 2]}-${parts.last()}")) {
+            PackageId.maven(parts.dropLast(2).joinToString("."), parts[parts.size - 2], parts.last())
+        } else {
+            null
+        }
+    }
+
+    /** Our repositories also hold vendor jars uploaded by hand: only a copy under an internal group proves the name ours. */
+    private fun isStoredArtifactOfOurs(fileName: String): Boolean {
+        val candidates = ownership.artifactCandidates(fileName)
+        if (candidates.isEmpty()) return false
+        return store.byNames(candidates).any { copy ->
+            val parts = copy.path.split('/')
+            val artifactVersion = parts.takeLast(2).joinToString("-")
+            ownership.isOwnRepository(copy.repo) &&
+                parts.size >= MAVEN_PATH_PARTS &&
+                artifactVersion in candidates &&
+                (copy.name.startsWith("$artifactVersion.") || copy.name.startsWith("$artifactVersion-")) &&
+                ownership.isInternalGroup(parts.dropLast(2).joinToString("."))
+        }
+    }
+
+    private companion object {
+        const val MAVEN_PATH_PARTS = 3
     }
 }

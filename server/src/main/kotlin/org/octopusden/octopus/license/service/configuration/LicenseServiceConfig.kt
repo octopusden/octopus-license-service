@@ -3,6 +3,7 @@ package org.octopusden.octopus.license.service.configuration
 import io.micrometer.core.instrument.MeterRegistry
 import org.octopusden.octopus.license.inventory.LicenseInventoryScanner
 import org.octopusden.octopus.license.inventory.impl.JfrogLicenseInventoryScanner
+import org.octopusden.octopus.license.inventory.model.ArtifactoryAccess
 import org.octopusden.octopus.license.inventory.model.OwnershipRules
 import org.octopusden.octopus.license.policy.LicensePolicySource
 import org.octopusden.octopus.license.policy.impl.BitbucketLicensePolicySource
@@ -80,7 +81,13 @@ class LicenseServiceConfig(
             requiredSetting(artifactory.token, "artifactory.token"),
             ownershipRules,
             properties.xray.scanPollInterval,
+            coldArtifactory(),
         )
+
+    private fun coldArtifactory() =
+        properties.coldArtifactory.url?.takeIf { it.isNotBlank() }?.let { url ->
+            ArtifactoryAccess(url, requiredSetting(properties.coldArtifactory.token, "license-service.cold-artifactory.token"))
+        }
 
     @Bean
     fun licenseReportExecutor() =

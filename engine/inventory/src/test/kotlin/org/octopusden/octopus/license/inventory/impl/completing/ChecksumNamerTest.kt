@@ -3,8 +3,13 @@ package org.octopusden.octopus.license.inventory.impl.completing
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.octopusden.octopus.license.inventory.exception.InventorySourceUnavailableException
 import org.octopusden.octopus.license.inventory.impl.FakeArtifactStore
 import org.octopusden.octopus.license.inventory.impl.OWNERSHIP
+import org.octopusden.octopus.license.inventory.impl.build
+import org.octopusden.octopus.license.inventory.impl.module
+import org.octopusden.octopus.license.inventory.impl.port.ArtifactStore
 import org.octopusden.octopus.license.inventory.impl.shared.LibraryTable
 import org.octopusden.octopus.license.inventory.impl.shared.Ownership
 import org.octopusden.octopus.license.inventory.impl.stored
@@ -19,6 +24,8 @@ class ChecksumNamerTest {
     private val store = FakeArtifactStore()
     private val table = LibraryTable(Ownership(OWNERSHIP))
     private val namer = ChecksumNamer(store, Ownership(OWNERSHIP))
+    private val cold = FakeArtifactStore()
+    private val namerWithCold = ChecksumNamer(store, Ownership(OWNERSHIP), cold)
 
     private fun unnamed(fileName: String) =
         PackageId.parse("generic://sha256:$sha256/$fileName").also {
@@ -171,5 +178,155 @@ class ChecksumNamerTest {
             ),
             table.libraries(),
         )
+    }
+
+    private fun ours() = table.libraries().map { it.id.toString() to it.ours }
+
+    @Test
+    @DisplayName("a jar named after a module of an internal group in a build read is ours, and Artifactory is not asked")
+    fun ownModuleNotLookedUp() {
+        val id = unnamed("portal-core-2.4.0.jar")
+        table.recordBuildModules(build("portal", "2.4.0", module("org.example.portal:portal-core:2.4.0")))
+
+        namer.name(table)
+
+        assertEquals(listOf(id.toString() to true), ours())
+        assertEquals(emptyList<String>(), store.asked)
+    }
+
+    @Test
+    @DisplayName("the name search runs after the checksum lookup found nothing, once, with every candidate")
+    fun nameSearchAfterChecksum() {
+        unnamed("portal-core-2.4.0-plain.jar")
+
+        namer.name(table)
+
+        assertEquals(listOf("sha256:$sha256", "names:portal-core-2.4.0-plain,portal-core-2.4.0,portal-core"), store.asked)
+    }
+
+    @Test
+    @DisplayName("a checksum copy that names the file wins: no name search")
+    fun renamedNoNameSearch() {
+        unnamed("netty-common-4.1.107.Final.jar")
+        store.add(
+            stored(
+                "netty-common-4.1.107.Final.jar",
+                path = "io/netty/netty-common/4.1.107.Final",
+                repo = "maven-central-cache",
+                sha256 = sha256,
+            ),
+        )
+
+        namer.name(table)
+
+        assertEquals(listOf("sha256:$sha256"), store.asked)
+    }
+
+    @Test
+    @DisplayName("a file of that name and version stored in our repository under an internal group makes it ours")
+    fun ownArtifactByName() {
+        val id = unnamed("portal-core-2.4.0.jar")
+        store.add(stored("portal-core-2.4.0.pom", path = "org/example/portal/portal-core/2.4.0", sha256 = "other"))
+
+        namer.name(table)
+
+        assertEquals(listOf(id.toString() to true), ours())
+    }
+
+    @Test
+    @DisplayName("a vendor jar stored in our repository under its own group proves nothing")
+    fun vendorJarInOwnRepository() {
+        val id = unnamed("hsm-provider-7.4.jar")
+        store.add(stored("hsm-provider-7.4.jar", path = "com/vendor/hsm-provider/7.4", sha256 = "other"))
+
+        namer.name(table)
+
+        assertEquals(listOf(id.toString() to false), ours())
+    }
+
+    @Test
+    @DisplayName("a file of that name under an internal group, but in a repository not ours, proves nothing")
+    fun ownGroupInOtherRepository() {
+        val id = unnamed("portal-core-2.4.0.jar")
+        store.add(
+            stored("portal-core-2.4.0.pom", path = "org/example/portal/portal-core/2.4.0", repo = "maven-remote-cache", sha256 = "other"),
+        )
+
+        namer.name(table)
+
+        assertEquals(listOf(id.toString() to false), ours())
+    }
+
+    @Test
+    @DisplayName("a stored file whose path is not artifactId/version of the candidate proves nothing")
+    fun nameWithoutMatchingPath() {
+        val id = unnamed("portal-core-2.4.0.jar")
+        store.add(stored("portal-core-2.4.0.pom", path = "org/example/portal/portal-core/2.4.1", sha256 = "other"))
+
+        namer.name(table)
+
+        assertEquals(listOf(id.toString() to false), ours())
+    }
+
+    @Test
+    @DisplayName("no copy in the main Artifactory: a Maven copy in the cold one names the file, ours by its internal group")
+    fun coldMavenCopy() {
+        unnamed("processing-client.jar")
+        cold.add(
+            stored(
+                "processing-client-3.1.0.jar",
+                path = "org/example/processing/processing-client/3.1.0",
+                repo = "maven-archive",
+                sha256 = sha256,
+            ),
+        )
+
+        namerWithCold.name(table)
+
+        assertEquals(listOf("pkg:maven/org.example.processing/processing-client@3.1.0" to true), ours())
+    }
+
+    @Test
+    @DisplayName("a cold copy in one of our repositories makes the file ours, not renamed")
+    fun coldOwnRepository() {
+        val id = unnamed("blob.so")
+        cold.add(stored("blob.so", path = "some/folder", repo = "rnd-archive-local", sha256 = sha256))
+
+        namerWithCold.name(table)
+
+        assertEquals(listOf(id.toString() to true), ours())
+    }
+
+    @Test
+    @DisplayName("any copy in the main Artifactory, even one that names nothing: the cold one is not asked")
+    fun coldNotAskedWhenMainHasCopy() {
+        unnamed("blob.so")
+        store.add(stored("renamed.so", path = "some/folder", repo = "generic-remote-cache", sha256 = sha256))
+
+        namerWithCold.name(table)
+
+        assertEquals(emptyList<String>(), cold.asked)
+    }
+
+    @Test
+    @DisplayName("without a cold Artifactory only the main one is asked")
+    fun noCold() {
+        unnamed("blob.so")
+
+        namer.name(table)
+
+        assertEquals(listOf("sha256:$sha256"), store.asked)
+    }
+
+    @Test
+    @DisplayName("a cold Artifactory that cannot be asked fails the scan, as the main one does")
+    fun coldUnavailable() {
+        unnamed("blob.so")
+        val unavailable =
+            object : ArtifactStore by FakeArtifactStore() {
+                override fun bySha256(sha256: String) = throw InventorySourceUnavailableException("cold-artifactory", "down")
+            }
+
+        assertThrows<InventorySourceUnavailableException> { ChecksumNamer(store, Ownership(OWNERSHIP), unavailable).name(table) }
     }
 }
