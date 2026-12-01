@@ -31,6 +31,7 @@ class LibraryJudgeTest {
                         golang--github.com/pkg--browser--v0.0.0-20240102092130-5ac0b6a4141c=BSD-2-Clause
                         npm----left-pad--1.3.0=MIT
                         helm----observability-suite--1.0.280=MIT
+                        junit--junit--4.13=MIT
                         """.trimIndent(),
                 ),
                 "a1b2c3d",
@@ -136,6 +137,13 @@ class LibraryJudgeTest {
     fun qualifiers() {
         assertEquals(true, overridden("pkg:npm/left-pad@1.3.0?vcs_url=x"))
         assertEquals(true, overridden("pkg:npm/left-pad@1.3.0#sub/path"))
+    }
+
+    @Test
+    @DisplayName("a Maven purl's qualifiers or subpath never stop its override from matching")
+    fun mavenQualifiers() {
+        assertEquals(true, overridden("pkg:maven/junit/junit@4.13?type=jar"))
+        assertEquals(true, overridden("pkg:maven/junit/junit@4.13#junit"))
     }
 
     @Test

@@ -60,14 +60,11 @@ internal class LibraryJudge(
      */
     private fun coordinates(id: PackageId): PackageCoordinates? =
         when (id) {
-            is PackageId.Purl ->
-                id.mavenCoordinates()?.let { PackageCoordinates.maven(it.groupId, it.artifactId, it.version) }
-                    ?: PackageCoordinates(
-                        id.type,
-                        id.name.substringBeforeLast('/', ""),
-                        id.name.substringAfterLast('/'),
-                        id.version.substringBefore('?').substringBefore('#'),
-                    )
+            is PackageId.Purl -> {
+                val version = id.version.substringBefore('?').substringBefore('#')
+                id.mavenCoordinates()?.let { PackageCoordinates.maven(it.groupId, it.artifactId, version) }
+                    ?: PackageCoordinates(id.type, id.name.substringBeforeLast('/', ""), id.name.substringAfterLast('/'), version)
+            }
             is PackageId.Unrecognized ->
                 id.raw
                     .takeIf { SCHEME_END in it && !it.startsWith(UNNAMED) }
