@@ -49,9 +49,9 @@ internal class ChecksumNamer(
             val named = copies.firstNotNullOfOrNull { it.mavenId() }
             when {
                 named != null -> table.rename(unnamed, named)
-                // Only after the checksum lookup: an outside jar can start with one of our module names and versions.
-                ownership.isNamedAfterOwnModule(unnamed.fileName, table.buildModules) ||
-                    isStoredArtifactOfOurs(unnamed.fileName) -> table.recordOwnChecksum(unnamed.sha256)
+                // A name is weaker evidence than a checksum: an outside jar can start with one of our module names and
+                // versions, so a name decides only for a file no Artifactory stores outside our repositories.
+                copies.isEmpty() && isNamedAfterOurs(unnamed.fileName, table) -> table.recordOwnChecksum(unnamed.sha256)
             }
         }
         return listOfNotNull(coldDown?.let { Finding(FindingCode.COLD_ARTIFACTORY_UNAVAILABLE, COLD_SUBJECT, it.message.orEmpty()) })
@@ -65,6 +65,11 @@ internal class ChecksumNamer(
             null
         }
     }
+
+    private fun isNamedAfterOurs(
+        fileName: String,
+        table: LibraryTable,
+    ) = ownership.isNamedAfterOwnModule(fileName, table.buildModules) || isStoredArtifactOfOurs(fileName)
 
     /** Our repositories also hold vendor jars uploaded by hand: only a copy under an internal group proves the name ours. */
     private fun isStoredArtifactOfOurs(fileName: String): Boolean {

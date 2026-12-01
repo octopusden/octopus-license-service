@@ -12,7 +12,7 @@ The service SHALL mark a library as ours when any of these holds, and SHALL NOT 
 - its id is a checksum-only id and:
   - its file name starts with an internal group followed by `.`; or
   - a copy of its sha256 is stored in a repository whose name matches one of our repository patterns, in the main or the cold Artifactory; or
-  - its name without `.jar` is, or starts with followed by `-`, `<artifactId>-<version>` of a module of an internal group in a build read for the same component version, or of a file stored in one of our repositories at a path ending in `{artifactId}/{version}` under an internal group; or
+  - its name without `.jar` is, or starts with followed by `-`, `<artifactId>-<version>` of a module of an internal group in a build read for the same component version, or of a file stored in one of our repositories at a path ending in `{artifactId}/{version}` under an internal group, when no Artifactory stores its sha256; or
   - its file name ends with `.apk`; or
   - its file name is `classes.jar` and every released file it was found in is an `.aar`;
 - its package type has internal names configured and its name starts with one of them, followed by the end of the name, `.`, `:` or `/`;
@@ -93,8 +93,8 @@ After reading every file, the service SHALL look up each package Xray knows only
 1. a file name of 64 lowercase hexadecimal characters followed by `.tar`, or `layer.tar`, is not looked up;
 2. a file name starting with an internal group followed by `.` is ours and not looked up;
 3. every stored file with its sha256 in the main Artifactory, in the order it answers; when there is none and a cold Artifactory is configured, every stored file with its sha256 there;
-4. when still unnamed and not ours, a file named after a module of an internal group in a build read is ours;
-5. otherwise, one search for stored files named after it, kept only in our repositories under an internal group.
+4. when no Artifactory stores its sha256, a file named after a module of an internal group in a build read is ours;
+5. when no Artifactory stores its sha256 and no module names it, one search for stored files named after it, kept only in our repositories under an internal group.
 
 A copy in a repository matching one of our repository patterns SHALL make it ours, unrenamed. Otherwise, when a copy's path ends in `{artifact}/{version}` and its name starts with `{artifact}-{version}`, the package SHALL become `pkg:maven/{group}/{artifact}@{version}`, with evidence `CHECKSUM_MATCH` added, without the licenses found for the unnamed file, merged with a package of that id if one exists.
 

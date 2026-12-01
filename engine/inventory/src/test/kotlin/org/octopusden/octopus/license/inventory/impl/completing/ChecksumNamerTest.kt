@@ -208,6 +208,19 @@ class ChecksumNamerTest {
     }
 
     @Test
+    @DisplayName("a copy outside our repositories that names nothing blocks both name matches: the file stays unidentified")
+    fun copyOutsideMavenLayoutBlocksNameMatch() {
+        val id = unnamed("junit-4.13-beta-1.jar")
+        table.recordBuildModules(build("portal", "4.13", module("org.example.portal:junit:4.13")))
+        store.add(stored("junit-4.13-beta-1.jar", path = "downloads", repo = "generic-remote", sha256 = sha256))
+
+        namer.name(table)
+
+        assertEquals(listOf(id.toString() to false), ours())
+        assertEquals(listOf("sha256:$sha256"), store.asked)
+    }
+
+    @Test
     @DisplayName("the name search runs after the checksum lookup found nothing, once, with every candidate")
     fun nameSearchAfterChecksum() {
         unnamed("portal-core-2.4.0-plain.jar")

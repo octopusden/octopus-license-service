@@ -28,7 +28,6 @@ internal class Ownership(
         is PackageId.ChecksumOnly ->
             isInternalFileName(id.fileName) ||
                 id.sha256 in facts.ownChecksums ||
-                isNamedAfterOwnModule(id.fileName, facts.buildModules) ||
                 isOurAndroidCode(id.fileName, foundIn, facts)
         // The prototype reads the rendering, so a Maven id kept verbatim (an SBOM's, without a version) is ours by its group too.
         is PackageId.Unrecognized ->

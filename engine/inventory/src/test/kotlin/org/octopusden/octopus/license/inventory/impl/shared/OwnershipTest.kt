@@ -292,7 +292,15 @@ class OwnershipTest {
     private fun unnamedInBuild(
         fileName: String,
         vararg modules: String,
-    ) = isOursInBuild("generic://sha256:$sha256/$fileName", *modules)
+    ) = ownership.isNamedAfterOwnModule(fileName, modules.toSet())
+
+    @Test
+    @DisplayName(
+        "a jar named after an own module is not ours by its name alone: only the checksum namer, which asked Artifactory, decides that",
+    )
+    fun moduleNameAloneNotOurs() {
+        assertFalse(isOursInBuild("generic://sha256:$sha256/portal-core-2.4.0.jar", "org.example.portal:portal-core:2.4.0"))
+    }
 
     @Test
     @DisplayName("a jar named artifactId-version after a module of an internal group in a build read is ours")
