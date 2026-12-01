@@ -75,9 +75,8 @@ internal class StubRegistries : AutoCloseable {
         fun gitHubLicense(repository: String) = "/repos/$repository/license"
 
         fun podspec(
-            shard: String,
             pod: String,
             version: String,
-        ) = "/Specs/$shard/$pod/$version/$pod.podspec.json"
+        ) = "/api/v1/pods/$pod/specs/$version"
     }
 }

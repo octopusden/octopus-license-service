@@ -85,12 +85,12 @@ class RoutingPublicRegistryTest {
     @Test
     @DisplayName("CocoaPods: a subspec is asked as its root pod at the purl's version")
     fun podSubspec() {
-        stub.answer(podspec("0/8/4", "GoogleUtilities", "7.13.3"), 200, """{"license":{"type":"Apache-2.0"}}""")
+        stub.answer(podspec("GoogleUtilities", "7.13.3"), 200, """{"license":{"type":"Apache-2.0"}}""")
         val scan = sources.forScan()
 
         assertEquals(setOf("Apache-2.0"), scan.licensesOf(purl("pkg:cocoapods/GoogleUtilities@7.13.3#Logger")))
         assertEquals(setOf("Apache-2.0"), scan.licensesOf(purl("pkg:cocoapods/GoogleUtilities@7.13.3#Network")))
-        assertEquals(1, stub.asked(podspec("0/8/4", "GoogleUtilities", "7.13.3")))
+        assertEquals(1, stub.asked(podspec("GoogleUtilities", "7.13.3")))
     }
 
     @Test

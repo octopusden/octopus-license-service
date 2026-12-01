@@ -15,7 +15,7 @@
 | deps.dev, Go | `GET https://api.deps.dev/v3/systems/go/packages/{module}/versions/v{version}` | `licenses[]`, SPDX |
 | deps.dev, hash | `GET https://api.deps.dev/v3/query?hash.type=SHA256&hash.value={base64}` | `results[].version.versionKey` (system, name, version) |
 | pub.dev | `GET https://pub.dev/api/packages/{name}/score` | `tags[]`, `license:{spdx-lowercase}` |
-| CocoaPods CDN | `GET https://cdn.cocoapods.org/Specs/{a}/{b}/{c}/{pod}/{version}/{pod}.podspec.json`; `a b c` are the first three hex characters of `md5(pod)` | `license`, a string or `{type}` |
+| CocoaPods trunk | `GET https://trunk.cocoapods.org/api/v1/pods/{pod}/specs/{version}`, redirected to the podspec on `raw.githubusercontent.com` | `license`, a string or `{type}` |
 | GitHub | `GET https://api.github.com/repos/{owner}/{repo}/license` | `license.spdx_id` |
 
 ### Worked example: a Grafana-based plugin
@@ -48,7 +48,7 @@
   - `mavenIdBySha256(sha256, fileName): PackageId.Purl?`;
   - `unavailable(): Map<String, Int>`: the sources that failed in this scan, with the lookups each left unanswered;
   - `PublicRegistry.None`, used when disabled, answers nothing and asks nothing.
-- Adapters in `impl/adapter/publicregistry/client`: `DepsDevClient`, `PubDevClient`, `CocoaPodsCdnClient`, `GitHubClient`, over one `PublicHttp` in `impl/adapter/publicregistry`. Each turns one call into licenses or ids, a 404 into `null`, and a failure into `PublicRegistryUnavailableException`.
+- Adapters in `impl/adapter/publicregistry/client`: `DepsDevClient`, `PubDevClient`, `CocoaPodsTrunkClient`, `GitHubClient`, over one `PublicHttp` in `impl/adapter/publicregistry`. Each turns one call into licenses or ids, a 404 into `null`, and a failure into `PublicRegistryUnavailableException`.
 - `PublicSources` holds the adapters and the cache for the whole service; `forScan()` gives a `RoutingPublicRegistry` per scan.
 - `RoutingPublicRegistry` picks the adapter by `PackageId.type`. For `golang` it falls back to GitHub when deps.dev returns `null` and the module starts with `github.com/`. Every other type returns `null` without a call. It catches the adapters' failures (Decision 6), so the port never throws.
 - HTTP goes through `java.net.http.HttpClient` and Jackson, both already on the runtime classpath, so no new client library is needed.
@@ -103,14 +103,14 @@ license-service:
     cache-ttl: PT24H
     deps-dev-url: https://api.deps.dev
     pub-dev-url: https://pub.dev
-    cocoapods-cdn-url: https://cdn.cocoapods.org
+    cocoapods-trunk-url: https://trunk.cocoapods.org
     github-api-url: https://api.github.com
     github-token: # optional, from Vault
 ```
 
 - The URLs are settings so tests point them at a stub server, and so an Artifactory remote repository or a proxy can stand in later without a code change.
 - `enabled: false` wires a `PublicRegistry` that answers `null` to everything, so the scan behaves exactly as today.
-- The JVM's standard proxy properties apply to the client. The client follows redirects (the CocoaPods CDN redirects twice).
+- The JVM's standard proxy properties apply to the client. The client follows redirects (CocoaPods trunk redirects to the podspec).
 
 ## Out of Scope
 

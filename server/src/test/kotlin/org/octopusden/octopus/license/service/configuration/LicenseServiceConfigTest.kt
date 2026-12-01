@@ -223,7 +223,7 @@ class LicenseServiceConfigTest {
                     PublicSourcesAccess(
                         "https://api.deps.dev",
                         "https://pub.dev",
-                        "https://cdn.cocoapods.org",
+                        "https://trunk.cocoapods.org",
                         "https://api.github.com",
                         null,
                         Duration.ofSeconds(15),
@@ -245,7 +245,7 @@ class LicenseServiceConfigTest {
                 "license-service.public-sources.cache-ttl=PT1H",
                 "license-service.public-sources.deps-dev-url=http://localhost:5",
                 "license-service.public-sources.pub-dev-url=http://localhost:6",
-                "license-service.public-sources.cocoapods-cdn-url=http://localhost:7",
+                "license-service.public-sources.cocoapods-trunk-url=http://localhost:7",
                 "license-service.public-sources.github-api-url=http://localhost:8",
                 "license-service.public-sources.github-token=gh-token",
             ).run { context ->

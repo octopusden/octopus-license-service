@@ -1,7 +1,7 @@
 package org.octopusden.octopus.license.inventory.impl.adapter.publicregistry
 
 import org.octopusden.octopus.license.inventory.exception.PublicRegistryUnavailableException
-import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.client.CocoaPodsCdnClient
+import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.client.CocoaPodsTrunkClient
 import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.client.DepsDevClient
 import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.client.GitHubClient
 import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.client.PubDevClient
@@ -34,7 +34,7 @@ internal class RoutingPublicRegistry(
             COCOAPODS -> {
                 val pod = id.name.substringBefore('/')
                 val version = id.version.substringBefore('#')
-                ask(CocoaPodsCdnClient.SOURCE, "pod:$pod@$version") { sources.cocoaPods.license(pod, version) }.value()
+                ask(CocoaPodsTrunkClient.SOURCE, "pod:$pod@$version") { sources.cocoaPods.license(pod, version) }.value()
             }
             SWIFT -> gitHubLicense(id.name)
             else -> null

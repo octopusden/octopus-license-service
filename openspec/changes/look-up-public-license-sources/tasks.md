@@ -8,8 +8,8 @@
   - [x] 1.1.5 `RoutingPublicRegistry`: among several Maven results, the one whose artifact name and the file name without its extension contain one another wins (`catalina-ha.jar` → `tomcat-catalina-ha`), else the first by name and version
   - [x] 1.1.6 `PubDevClient`: `license:bsd-3-clause` gives `BSD-3-Clause`; `fsf-libre`, `osi-approved` and `unknown` are not licenses; an unlisted tag is kept as written
     - `license:unknown` added after the probe: pub.dev gave it for 3 of the run's packages.
-  - [x] 1.1.7 `CocoaPodsCdnClient`: the shard of `Alamofire` is `d/a/2` and of `GoogleUtilities` `0/8/4` (md5 computed apart from the code); license as a string and as `{type}` both read
-    - The plan said `d/a/9` for Alamofire: wrong, corrected from the md5.
+  - [x] 1.1.7 `CocoaPodsTrunkClient`: `…/api/v1/pods/{pod}/specs/{version}`; license as a string and as `{type}` both read; an unknown version is 404
+    - First written against the CDN, whose path is sharded by the MD5 of the pod name. Sonar flagged the MD5 (S4790). Trunk answers by name and version, so no hash is needed, and the CDN's two redirect hosts drop out. (added on review)
   - [x] 1.1.8 `RoutingPublicRegistry`: `GoogleUtilities@7.13.3#Logger` and `#Network` ask the `GoogleUtilities` podspec once
   - [x] 1.1.9 `GitHubClient`: `license.spdx_id` returned; `NOASSERTION` returns `null`; the token is sent as a bearer token, and no header without one
   - [x] 1.1.10 `GitHubClient`: 403 with `x-ratelimit-remaining: 0` throws as unavailable; 403 otherwise returns `null`
@@ -21,7 +21,7 @@
 - [x] 1.2 Implement:
   - [x] 1.2.1 `impl/port/PublicRegistry.kt`: the port, with `unavailable()` and `None`
   - [x] 1.2.2 `exception/PublicRegistryUnavailableException.kt`
-  - [x] 1.2.3 `impl/adapter/publicregistry/PublicHttp.kt`; `impl/adapter/publicregistry/client/`: `DepsDevClient.kt`, `PubDevClient.kt`, `CocoaPodsCdnClient.kt`, `GitHubClient.kt`
+  - [x] 1.2.3 `impl/adapter/publicregistry/PublicHttp.kt`; `impl/adapter/publicregistry/client/`: `DepsDevClient.kt`, `PubDevClient.kt`, `CocoaPodsTrunkClient.kt`, `GitHubClient.kt`
   - [x] 1.2.4 `impl/adapter/publicregistry/RoutingPublicRegistry.kt`: routing by type, the Go fallback, the choice among Maven answers
   - [x] 1.2.5 `PublicRegistry.None` instead of a `NoPublicRegistry` class: an object on the port is enough
   - [x] 1.2.6 `impl/adapter/publicregistry/PublicSources.kt`: the adapters and cache for the service, `forScan()` per scan (added on review)
@@ -88,8 +88,8 @@
 
 ## 6. Rollout prerequisites (proposal, Rollout note)
 
-- [ ] 6.1 From an OKD pod of the service, `curl` each of the six hosts (`api.deps.dev`, `pub.dev`, `cdn.cocoapods.org`, `cdn.jsdelivr.net`, `raw.githubusercontent.com`, `api.github.com`) and record the result here.
-  - The CocoaPods CDN redirects to `cdn.jsdelivr.net`, then to `raw.githubusercontent.com`; found while writing 1.1.7. (added on review)
+- [ ] 6.1 From an OKD pod of the service, `curl` each of the five hosts (`api.deps.dev`, `pub.dev`, `trunk.cocoapods.org`, `raw.githubusercontent.com`, `api.github.com`) and record the result here.
+  - CocoaPods trunk redirects to `raw.githubusercontent.com`; found while writing 1.1.7. (added on review)
 - [ ] 6.2 Extend `ownership.internal-names` in the config repository: `pub`, `cocoapods` and `golang` names of ours from the run, in Spring Cloud Config, not here. Confirm the list with the owning teams.
 - [ ] 6.3 Create a GitHub token without scopes, store it in Vault, and reference it as `github-token`.
 

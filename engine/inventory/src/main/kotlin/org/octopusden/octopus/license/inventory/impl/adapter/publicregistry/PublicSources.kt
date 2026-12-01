@@ -1,6 +1,6 @@
 package org.octopusden.octopus.license.inventory.impl.adapter.publicregistry
 
-import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.client.CocoaPodsCdnClient
+import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.client.CocoaPodsTrunkClient
 import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.client.DepsDevClient
 import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.client.GitHubClient
 import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.client.PubDevClient
@@ -16,7 +16,7 @@ internal class PublicSources(
     private val http = PublicHttp(access.timeout)
     val depsDev = DepsDevClient(access.depsDevUrl, http)
     val pubDev = PubDevClient(access.pubDevUrl, http)
-    val cocoaPods = CocoaPodsCdnClient(access.cocoaPodsCdnUrl, http)
+    val cocoaPods = CocoaPodsTrunkClient(access.cocoaPodsTrunkUrl, http)
     val gitHub = GitHubClient(access.gitHubApiUrl, access.gitHubToken, http)
     val cache = AnswerCache(access.cacheTtl, clock)
 

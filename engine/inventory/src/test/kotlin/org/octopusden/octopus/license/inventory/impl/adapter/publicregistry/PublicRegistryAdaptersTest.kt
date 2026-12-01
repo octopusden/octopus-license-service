@@ -11,7 +11,6 @@ import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.Stub
 import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.StubRegistries.Companion.goVersion
 import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.StubRegistries.Companion.podspec
 import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.StubRegistries.Companion.pubScore
-import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.client.CocoaPodsCdnClient
 import org.octopusden.octopus.license.inventory.model.PackageId
 import java.time.Duration
 
@@ -84,17 +83,10 @@ class PublicRegistryAdaptersTest {
     }
 
     @Test
-    @DisplayName("CocoaPods: the shard of a pod is the first three hex characters of its name's md5")
-    fun shard() {
-        assertEquals("d/a/2", CocoaPodsCdnClient.shard("Alamofire"))
-        assertEquals("0/8/4", CocoaPodsCdnClient.shard("GoogleUtilities"))
-    }
-
-    @Test
     @DisplayName("CocoaPods: a license given as a string or as {type}")
     fun podLicense() {
-        stub.answer(podspec("d/a/2", "Alamofire", "5.4.4"), 200, """{"name":"Alamofire","license":"MIT"}""")
-        stub.answer(podspec("0/8/4", "GoogleUtilities", "7.13.3"), 200, """{"license":{"type":"Apache-2.0","file":"LICENSE"}}""")
+        stub.answer(podspec("Alamofire", "5.4.4"), 200, """{"name":"Alamofire","license":"MIT"}""")
+        stub.answer(podspec("GoogleUtilities", "7.13.3"), 200, """{"license":{"type":"Apache-2.0","file":"LICENSE"}}""")
 
         assertEquals(setOf("MIT"), sources.cocoaPods.license("Alamofire", "5.4.4"))
         assertEquals(setOf("Apache-2.0"), sources.cocoaPods.license("GoogleUtilities", "7.13.3"))

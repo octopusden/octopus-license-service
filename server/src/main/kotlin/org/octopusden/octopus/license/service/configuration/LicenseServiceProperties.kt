@@ -54,7 +54,7 @@ data class ColdArtifactoryProperties(
 )
 
 /**
- * Off unless [enabled]: then the scan asks deps.dev, pub.dev, the CocoaPods CDN and GitHub about
+ * Off unless [enabled]: then the scan asks deps.dev, pub.dev, CocoaPods trunk and GitHub about
  * outside packages, sending only their ids and checksums. The URLs are settings so a mirror can
  * stand in.
  *
@@ -68,7 +68,7 @@ data class PublicSourcesProperties(
     val cacheTtl: Duration = Duration.ofHours(24),
     val depsDevUrl: String = "https://api.deps.dev",
     val pubDevUrl: String = "https://pub.dev",
-    val cocoapodsCdnUrl: String = "https://cdn.cocoapods.org",
+    val cocoapodsTrunkUrl: String = "https://trunk.cocoapods.org",
     val githubApiUrl: String = "https://api.github.com",
     val githubToken: String? = null,
 ) {
@@ -77,7 +77,7 @@ data class PublicSourcesProperties(
             PublicSourcesAccess(
                 depsDevUrl,
                 pubDevUrl,
-                cocoapodsCdnUrl,
+                cocoapodsTrunkUrl,
                 githubApiUrl,
                 githubToken?.takeIf { it.isNotBlank() },
                 timeout,

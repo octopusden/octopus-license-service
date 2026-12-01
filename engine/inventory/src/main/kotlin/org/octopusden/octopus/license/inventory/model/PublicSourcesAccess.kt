@@ -12,7 +12,7 @@ import java.time.Duration
 data class PublicSourcesAccess(
     val depsDevUrl: String = "https://api.deps.dev",
     val pubDevUrl: String = "https://pub.dev",
-    val cocoaPodsCdnUrl: String = "https://cdn.cocoapods.org",
+    val cocoaPodsTrunkUrl: String = "https://trunk.cocoapods.org",
     val gitHubApiUrl: String = "https://api.github.com",
     val gitHubToken: String? = null,
     val timeout: Duration = Duration.ofSeconds(15),
