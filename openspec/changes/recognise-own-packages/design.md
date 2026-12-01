@@ -8,7 +8,7 @@
 | Seen as | Rule that makes it ours |
 |---|---|
 | `pkg:golang/git.example.com/system/config-service/core@…` | A, `golang: [git.example.com]` |
-| `pkg:golang/../go-commons@…`, `pkg:golang/go-commons@…`, `pkg:golang/command-line-arguments@…` | B |
+| `pkg:golang/../shared-lib@…`, `pkg:golang/shared-lib@…`, `pkg:golang/command-line-arguments@…` | B |
 | `pkg:golang/github.com/ex/logview@…` (named after GitHub, not hosted there) | A, the exact path |
 | `pkg:cocoapods/AuthenticationSdk@…` | A, `cocoapods: [AuthenticationSdk]` |
 | `helm://observability-suite:1.0.280` | A, `helm: [observability-suite]` |

@@ -174,10 +174,10 @@ class OwnershipTest {
     @ParameterizedTest(name = "{0}")
     @ValueSource(
         strings = [
-            "pkg:golang/../go-commons@v0.0.0",
+            "pkg:golang/../shared-lib@v0.0.0",
             "pkg:golang/./tools@v0.0.0",
-            "pkg:golang/go-commons@v1.0.0",
-            "pkg:golang/appw@v0.0.0",
+            "pkg:golang/shared-lib@v1.0.0",
+            "pkg:golang/local-tool@v0.0.0",
             "pkg:golang/command-line-arguments@(devel)",
             "pkg:golang/local/pkg/x@v0.0.0",
         ],
@@ -195,7 +195,7 @@ class OwnershipTest {
             "pkg:golang/gopkg.in/yaml.v3@v3.0.1",
             "pkg:golang/std@1.22.1",
             "pkg:golang/stdlib@1.22.1",
-            "pkg:npm/go-commons@1.0.0",
+            "pkg:npm/shared-lib@1.0.0",
         ],
     )
     @DisplayName("a Go module with a host, Go's standard library, or another type without a dot is not ours by this rule")

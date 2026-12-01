@@ -68,12 +68,12 @@ A checksum-only file renamed to Maven coordinates SHALL be marked by its new id.
 
 #### Scenario: Go module replaced by a sibling folder
 
-- **WHEN** a library is `pkg:golang/../go-commons@v0.0.0`
+- **WHEN** a library is `pkg:golang/../shared-lib@v0.0.0`
 - **THEN** it is ours
 
 #### Scenario: Go module without a host
 
-- **WHEN** the libraries are `pkg:golang/go-commons@v1.0.0` and `pkg:golang/command-line-arguments@(devel)`
+- **WHEN** the libraries are `pkg:golang/shared-lib@v1.0.0` and `pkg:golang/command-line-arguments@(devel)`
 - **THEN** both are ours
 
 #### Scenario: Third-party Go module

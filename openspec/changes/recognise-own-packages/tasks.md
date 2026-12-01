@@ -17,11 +17,11 @@
 ## 2. Rule B: Go modules without a host (Decision 2)
 
 - [x] 2.1 Write failing unit tests in `OwnershipTest`:
-  - [x] 2.1.1 `../go-commons` and `./tools` are ours
-  - [x] 2.1.2 `go-commons`, `appw`, `command-line-arguments`, `local/pkg/x` (first element without a dot) are ours
+  - [x] 2.1.1 `../shared-lib` and `./tools` are ours
+  - [x] 2.1.2 `shared-lib`, `local-tool`, `command-line-arguments`, `local/pkg/x` (first element without a dot) are ours
   - [x] 2.1.3 `github.com/prometheus/client_golang`, `golang.org/x/net`, `gopkg.in/yaml.v3` are not ours
   - [x] 2.1.4 `std` and `stdlib` are not ours
-  - [x] 2.1.5 the rule applies to `golang` only: `pkg:npm/go-commons@1.0.0` is not ours
+  - [x] 2.1.5 the rule applies to `golang` only: `pkg:npm/shared-lib@1.0.0` is not ours
 - [x] 2.2 Implement in `impl/shared/Ownership.kt`.
 - [x] 2.3 Confirm `:license-inventory:test` passes. Green.
 
