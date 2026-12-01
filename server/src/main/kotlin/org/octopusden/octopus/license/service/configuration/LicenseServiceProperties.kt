@@ -77,13 +77,15 @@ data class XrayProperties(
 )
 
 /**
- * What is ours, from Spring Cloud Config: company names stay out of this public repository. Both
- * are required and must not be empty.
+ * What is ours, from Spring Cloud Config: company names stay out of this public repository.
+ * [internalGroups] and [ownRepositoryPrefixes] are required and must not be empty.
  *
  * @param internalGroups Maven group prefixes.
  * @param ownRepositoryPrefixes repository name prefixes; a repository is ours when its name also ends with `local`.
+ * @param internalNames name prefixes per package type other than Maven, such as `golang` or `helm`.
  */
 data class OwnershipProperties(
     val internalGroups: List<String> = emptyList(),
     val ownRepositoryPrefixes: List<String> = emptyList(),
+    val internalNames: Map<String, List<String>> = emptyMap(),
 )

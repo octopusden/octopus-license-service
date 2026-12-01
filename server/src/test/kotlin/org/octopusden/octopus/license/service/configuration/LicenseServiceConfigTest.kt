@@ -10,6 +10,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.octopusden.octopus.license.evaluation.LicenseEvaluator
 import org.octopusden.octopus.license.inventory.LicenseInventoryScanner
+import org.octopusden.octopus.license.inventory.model.OwnershipRules
 import org.octopusden.octopus.license.policy.LicensePolicySource
 import org.octopusden.octopus.license.target.LicenseTargetResolver
 import org.octopusden.octopus.license.target.model.ConfiguredExclusion
@@ -20,8 +21,12 @@ import java.time.Duration
 
 class LicenseServiceConfigTest {
     private val contextRunner = ApplicationContextRunner()
-        .withUserConfiguration(PropertiesConfig::class.java, LicenseServiceConfig::class.java, AssessmentConfig::class.java)
-        .withBean(MeterRegistry::class.java, { SimpleMeterRegistry() })
+        .withUserConfiguration(
+            PropertiesConfig::class.java,
+            LicenseServiceConfig::class.java,
+            OwnershipConfig::class.java,
+            AssessmentConfig::class.java,
+        ).withBean(MeterRegistry::class.java, { SimpleMeterRegistry() })
 
     private fun withAllSettings() = contextRunner.withPropertyValues(*REQUIRED)
 
@@ -112,6 +117,41 @@ class LicenseServiceConfigTest {
             assertEquals(Duration.ofMinutes(5), xray.scanTimeout)
             assertEquals(Duration.ofSeconds(10), xray.scanPollInterval)
         }
+    }
+
+    @Test
+    @DisplayName("internal names per package type bind and reach the ownership rules")
+    fun internalNamesBind() {
+        withAllSettings()
+            .withPropertyValues(
+                "license-service.ownership.internal-names.golang=git.example.com, github.com/ex/logview",
+                "license-service.ownership.internal-names.helm=observability-suite",
+            ).run { context ->
+                assertEquals(
+                    mapOf("golang" to listOf("git.example.com", "github.com/ex/logview"), "helm" to listOf("observability-suite")),
+                    context.getBean(OwnershipRules::class.java).internalNames,
+                )
+            }
+    }
+
+    @Test
+    @DisplayName("without internal names the service starts with none")
+    fun internalNamesUnset() {
+        withAllSettings().run { context ->
+            assertEquals(emptyMap<String, List<String>>(), context.getBean(OwnershipRules::class.java).internalNames)
+        }
+    }
+
+    @Test
+    @DisplayName("a maven key in internal names stops the service, naming internal-groups as the Maven list")
+    fun internalNamesMavenKey() {
+        withAllSettings()
+            .withPropertyValues("license-service.ownership.internal-names.maven=org.example")
+            .run { context ->
+                val failure = requireNotNull(context.startupFailure) { "the context should fail to start" }
+                val messages = generateSequence(failure as Throwable) { it.cause }.mapNotNull { it.message }.toList()
+                assertTrue(messages.any { "license-service.ownership.internal-groups" in it }, messages.toString())
+            }
     }
 
     @EnableConfigurationProperties(

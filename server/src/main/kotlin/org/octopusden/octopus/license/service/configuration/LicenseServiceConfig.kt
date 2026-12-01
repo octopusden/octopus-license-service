@@ -74,14 +74,11 @@ class LicenseServiceConfig(
 
     /** One scanner for every generation thread: it keeps no state between scans. */
     @Bean
-    fun licenseInventoryScanner(): LicenseInventoryScanner =
+    fun licenseInventoryScanner(ownershipRules: OwnershipRules): LicenseInventoryScanner =
         JfrogLicenseInventoryScanner(
             requiredSetting(artifactory.url, "artifactory.url"),
             requiredSetting(artifactory.token, "artifactory.token"),
-            OwnershipRules(
-                requiredList(properties.ownership.internalGroups, "license-service.ownership.internal-groups"),
-                requiredList(properties.ownership.ownRepositoryPrefixes, "license-service.ownership.own-repository-prefixes"),
-            ),
+            ownershipRules,
             properties.xray.scanPollInterval,
         )
 
@@ -98,9 +95,4 @@ class LicenseServiceConfig(
         value: String?,
         setting: String,
     ) = requireNotNull(value?.takeIf { it.isNotBlank() }) { "$setting is not set" }
-
-    private fun requiredList(
-        values: List<String>,
-        setting: String,
-    ) = values.map { it.trim() }.filter { it.isNotEmpty() }.also { require(it.isNotEmpty()) { "$setting is not set" } }
 }

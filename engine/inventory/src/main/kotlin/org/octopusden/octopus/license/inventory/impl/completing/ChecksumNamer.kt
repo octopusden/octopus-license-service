@@ -19,7 +19,7 @@ internal class ChecksumNamer(
             if (unnamed.isImageLayer || ownership.isInternalFileName(unnamed.fileName)) return@forEach
             val copies = store.bySha256(unnamed.sha256)
             if (copies.any { ownership.isOwnRepository(it.repo) }) {
-                table.recordCopyInOwnRepository(unnamed.sha256)
+                table.recordOwnChecksum(unnamed.sha256)
                 return@forEach
             }
             copies

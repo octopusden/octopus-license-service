@@ -38,6 +38,8 @@ license-service:
   # From license-service.yml in Spring Cloud Config, where company names stay: exclusions,
   # license-registry project and repository, ownership internal-groups and own-repository-prefixes.
   # Without license-registry or ownership the service does not start.
+  # Optional there: ownership internal-names, name prefixes per package type other than Maven
+  # (golang: [git.example.com], helm: [observability-suite]); a maven key stops the service.
   license-registry:
     refresh-interval: PT15M
     retry-interval: PT1M

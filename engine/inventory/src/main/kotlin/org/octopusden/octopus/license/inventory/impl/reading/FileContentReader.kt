@@ -62,6 +62,7 @@ internal class FileContentReader(
             val scanned = scan.orEmpty()
             scanned.forEach { (id, licenses) -> table.add(id, licenses, Evidence.BINARY_SCAN, foundIn) }
             if (build == null) return
+            table.recordBuildModules(build)
             // An inner archive Xray found no library in is data (a model zip): its build recorded the tools that made it, not
             // what it holds. One Xray has not indexed proves nothing, so its build is read (D11).
             if (depth > 0 && scan != null && !hasLibraries(scan, ownId)) {
