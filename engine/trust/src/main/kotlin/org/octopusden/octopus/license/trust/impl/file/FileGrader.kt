@@ -6,6 +6,7 @@ import org.octopusden.octopus.license.inventory.model.FileStatus
 import org.octopusden.octopus.license.inventory.model.ReleasedFile
 import org.octopusden.octopus.license.trust.impl.shared.GradingSubject
 import org.octopusden.octopus.license.trust.impl.shared.IdentificationShare
+import org.octopusden.octopus.license.trust.impl.shared.IdentificationShare.isLatestOnly
 import org.octopusden.octopus.license.trust.model.FileTrust
 import org.octopusden.octopus.license.trust.model.TrustReasonCode
 
@@ -33,12 +34,14 @@ internal object FileGrader {
         val own = subject.thirdPartyIn(file.entry)
         val unidentified = own.count { it.verdict == LibraryVerdict.UNIDENTIFIED }
         val unknown = own.count { it.verdict == LibraryVerdict.UNKNOWN }
+        val latestOnly = own.count { it.isLatestOnly() }
         return listOfNotNull(
             TrustReasonCode.BUILD_LIST_ONLY.takeIf { Evidence.BINARY_SCAN !in file.evidence },
             TrustReasonCode.NO_BUILD_RECORD.takeIf { Evidence.BUILD_RECORD !in file.evidence },
             TrustReasonCode.NO_THIRD_PARTY_FOUND.takeIf { own.isEmpty() },
             TrustReasonCode.UNIDENTIFIED_BINARIES.takeIf { IdentificationShare.tooManyUnidentified(unidentified, own.size) },
             TrustReasonCode.UNKNOWN_LICENSES.takeIf { IdentificationShare.tooManyUnknown(unknown, own.size) },
+            TrustReasonCode.LICENSE_NOT_FOR_THIS_VERSION.takeIf { IdentificationShare.tooManyLatestOnly(latestOnly, own.size) },
         )
     }
 }

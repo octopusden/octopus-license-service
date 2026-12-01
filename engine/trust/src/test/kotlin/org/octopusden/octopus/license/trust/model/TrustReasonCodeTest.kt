@@ -24,6 +24,7 @@ class TrustReasonCodeTest {
         "UNKNOWN_LICENSES, MEDIUM",
         "NO_BUILD_RECORD, MEDIUM",
         "SBOM_UNREADABLE, LOW",
+        "LICENSE_NOT_FOR_THIS_VERSION, MEDIUM",
     )
     @DisplayName("each code has the prototype's level (D2)")
     fun level(
@@ -34,9 +35,9 @@ class TrustReasonCodeTest {
     }
 
     @Test
-    @DisplayName("the prototype's eleven reachable codes, and SBOM_UNREADABLE, which the prototype has no (D2)")
+    @DisplayName("the prototype's eleven reachable codes, and SBOM_UNREADABLE and LICENSE_NOT_FOR_THIS_VERSION, which it has not (D2)")
     fun codes() {
-        assertEquals(12, TrustReasonCode.entries.size)
+        assertEquals(13, TrustReasonCode.entries.size)
     }
 
     @ParameterizedTest

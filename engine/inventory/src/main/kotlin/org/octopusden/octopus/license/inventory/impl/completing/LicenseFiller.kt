@@ -21,7 +21,10 @@ internal class LicenseFiller(
             database.licensesOf(missing).forEach { (purl, licenses) -> table.addLicenses(purl, licenses, LicenseSource.LICENSE_DATABASE) }
         }
         missing(table).filterNot(table::isOurs).forEach { purl ->
-            registry.licensesOf(purl)?.let { table.addLicenses(purl, it, LicenseSource.PUBLIC_REGISTRY) }
+            registry.licensesOf(purl)?.let {
+                val source = if (it.exactVersion) LicenseSource.PUBLIC_REGISTRY else LicenseSource.PUBLIC_REGISTRY_LATEST
+                table.addLicenses(purl, it.names, source)
+            }
         }
     }
 

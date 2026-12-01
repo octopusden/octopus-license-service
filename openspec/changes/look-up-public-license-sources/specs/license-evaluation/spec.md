@@ -6,7 +6,7 @@ Which sources a library's license names are kept apart by. Only the list of sour
 
 ### Requirement: The scan keeps each source's license names
 
-The inventory SHALL keep, for each library, the license names each source gave: Xray's binary scan, an SBOM, Xray's license database, a public registry. The joined names SHALL stay the union of them.
+The inventory SHALL keep, for each library, the license names each source gave: Xray's binary scan, an SBOM, Xray's license database, a public registry for the library's version, a public registry for its latest version only. The joined names SHALL stay the union of them.
 
 #### Scenario: Two sources
 
@@ -16,4 +16,4 @@ The inventory SHALL keep, for each library, the license names each source gave: 
 #### Scenario: Public registry
 
 - **WHEN** no other source names a license for a Dart package and pub.dev names `BSD-3-Clause`
-- **THEN** the library holds `PUBLIC_REGISTRY: BSD-3-Clause` only
+- **THEN** the library holds `PUBLIC_REGISTRY_LATEST: BSD-3-Clause` only

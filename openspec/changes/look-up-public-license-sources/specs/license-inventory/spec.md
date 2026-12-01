@@ -15,7 +15,7 @@ When public sources are enabled, the service SHALL then ask, for each package th
 - a `cocoapods` package: the license of the root pod's podspec at that version, ignoring the purl's subpath;
 - a `swift` package on `github.com`: GitHub's license of its repository.
 
-Licenses found this way SHALL be recorded under the source `PUBLIC_REGISTRY`. A package of any other type SHALL NOT be asked. No package that is ours SHALL be asked.
+Licenses found this way SHALL be recorded under the source `PUBLIC_REGISTRY` when the registry answered for the package's version (deps.dev, CocoaPods trunk), and under `PUBLIC_REGISTRY_LATEST` when it answered for the latest version or the repository's default branch (pub.dev, GitHub). A package of any other type SHALL NOT be asked. No package that is ours SHALL be asked.
 
 #### Scenario: Build-info library
 
@@ -40,7 +40,7 @@ Licenses found this way SHALL be recorded under the source `PUBLIC_REGISTRY`. A 
 #### Scenario: Go module built from a source tree
 
 - **WHEN** `pkg:golang/github.com/grafana/grafana/apps/dashboard@(devel)` has no license and GitHub names `AGPL-3.0` for `grafana/grafana`
-- **THEN** its licenses are `AGPL-3.0`, and deps.dev is not asked
+- **THEN** its licenses are `AGPL-3.0` from `PUBLIC_REGISTRY_LATEST`, and deps.dev is not asked
 
 #### Scenario: One repository, many modules
 
@@ -50,17 +50,17 @@ Licenses found this way SHALL be recorded under the source `PUBLIC_REGISTRY`. A 
 #### Scenario: Dart package
 
 - **WHEN** `pkg:pub/http@0.13.6` has no license and pub.dev tags the package `license:bsd-3-clause` and `license:osi-approved`
-- **THEN** its licenses are `BSD-3-Clause`
+- **THEN** its licenses are `BSD-3-Clause` from `PUBLIC_REGISTRY_LATEST`
 
 #### Scenario: CocoaPods subspec
 
 - **WHEN** `pkg:cocoapods/GoogleUtilities@7.13.3#Logger` has no license
-- **THEN** the podspec of `GoogleUtilities` at `7.13.3` is asked, and its license is recorded for the subspec
+- **THEN** the podspec of `GoogleUtilities` at `7.13.3` is asked, and its license is recorded for the subspec from `PUBLIC_REGISTRY`
 
 #### Scenario: Swift package
 
 - **WHEN** `pkg:swift/github.com/SwiftyBeaver/SwiftyBeaver@1.9.3` has no license and GitHub names `MIT` for `SwiftyBeaver/SwiftyBeaver`
-- **THEN** its licenses are `MIT`
+- **THEN** its licenses are `MIT` from `PUBLIC_REGISTRY_LATEST`
 
 #### Scenario: Our package is never sent out
 

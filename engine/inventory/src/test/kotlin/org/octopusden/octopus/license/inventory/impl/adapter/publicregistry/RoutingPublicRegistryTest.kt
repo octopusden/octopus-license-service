@@ -9,6 +9,7 @@ import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.Stub
 import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.StubRegistries.Companion.goVersion
 import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.StubRegistries.Companion.podspec
 import org.octopusden.octopus.license.inventory.impl.adapter.publicregistry.StubRegistries.Companion.pubScore
+import org.octopusden.octopus.license.inventory.impl.port.data.PublicLicenses
 import org.octopusden.octopus.license.inventory.model.PackageId
 import java.time.Duration
 import java.time.Instant
@@ -21,6 +22,10 @@ class RoutingPublicRegistryTest {
 
     private fun purl(raw: String) = PackageId.parse(raw) as PackageId.Purl
 
+    private fun exact(vararg names: String) = PublicLicenses(names.toSet(), exactVersion = true)
+
+    private fun latest(vararg names: String) = PublicLicenses(names.toSet(), exactVersion = false)
+
     @AfterEach
     fun stop() = stub.close()
 
@@ -29,7 +34,7 @@ class RoutingPublicRegistryTest {
     fun goPublished() {
         stub.answer(goVersion("github.com/blevesearch/segment", "v0.9.1"), 200, """{"licenses":["Apache-2.0"]}""")
 
-        assertEquals(setOf("Apache-2.0"), sources.forScan().licensesOf(purl("pkg:golang/github.com/blevesearch/segment@0.9.1")))
+        assertEquals(exact("Apache-2.0"), sources.forScan().licensesOf(purl("pkg:golang/github.com/blevesearch/segment@0.9.1")))
         assertEquals(0, stub.asked(gitHubLicense("blevesearch/segment")))
     }
 
@@ -38,16 +43,16 @@ class RoutingPublicRegistryTest {
     fun goWithV() {
         stub.answer(goVersion("github.com/a/b", "v1.2.0"), 200, """{"licenses":["MIT"]}""")
 
-        assertEquals(setOf("MIT"), sources.forScan().licensesOf(purl("pkg:golang/github.com/a/b@v1.2.0")))
+        assertEquals(exact("MIT"), sources.forScan().licensesOf(purl("pkg:golang/github.com/a/b@v1.2.0")))
     }
 
     @Test
-    @DisplayName("Go: a version deps.dev does not know falls back to the repository on GitHub")
+    @DisplayName("Go: a version deps.dev does not know falls back to the repository on GitHub, not for this version exactly")
     fun goFallback() {
         stub.answer(gitHubLicense("grafana/memberlist"), 200, """{"license":{"spdx_id":"MPL-2.0"}}""")
 
         assertEquals(
-            setOf("MPL-2.0"),
+            latest("MPL-2.0"),
             sources.forScan().licensesOf(purl("pkg:golang/github.com/grafana/memberlist@0.3.1-0.20251126142931-6f9f62ab6f86")),
         )
     }
@@ -58,9 +63,9 @@ class RoutingPublicRegistryTest {
         stub.answer(gitHubLicense("grafana/grafana"), 200, """{"license":{"spdx_id":"AGPL-3.0"}}""")
         val scan = sources.forScan()
 
-        assertEquals(setOf("AGPL-3.0"), scan.licensesOf(purl("pkg:golang/github.com/grafana/grafana/apps/dashboard@(devel)")))
+        assertEquals(latest("AGPL-3.0"), scan.licensesOf(purl("pkg:golang/github.com/grafana/grafana/apps/dashboard@(devel)")))
         assertEquals(
-            setOf("AGPL-3.0"),
+            latest("AGPL-3.0"),
             scan.licensesOf(purl("pkg:golang/github.com/grafana/grafana@837cd696e86e4d4902e44347ddd74b3ff0f573d347a18d0e412d418b33446ece")),
         )
         assertEquals(0, stub.requests.count { it.target.startsWith("/v3/") })
@@ -75,11 +80,11 @@ class RoutingPublicRegistryTest {
     }
 
     @Test
-    @DisplayName("pub: the package's license whatever the version")
+    @DisplayName("pub: the package's license whatever the version, so not for this version exactly")
     fun pub() {
         stub.answer(pubScore("http"), 200, """{"tags":["license:bsd-3-clause"]}""")
 
-        assertEquals(setOf("BSD-3-Clause"), sources.forScan().licensesOf(purl("pkg:pub/http@0.13.6")))
+        assertEquals(latest("BSD-3-Clause"), sources.forScan().licensesOf(purl("pkg:pub/http@0.13.6")))
     }
 
     @Test
@@ -88,17 +93,17 @@ class RoutingPublicRegistryTest {
         stub.answer(podspec("GoogleUtilities", "7.13.3"), 200, """{"license":{"type":"Apache-2.0"}}""")
         val scan = sources.forScan()
 
-        assertEquals(setOf("Apache-2.0"), scan.licensesOf(purl("pkg:cocoapods/GoogleUtilities@7.13.3#Logger")))
-        assertEquals(setOf("Apache-2.0"), scan.licensesOf(purl("pkg:cocoapods/GoogleUtilities@7.13.3#Network")))
+        assertEquals(exact("Apache-2.0"), scan.licensesOf(purl("pkg:cocoapods/GoogleUtilities@7.13.3#Logger")))
+        assertEquals(exact("Apache-2.0"), scan.licensesOf(purl("pkg:cocoapods/GoogleUtilities@7.13.3#Network")))
         assertEquals(1, stub.asked(podspec("GoogleUtilities", "7.13.3")))
     }
 
     @Test
-    @DisplayName("Swift: the package's GitHub repository")
+    @DisplayName("Swift: the package's GitHub repository, not for this version exactly")
     fun swift() {
         stub.answer(gitHubLicense("SwiftyBeaver/SwiftyBeaver"), 200, """{"license":{"spdx_id":"MIT"}}""")
 
-        assertEquals(setOf("MIT"), sources.forScan().licensesOf(purl("pkg:swift/github.com/SwiftyBeaver/SwiftyBeaver@1.9.3")))
+        assertEquals(latest("MIT"), sources.forScan().licensesOf(purl("pkg:swift/github.com/SwiftyBeaver/SwiftyBeaver@1.9.3")))
     }
 
     @Test
@@ -144,7 +149,7 @@ class RoutingPublicRegistryTest {
 
         assertNull(scan.licensesOf(purl("pkg:pub/a@1.0.0")))
         assertNull(scan.licensesOf(purl("pkg:pub/b@1.0.0")))
-        assertEquals(setOf("MIT"), scan.licensesOf(purl("pkg:swift/github.com/x/y@1.0.0")))
+        assertEquals(latest("MIT"), scan.licensesOf(purl("pkg:swift/github.com/x/y@1.0.0")))
 
         assertEquals(0, stub.asked(pubScore("b")))
         assertEquals(mapOf("pub.dev" to 2), scan.unavailable())
@@ -196,7 +201,7 @@ class RoutingPublicRegistryTest {
         stub.answer(pubScore("http"), 200, """{"tags":["license:mit"]}""")
         val second = sources.forScan()
 
-        assertEquals(setOf("MIT"), second.licensesOf(purl("pkg:pub/http@0.13.6")))
+        assertEquals(latest("MIT"), second.licensesOf(purl("pkg:pub/http@0.13.6")))
         assertEquals(emptyMap<String, Int>(), second.unavailable())
     }
 }

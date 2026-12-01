@@ -21,7 +21,7 @@
 ### Worked example: a Grafana-based plugin
 
 - `pkg:golang/github.com/blevesearch/segment@0.9.1`: deps.dev knows `v0.9.1` → `Apache-2.0`, source `PUBLIC_REGISTRY`.
-- `pkg:golang/github.com/grafana/grafana/apps/dashboard@(devel)`: there is no version to ask deps.dev, so the repository `grafana/grafana` is asked of GitHub → `AGPL-3.0`.
+- `pkg:golang/github.com/grafana/grafana/apps/dashboard@(devel)`: there is no version to ask deps.dev, so the repository `grafana/grafana` is asked of GitHub → `AGPL-3.0`, source `PUBLIC_REGISTRY_LATEST`.
 - `pkg:golang/github.com/grafana/grafana/pkg/apiserver@(devel)` maps to the same repository, so the answer is reused with no call.
 - `pkg:golang/github.com/ex/logview@…`, the plugin's own module, is ours by `internal-names` and is never asked.
 - Result: the component no longer has 69 unknown libraries. It has 69 libraries with licenses, of which the Grafana ones are `NOT_ALLOWED`, which is Legal's question.
@@ -77,8 +77,12 @@
 
 ### 5. Licenses carry their source
 
-- `LicenseSource.PUBLIC_REGISTRY` is added; `LibraryTable.addLicenses(id, licenses, source)` takes the source instead of always writing `LICENSE_DATABASE`.
-- Which public source answered is not kept: the report has no field that would use it, and the package type tells it.
+- Two sources are added, split by whether the answer is for the version shipped:
+  - `PUBLIC_REGISTRY`: deps.dev for a Go module version, CocoaPods trunk for a pod version;
+  - `PUBLIC_REGISTRY_LATEST`: pub.dev (latest version only) and GitHub (default branch).
+- The port returns `PublicLicenses(names, exactVersion)`; `LicenseFiller` maps it to the source. `LibraryTable.addLicenses(id, licenses, source)` takes the source instead of always writing `LICENSE_DATABASE`.
+- Which registry answered is not kept beyond that: the package type tells it.
+- Trust: a third-party library whose only source is `PUBLIC_REGISTRY_LATEST` counts toward `LICENSE_NOT_FOR_THIS_VERSION` (`MEDIUM`), with the threshold of `UNKNOWN_LICENSES`. `MEDIUM`, not `LOW`: before this change the same libraries were `UNKNOWN`, which is `MEDIUM` at that threshold, and a license that may be another version's is no worse than none.
 
 ### 6. Failures
 
@@ -120,7 +124,7 @@ license-service:
 
 ## Risks / Trade-offs
 
-- **pub.dev and GitHub answer the latest license, not the version's.** A library that changed its license after the version we ship gets the new one. Accepted: license changes are rare. Where it matters, an override in the registry wins over any source.
+- **pub.dev and GitHub answer the latest license, not the version's.** A library that changed its license after the version we ship gets the new one. Mitigated: such licenses are kept under `PUBLIC_REGISTRY_LATEST`, and enough of them lower the component's trust to `MEDIUM` (`LICENSE_NOT_FOR_THIS_VERSION`). Where it matters, an override in the registry wins over any source.
 - **A public package can share a name with one of ours.** Then it lends ours a license. Mitigated by asking only after ownership and by listing our names in `internal-names`. Not detectable by the service.
 - **Several Maven artifacts with one checksum** (a jar republished under a relocated group). The file-name rule picks one; either carries the same license in practice.
 - **GitHub's limit without a token** is 60 calls an hour per egress IP, shared by every pod. With a token it is 5000. Without one, the cache keeps a full run of every component near the limit, and beyond it the lookups fail softly (Decision 6).

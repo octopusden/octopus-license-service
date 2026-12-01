@@ -1,5 +1,6 @@
 package org.octopusden.octopus.license.inventory.impl.port
 
+import org.octopusden.octopus.license.inventory.impl.port.data.PublicLicenses
 import org.octopusden.octopus.license.inventory.model.PackageId
 
 /**
@@ -9,7 +10,7 @@ import org.octopusden.octopus.license.inventory.model.PackageId
  */
 internal interface PublicRegistry {
     /** `null` when no registry for the package's type names a license for it. */
-    fun licensesOf(id: PackageId.Purl): Set<String>?
+    fun licensesOf(id: PackageId.Purl): PublicLicenses?
 
     /** The Maven package published with this sha256; [fileName] picks among several. */
     fun mavenIdBySha256(
@@ -22,7 +23,7 @@ internal interface PublicRegistry {
 
     /** Public sources disabled: nothing is asked. */
     object None : PublicRegistry {
-        override fun licensesOf(id: PackageId.Purl): Set<String>? = null
+        override fun licensesOf(id: PackageId.Purl): PublicLicenses? = null
 
         override fun mavenIdBySha256(
             sha256: String,

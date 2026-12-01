@@ -17,9 +17,11 @@ import org.octopusden.octopus.license.trust.ZIP
 import org.octopusden.octopus.license.trust.assessment
 import org.octopusden.octopus.license.trust.file
 import org.octopusden.octopus.license.trust.impl.shared.GradingSubject
+import org.octopusden.octopus.license.trust.latestOnly
 import org.octopusden.octopus.license.trust.libs
 import org.octopusden.octopus.license.trust.model.TrustReasonCode
 import org.octopusden.octopus.license.trust.model.TrustReasonCode.BUILD_LIST_ONLY
+import org.octopusden.octopus.license.trust.model.TrustReasonCode.LICENSE_NOT_FOR_THIS_VERSION
 import org.octopusden.octopus.license.trust.model.TrustReasonCode.NO_BUILD_RECORD
 import org.octopusden.octopus.license.trust.model.TrustReasonCode.NO_THIRD_PARTY_FOUND
 import org.octopusden.octopus.license.trust.model.TrustReasonCode.UNIDENTIFIED_BINARIES
@@ -71,6 +73,7 @@ class FileGraderTest {
     fun thresholds() {
         assertEquals(listOf(UNKNOWN_LICENSES), codes(file(ZIP), libs(15) + libs(5, LibraryVerdict.UNKNOWN)))
         assertEquals(listOf(UNIDENTIFIED_BINARIES), codes(file(ZIP), libs(40) + libs(10, LibraryVerdict.UNIDENTIFIED)))
+        assertEquals(listOf(LICENSE_NOT_FOR_THIS_VERSION), codes(file(ZIP), libs(15) + latestOnly(5)))
     }
 
     @Test

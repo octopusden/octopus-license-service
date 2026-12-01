@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test
 import org.octopusden.octopus.license.inventory.impl.FakeLicenseDatabase
 import org.octopusden.octopus.license.inventory.impl.FakePublicRegistry
 import org.octopusden.octopus.license.inventory.impl.OWNERSHIP
+import org.octopusden.octopus.license.inventory.impl.port.data.PublicLicenses
 import org.octopusden.octopus.license.inventory.impl.shared.LibraryTable
 import org.octopusden.octopus.license.inventory.impl.shared.Ownership
 import org.octopusden.octopus.license.inventory.model.Evidence.BUILD_RECORD
@@ -55,21 +56,32 @@ class LicenseFillerTest {
     }
 
     @Test
-    @DisplayName("still without a license after the database: the public registry's, under PUBLIC_REGISTRY")
+    @DisplayName(
+        "still without a license after the database: the public registry's, under PUBLIC_REGISTRY for this version, " +
+            "PUBLIC_REGISTRY_LATEST otherwise",
+    )
     fun publicRegistry() {
         found("pkg:pub/http@0.13.6")
+        found("pkg:cocoapods/Alamofire@5.4.4")
         found("pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.17.0")
         val database = FakeLicenseDatabase(mapOf("pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.17.0" to setOf("Apache-2.0")))
-        val registry = FakePublicRegistry(mapOf("pkg:pub/http@0.13.6" to setOf("BSD-3-Clause")))
+        val registry =
+            FakePublicRegistry(
+                mapOf(
+                    "pkg:pub/http@0.13.6" to PublicLicenses(setOf("BSD-3-Clause"), exactVersion = false),
+                    "pkg:cocoapods/Alamofire@5.4.4" to PublicLicenses(setOf("MIT"), exactVersion = true),
+                ),
+            )
 
         LicenseFiller(database, registry).fill(table)
 
-        assertEquals(listOf("pkg:pub/http@0.13.6"), registry.asked)
+        assertEquals(listOf("pkg:cocoapods/Alamofire@5.4.4", "pkg:pub/http@0.13.6"), registry.asked)
         assertEquals(
             mapOf(
                 "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.17.0" to
                     mapOf(LicenseSource.LICENSE_DATABASE to setOf("Apache-2.0")),
-                "pkg:pub/http@0.13.6" to mapOf(LicenseSource.PUBLIC_REGISTRY to setOf("BSD-3-Clause")),
+                "pkg:cocoapods/Alamofire@5.4.4" to mapOf(LicenseSource.PUBLIC_REGISTRY to setOf("MIT")),
+                "pkg:pub/http@0.13.6" to mapOf(LicenseSource.PUBLIC_REGISTRY_LATEST to setOf("BSD-3-Clause")),
             ),
             table.libraries().associate { it.id.toString() to it.licensesBySource },
         )

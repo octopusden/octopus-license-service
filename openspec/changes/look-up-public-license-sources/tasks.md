@@ -94,13 +94,23 @@
 - [ ] 6.2 Deferred: `public-sources.enabled: true` goes into the config first, without these names. Until they land, our own `pub` and `cocoapods` packages are sent to pub.dev and CocoaPods by name. Extend `ownership.internal-names` in the config repository with the `pub` and `cocoapods` names of ours from the run (the `golang` one is already there), in Spring Cloud Config, not here. Confirm the list with the owning teams.
 - [ ] 6.3 Create a GitHub token without scopes, store it in Vault, and reference it as `github-token`.
 
-## 7. Finalization
+## 7. Licenses only for the latest version (review)
 
-- [x] 7.1 Full build green: `./gradlew build`, 596 tests, none skipped.
-- [x] 7.2 Static analysis clean: detekt and ktlint as the build runs them. Fixed on the way: `ThrowsCount` in `PublicHttp` (the send moved to its own function), line lengths, class ordering, ktlint formatting.
-- [x] 7.3 Out of scope holds, by grep over `engine/inventory/src/main`: no `search.maven.org`, no adapter for `cpp`, `helm` or `pypi`, and every call is a GET (`PublicHttp` builds `GET()` only).
-- [ ] 7.4 Rerun the components of the mobile, Grafana-based plugin and Tomcat groups with `service_scan.py --only`, against a service with this change enabled; compare with the saved run:
-  - [ ] 7.4.1 unknown `pub`, `cocoapods`, `swift` libraries: expected from 210 down to about 33, all ours, Flutter plugin pods, or a license the source does not name
-  - [ ] 7.4.2 the Grafana-based plugin: expected 0 outside Go modules without a license
-  - [ ] 7.4.3 unidentified Tomcat jars: expected 0
-- [x] 7.5 Risks in `design.md` still stand as written. The probe's GitHub limit was reached at about 60 calls, which confirms the risk on GitHub's limit.
+- [x] 7.1 Write unit tests:
+  - `RoutingPublicRegistryTest`: deps.dev and CocoaPods answers are for the exact version; pub.dev, GitHub and the Go fallback to GitHub are not
+  - `LicenseFillerTest`: the first under `PUBLIC_REGISTRY`, the others under `PUBLIC_REGISTRY_LATEST`
+  - `IdentificationRuleTest`, `FileGraderTest`: 5 of 50 libraries licensed only by `PUBLIC_REGISTRY_LATEST` give `LICENSE_NOT_FOR_THIS_VERSION`; one confirmed by another source is not counted; 4 is below the threshold
+  - `TrustReasonCodeTest`: the new code is `MEDIUM`
+- [x] 7.2 Implement: `PublicLicenses` returned by the port, `LicenseSource.PUBLIC_REGISTRY_LATEST`, `TrustReasonCode.LICENSE_NOT_FOR_THIS_VERSION`, counted by `IdentificationRule` and `FileGrader` with `IdentificationShare.tooManyLatestOnly`.
+- [x] 7.3 Confirm `./gradlew build qualityCheck` passes. Green: 944 tests.
+
+## 8. Finalization
+
+- [x] 8.1 Full build green: `./gradlew build`, 596 tests, none skipped.
+- [x] 8.2 Static analysis clean: detekt and ktlint as the build runs them. Fixed on the way: `ThrowsCount` in `PublicHttp` (the send moved to its own function), line lengths, class ordering, ktlint formatting.
+- [x] 8.3 Out of scope holds, by grep over `engine/inventory/src/main`: no `search.maven.org`, no adapter for `cpp`, `helm` or `pypi`, and every call is a GET (`PublicHttp` builds `GET()` only).
+- [ ] 8.4 Rerun the components of the mobile, Grafana-based plugin and Tomcat groups with `service_scan.py --only`, against a service with this change enabled; compare with the saved run:
+  - [ ] 8.4.1 unknown `pub`, `cocoapods`, `swift` libraries: expected from 210 down to about 33, all ours, Flutter plugin pods, or a license the source does not name
+  - [ ] 8.4.2 the Grafana-based plugin: expected 0 outside Go modules without a license
+  - [ ] 8.4.3 unidentified Tomcat jars: expected 0
+- [x] 8.5 Risks in `design.md` still stand; the one on latest-version licenses is now mitigated by `LICENSE_NOT_FOR_THIS_VERSION` (section 7). The probe's GitHub limit was reached at about 60 calls, which confirms the risk on GitHub's limit.

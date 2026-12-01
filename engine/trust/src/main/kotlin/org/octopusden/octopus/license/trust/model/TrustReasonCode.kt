@@ -95,6 +95,16 @@ enum class TrustReasonCode(
             "are not in this report.",
         "Republish a valid CycloneDX SBOM from the build.",
     ),
+
+    /** The service's own: the prototype asked no registry that answers for the latest version only. */
+    LICENSE_NOT_FOR_THIS_VERSION(
+        TrustLevel.MEDIUM,
+        "Licenses not for this version",
+        "At least 10% of the outside libraries have a license only from pub.dev or GitHub, which give the license " +
+            "of the latest version or of the repository's default branch, not of the version we ship. A library " +
+            "that changed its license since gets the wrong verdict.",
+        "Check those licenses for the versions we ship and add registry overrides, or publish an SBOM that carries them.",
+    ),
     BUILD_LIST_ONLY(
         TrustLevel.LOW,
         "Only the build's list used",

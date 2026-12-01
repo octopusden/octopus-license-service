@@ -12,6 +12,7 @@ import org.octopusden.octopus.license.inventory.model.Finding
 import org.octopusden.octopus.license.inventory.model.FindingCode
 import org.octopusden.octopus.license.inventory.model.FoundLibrary
 import org.octopusden.octopus.license.inventory.model.LicenseInventory
+import org.octopusden.octopus.license.inventory.model.LicenseSource
 import org.octopusden.octopus.license.inventory.model.PackageId
 import org.octopusden.octopus.license.inventory.model.ReleasedFile
 import org.octopusden.octopus.license.inventory.model.SelectionReason
@@ -45,12 +46,28 @@ fun lib(
     verdict: LibraryVerdict = LibraryVerdict.ALLOWED,
     foundIn: Set<String> = setOf(ZIP),
     evidence: Set<Evidence> = setOf(Evidence.BINARY_SCAN),
+    licensesBySource: Map<LicenseSource, Set<String>> = emptyMap(),
 ) = AssessedLibrary(
-    FoundLibrary(PackageId.parse(id), emptySet(), evidence, foundIn, verdict == LibraryVerdict.INTERNAL),
+    FoundLibrary(
+        PackageId.parse(id),
+        licensesBySource.values.flatten().toSet(),
+        evidence,
+        foundIn,
+        verdict == LibraryVerdict.INTERNAL,
+        licensesBySource,
+    ),
     verdict,
     emptyList(),
     false,
 )
+
+/** [n] allowed Dart libraries whose only license is pub.dev's, for the latest version. */
+fun latestOnly(
+    n: Int,
+    foundIn: Set<String> = setOf(ZIP),
+) = (1..n).map {
+    lib("pkg:pub/latest-$it@1.0.0", foundIn = foundIn, licensesBySource = mapOf(LicenseSource.PUBLIC_REGISTRY_LATEST to setOf("MIT")))
+}
 
 /** [n] Maven libraries of one [verdict], ids distinct per verdict so batches can be mixed. */
 fun libs(

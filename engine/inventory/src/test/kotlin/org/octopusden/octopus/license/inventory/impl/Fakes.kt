@@ -7,6 +7,7 @@ import org.octopusden.octopus.license.inventory.impl.port.BuildRecords
 import org.octopusden.octopus.license.inventory.impl.port.LicenseDatabase
 import org.octopusden.octopus.license.inventory.impl.port.PublicRegistry
 import org.octopusden.octopus.license.inventory.impl.port.data.BuildRecord
+import org.octopusden.octopus.license.inventory.impl.port.data.PublicLicenses
 import org.octopusden.octopus.license.inventory.impl.port.data.StoredFile
 import org.octopusden.octopus.license.inventory.model.BuildRef
 import org.octopusden.octopus.license.inventory.model.PackageId
@@ -108,13 +109,13 @@ internal class FakeLicenseDatabase(
 
 /** Licenses by purl and Maven ids by sha256; records every id asked about. */
 internal class FakePublicRegistry(
-    private val licenses: Map<String, Set<String>> = emptyMap(),
+    private val licenses: Map<String, PublicLicenses> = emptyMap(),
     private val bySha256: Map<String, String> = emptyMap(),
     private val unavailable: Map<String, Int> = emptyMap(),
 ) : PublicRegistry {
     val asked = mutableListOf<String>()
 
-    override fun licensesOf(id: PackageId.Purl): Set<String>? {
+    override fun licensesOf(id: PackageId.Purl): PublicLicenses? {
         asked += id.toString()
         return licenses[id.toString()]
     }
