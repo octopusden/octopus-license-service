@@ -52,7 +52,7 @@
   - [x] 4.1.2 `ChecksumNamerTest`: a cold copy in an own repository → ours, not renamed
   - [x] 4.1.3 `ChecksumNamerTest`: any copy in the main store → the cold store is not asked
   - [x] 4.1.4 `ChecksumNamerTest`: no cold store → nothing else is asked
-  - [x] 4.1.5 `ChecksumNamerTest`: an unavailable cold store fails the scan with `InventorySourceUnavailableException`
+  - [x] 4.1.5 `ChecksumNamerTest`: an unavailable cold store is asked once, leaves the files checksum-only and gives one `COLD_ARTIFACTORY_UNAVAILABLE` finding (changed on review from failing the scan)
   - [x] 4.1.6 config test: URL without token fails startup, naming `license-service.cold-artifactory.token`
   - [x] 4.1.7 config test: no URL starts the service with no cold store
 - [x] 4.2 Implement:

@@ -120,7 +120,7 @@ A copy in a repository matching one of our repository patterns SHALL make it our
 #### Scenario: Cold Artifactory unreachable
 
 - **WHEN** the cold Artifactory cannot be asked
-- **THEN** the inventory fails as when the main Artifactory cannot be asked
+- **THEN** it is not asked again in the scan, the files only it could have named stay checksum-only, and the inventory has one `COLD_ARTIFACTORY_UNAVAILABLE` finding
 
 #### Scenario: Found nowhere
 

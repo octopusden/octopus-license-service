@@ -1,9 +1,12 @@
 package org.octopusden.octopus.license.inventory.impl.completing
 
+import org.octopusden.octopus.license.inventory.exception.InventorySourceUnavailableException
 import org.octopusden.octopus.license.inventory.impl.port.ArtifactStore
 import org.octopusden.octopus.license.inventory.impl.port.data.StoredFile
 import org.octopusden.octopus.license.inventory.impl.shared.LibraryTable
 import org.octopusden.octopus.license.inventory.impl.shared.Ownership
+import org.octopusden.octopus.license.inventory.model.Finding
+import org.octopusden.octopus.license.inventory.model.FindingCode
 import org.octopusden.octopus.license.inventory.model.PackageId
 
 /**
@@ -14,14 +17,28 @@ import org.octopusden.octopus.license.inventory.model.PackageId
  * than a name, so the name search comes last.
  *
  * @param coldStore where old releases are archived, out of [store]; asked by checksum only, and only
- * for a file [store] holds no copy of.
+ * for a file [store] holds no copy of. An archive is a best effort: unreachable, it is not asked again
+ * in the scan, and the files it would have named stay unidentified.
  */
 internal class ChecksumNamer(
     private val store: ArtifactStore,
     private val ownership: Ownership,
     private val coldStore: ArtifactStore? = null,
 ) {
-    fun name(table: LibraryTable) {
+    /** @return a finding when the cold store could not be asked. */
+    fun name(table: LibraryTable): List<Finding> {
+        var coldDown: InventorySourceUnavailableException? = null
+
+        fun coldCopies(sha256: String): List<StoredFile> {
+            if (coldStore == null || coldDown != null) return emptyList()
+            return try {
+                coldStore.bySha256(sha256)
+            } catch (e: InventorySourceUnavailableException) {
+                coldDown = e
+                emptyList()
+            }
+        }
+
         table.ids.filterIsInstance<PackageId.ChecksumOnly>().forEach { unnamed ->
             if (unnamed.isImageLayer ||
                 ownership.isInternalFileName(unnamed.fileName) ||
@@ -29,7 +46,7 @@ internal class ChecksumNamer(
             ) {
                 return@forEach
             }
-            val copies = store.bySha256(unnamed.sha256).ifEmpty { coldStore?.bySha256(unnamed.sha256).orEmpty() }
+            val copies = store.bySha256(unnamed.sha256).ifEmpty { coldCopies(unnamed.sha256) }
             if (copies.any { ownership.isOwnRepository(it.repo) }) {
                 table.recordOwnChecksum(unnamed.sha256)
                 return@forEach
@@ -40,6 +57,7 @@ internal class ChecksumNamer(
                 isStoredArtifactOfOurs(unnamed.fileName) -> table.recordOwnChecksum(unnamed.sha256)
             }
         }
+        return listOfNotNull(coldDown?.let { Finding(FindingCode.COLD_ARTIFACTORY_UNAVAILABLE, COLD_SUBJECT, it.message.orEmpty()) })
     }
 
     private fun StoredFile.mavenId(): PackageId? {
@@ -68,5 +86,6 @@ internal class ChecksumNamer(
 
     private companion object {
         const val MAVEN_PATH_PARTS = 3
+        const val COLD_SUBJECT = "cold Artifactory"
     }
 }

@@ -72,7 +72,7 @@ class JfrogLicenseInventoryScanner internal constructor(
             }
         findings += listing.findings
         if (!listing.nothingToRead) {
-            ChecksumNamer(scan.store, ownership, scan.coldStore).name(table)
+            findings += ChecksumNamer(scan.store, ownership, scan.coldStore).name(table)
             LicenseFiller(scan.database).fill(table)
         }
         return LicenseInventory(target.componentVersion, listing.builds.map { it.ref }, files, table.libraries(), findings.toList())

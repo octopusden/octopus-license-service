@@ -54,7 +54,7 @@
 - A second `ArtifactStore`, optional, from `license-service.cold-artifactory.url` and `.token`. `JfrogPorts` builds its client when the URL is set; `ScanPorts.coldStore: ArtifactStore?`.
 - Asked by `bySha256` only, only when the main store returned no copy at all.
 - Its copies go through the same steps as the main store's: a copy in an own repository → ours; else a Maven layout renames the file, and a Maven id of an internal group is ours by the existing rule.
-- Unreachable → `InventorySourceUnavailableException`, as the main store: a report never depends on which store answered.
+- Unreachable → not asked again in the scan, and one `COLD_ARTIFACTORY_UNAVAILABLE` finding. An archive is a best effort: it may only add names, and an outage of it must not fail every report that has a checksum-only file. The files it would have named stay unidentified, which the trust grade already counts.
 - URL set without a token → the service does not start; token without URL → ignored.
 
 ### 5. Order in `ChecksumNamer`

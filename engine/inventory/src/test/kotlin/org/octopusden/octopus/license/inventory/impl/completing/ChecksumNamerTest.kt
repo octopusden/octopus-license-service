@@ -3,7 +3,6 @@ package org.octopusden.octopus.license.inventory.impl.completing
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.octopusden.octopus.license.inventory.exception.InventorySourceUnavailableException
 import org.octopusden.octopus.license.inventory.impl.FakeArtifactStore
 import org.octopusden.octopus.license.inventory.impl.OWNERSHIP
@@ -15,6 +14,8 @@ import org.octopusden.octopus.license.inventory.impl.shared.Ownership
 import org.octopusden.octopus.license.inventory.impl.stored
 import org.octopusden.octopus.license.inventory.model.Evidence.BINARY_SCAN
 import org.octopusden.octopus.license.inventory.model.Evidence.CHECKSUM_MATCH
+import org.octopusden.octopus.license.inventory.model.Finding
+import org.octopusden.octopus.license.inventory.model.FindingCode
 import org.octopusden.octopus.license.inventory.model.FoundLibrary
 import org.octopusden.octopus.license.inventory.model.LicenseSource
 import org.octopusden.octopus.license.inventory.model.PackageId
@@ -319,14 +320,39 @@ class ChecksumNamerTest {
     }
 
     @Test
-    @DisplayName("a cold Artifactory that cannot be asked fails the scan, as the main one does")
+    @DisplayName("a cold Artifactory that cannot be asked is asked once, leaves the files unidentified and is one finding")
     fun coldUnavailable() {
+        val other = "cd".repeat(32)
         unnamed("blob.so")
+        table.add(PackageId.ChecksumOnly(other, "other.so"), setOf("Unknown"), BINARY_SCAN, "zip")
+        var asked = 0
         val unavailable =
             object : ArtifactStore by FakeArtifactStore() {
-                override fun bySha256(sha256: String) = throw InventorySourceUnavailableException("cold-artifactory", "down")
+                override fun bySha256(sha256: String): Nothing {
+                    asked++
+                    throw InventorySourceUnavailableException("Artifactory", "down")
+                }
             }
 
-        assertThrows<InventorySourceUnavailableException> { ChecksumNamer(store, Ownership(OWNERSHIP), unavailable).name(table) }
+        val findings = ChecksumNamer(store, Ownership(OWNERSHIP), unavailable).name(table)
+
+        assertEquals(1, asked)
+        assertEquals(listOf(Finding(FindingCode.COLD_ARTIFACTORY_UNAVAILABLE, "cold Artifactory", "down")), findings)
+        assertEquals(
+            setOf("blob.so", "other.so"),
+            table
+                .libraries()
+                .filterNot { it.ours }
+                .map { (it.id as PackageId.ChecksumOnly).fileName }
+                .toSet(),
+        )
+    }
+
+    @Test
+    @DisplayName("a cold Artifactory that answers gives no finding")
+    fun coldAvailable() {
+        unnamed("blob.so")
+
+        assertEquals(emptyList<Finding>(), namerWithCold.name(table))
     }
 }
