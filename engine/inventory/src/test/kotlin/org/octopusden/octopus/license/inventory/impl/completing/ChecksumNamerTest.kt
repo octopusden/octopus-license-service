@@ -184,15 +184,27 @@ class ChecksumNamerTest {
     private fun ours() = table.libraries().map { it.id.toString() to it.ours }
 
     @Test
-    @DisplayName("a jar named after a module of an internal group in a build read is ours, and Artifactory is not asked")
-    fun ownModuleNotLookedUp() {
+    @DisplayName("a jar named after a module of an internal group in a build read, found nowhere by checksum, is ours with no name search")
+    fun ownModuleAfterChecksum() {
         val id = unnamed("portal-core-2.4.0.jar")
         table.recordBuildModules(build("portal", "2.4.0", module("org.example.portal:portal-core:2.4.0")))
 
         namer.name(table)
 
         assertEquals(listOf(id.toString() to true), ours())
-        assertEquals(emptyList<String>(), store.asked)
+        assertEquals(listOf("sha256:$sha256"), store.asked)
+    }
+
+    @Test
+    @DisplayName("an outside jar whose name starts with one of our modules is named by its checksum copy, not taken as ours")
+    fun outsideJarSharingModuleName() {
+        unnamed("junit-4.13-beta-1.jar")
+        table.recordBuildModules(build("portal", "4.13", module("org.example.portal:junit:4.13")))
+        store.add(stored("junit-4.13-beta-1.jar", path = "junit/junit/4.13-beta-1", repo = "maven-central-cache", sha256 = sha256))
+
+        namer.name(table)
+
+        assertEquals(listOf("pkg:maven/junit/junit@4.13-beta-1" to false), ours())
     }
 
     @Test

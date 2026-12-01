@@ -28,7 +28,8 @@
   - [x] 3.1.3 `OwnershipTest`: `portal-core-2.3.9.jar` with the same module is not ours
   - [x] 3.1.4 `OwnershipTest`: `portal-core-2.4.0x.jar` is not ours (no boundary after the version)
   - [x] 3.1.5 `OwnershipTest`: a module of a third-party group proves nothing
-  - [x] 3.1.6 `ChecksumNamerTest`: a file proven by a module makes no Artifactory call
+  - [x] 3.1.6 `ChecksumNamerTest`: a file proven by a module makes no name search; its checksum is looked up first (changed on review)
+  - [x] 3.1.6a `ChecksumNamerTest`: `junit-4.13-beta-1.jar` with a module `org.example.portal:junit:4.13` is named `junit:junit:4.13-beta-1` by its checksum copy, not ours. The module match used to skip the lookup. (added on review)
   - [x] 3.1.7 `ChecksumNamerTest`: the name search runs only after the checksum lookups found no copy that names it or proves it ours
   - [x] 3.1.8 `ChecksumNamerTest`: a name search hit in our repository under an internal group, path ending `{artifactId}/{version}`, records the checksum as ours
   - [x] 3.1.9 `ChecksumNamerTest`: a hit under a vendor group, or in a repository not ours, proves nothing
@@ -43,7 +44,7 @@
   - [x] 3.2.2 `impl/port/ArtifactStore.kt` and its Artifactory adapter — `byNames`
   - [x] 3.2.3 `impl/port/ScanPorts.kt` — memoize `byNames`
   - [x] 3.2.4 `impl/completing/ChecksumNamer.kt` — the order of Decision 5
-- [x] 3.3 Confirm `:license-inventory:test` passes. Green. `LibraryTable.buildModules` exposes the modules read, so `ChecksumNamer` skips the calls for a file a module proves.
+- [x] 3.3 Confirm `:license-inventory:test` passes. Green. `LibraryTable.buildModules` exposes the modules read, so `ChecksumNamer` skips the name search for a file a module proves.
 
 ## 4. The cold Artifactory (Decision 4)
 

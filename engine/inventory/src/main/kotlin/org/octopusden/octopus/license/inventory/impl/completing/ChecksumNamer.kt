@@ -40,12 +40,7 @@ internal class ChecksumNamer(
         }
 
         table.ids.filterIsInstance<PackageId.ChecksumOnly>().forEach { unnamed ->
-            if (unnamed.isImageLayer ||
-                ownership.isInternalFileName(unnamed.fileName) ||
-                ownership.isNamedAfterOwnModule(unnamed.fileName, table.buildModules)
-            ) {
-                return@forEach
-            }
+            if (unnamed.isImageLayer || ownership.isInternalFileName(unnamed.fileName)) return@forEach
             val copies = store.bySha256(unnamed.sha256).ifEmpty { coldCopies(unnamed.sha256) }
             if (copies.any { ownership.isOwnRepository(it.repo) }) {
                 table.recordOwnChecksum(unnamed.sha256)
@@ -54,7 +49,9 @@ internal class ChecksumNamer(
             val named = copies.firstNotNullOfOrNull { it.mavenId() }
             when {
                 named != null -> table.rename(unnamed, named)
-                isStoredArtifactOfOurs(unnamed.fileName) -> table.recordOwnChecksum(unnamed.sha256)
+                // Only after the checksum lookup: an outside jar can start with one of our module names and versions.
+                ownership.isNamedAfterOwnModule(unnamed.fileName, table.buildModules) ||
+                    isStoredArtifactOfOurs(unnamed.fileName) -> table.recordOwnChecksum(unnamed.sha256)
             }
         }
         return listOfNotNull(coldDown?.let { Finding(FindingCode.COLD_ARTIFACTORY_UNAVAILABLE, COLD_SUBJECT, it.message.orEmpty()) })

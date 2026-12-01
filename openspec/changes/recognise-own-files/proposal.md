@@ -17,7 +17,7 @@ A checksum-only file is ours when any of these holds; everything that is ours to
 
 - **Own repositories as patterns.** `license-service.ownership.own-repositories` lists repository name patterns, `*` matching any run of characters. A repository is ours when its name matches one. It replaces `own-repository-prefixes` and the hidden "ends with `local`" condition; an old prefix `p` still reads as the pattern `p*local`, so the current configuration keeps working.
 - **Named after an artifact of ours.** A file named `<artifactId>-<version>.jar` or `<artifactId>-<version>-<classifier>.jar` is ours when `<artifactId>-<version>` is:
-  - a module of our internal groups in a build read for the same component version (no call), or else
+  - a module of our internal groups in a build read for the same component version, when no Artifactory knows its checksum, or else
   - the start of a file name stored in one of our repositories, at a path under an internal group (one name search per file).
   - The version must match exactly: the name with its version is the evidence, not the name alone.
 - **The cold Artifactory.** When the main Artifactory holds no copy of a checksum-only file, the same checksum search runs on a second, cold Artifactory, where old releases are archived. A copy there names the file from its Maven path, as a copy in the main Artifactory does today, and a Maven id of an internal group is ours. Unset, nothing changes.

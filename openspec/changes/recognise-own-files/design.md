@@ -43,7 +43,7 @@
 
 - The stem is the file name without `.jar`. The candidates for `<artifactId>-<version>` are the stem and each prefix of it that ends right before a `-` and itself contains a `-`: `portal-core-2.4.0-plain` gives `portal-core-2.4.0-plain`, `portal-core-2.4.0` and `portal-core`.
 - A candidate is proven when it equals `<artifactId>-<version>` of:
-  - **a module of the builds read**, whose group is an internal group. No call. Done in `Ownership`, from the facts.
+  - **a module of the builds read**, whose group is an internal group, once the checksum lookups found no copy. No name search. Done in `Ownership`, from the facts.
   - else **a stored file** found by one AQL name search: `$or` of `name $match "<candidate>.*"` and `"<candidate>-*"` over all candidates, limited by `repo $match` to the own-repository patterns (a name such as `commons-io-*` is in every remote cache), kept when its path ends in `{artifactId}/{version}` and the group before it is an internal group. Done in `ChecksumNamer`; a hit records the checksum as ours.
 - The internal-group condition on the stored copy is what keeps a vendor jar uploaded by hand to our repository out (its path carries the vendor's group).
 - `ArtifactStore.byNames(prefixes: List<String>): List<StoredFile>`, memoized per scan like the other queries.
@@ -59,8 +59,8 @@
 
 ### 5. Order in `ChecksumNamer`
 
-- Per checksum-only id, first match wins: layer (skip) → internal file name (ours) → own artifact by module (ours, no call) → main `bySha256` (own repository: ours; Maven layout: rename) → cold `bySha256` when the main store had no copy → name search (ours).
-- The checksum lookups come before the name search: a checksum is the stronger evidence, and a renamed third-party file must not be claimed by a name.
+- Per checksum-only id, first match wins: layer (skip) → internal file name (ours) → main `bySha256` (own repository: ours; Maven layout: rename) → cold `bySha256` when the main store had no copy → own artifact by module (ours) → name search (ours).
+- The checksum lookups come before both name matches: a checksum is the stronger evidence, and a third-party file must not be claimed by a name. `junit-4.13-beta-1.jar` starts with `junit-4.13` of a module `org.example:junit:4.13`, yet its copy in a remote cache names it `junit:junit:4.13-beta-1`.
 
 ### 6. Our Android apps and SDKs
 
@@ -76,6 +76,6 @@
 ## Risks / Trade-offs
 
 - A too-broad pattern in `own-repositories` makes vendor files stored there by checksum ours. Mitigated by the config review; patterns stay per convention.
-- A candidate split can match a different artifact (`portal-core-2.4.0-1.jar` against the module `portal-core:2.4.0`, read as classifier `1`). Accepted: the match still needs one of our modules or our stored files of that exact name and version.
+- A candidate split can match a different artifact (`portal-core-2.4.0-1.jar` against the module `portal-core:2.4.0`, read as classifier `1`). Accepted only for a file no Artifactory knows by its checksum: a third-party file stored anywhere is named by its copy first. The match still needs one of our modules or our stored files of that exact name and version.
 - The name search costs one AQL query per checksum-only file still unnamed after the checksum lookups. Bounded by the number of such files (417 distinct in the run), memoized per scan.
 - The cold Artifactory's hits cannot be measured offline. Measured by rerunning the components with `own_name` rows (task 6).

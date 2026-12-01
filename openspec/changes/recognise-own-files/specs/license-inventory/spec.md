@@ -39,7 +39,12 @@ A checksum-only file renamed to Maven coordinates SHALL be marked by its new id.
 #### Scenario: Jar of a module of the same build
 
 - **WHEN** a build read for the component version has the module `org.example.portal:portal-core:2.4.0`, `org.example` is an internal group, and a checksum-only file is named `portal-core-2.4.0.jar`
-- **THEN** it is ours, and Artifactory is not asked about it
+- **THEN** when no Artifactory stores its checksum, it is ours, and no name search runs for it
+
+#### Scenario: Outside jar starting with one of our modules
+
+- **WHEN** a build read has the module `org.example.portal:junit:4.13`, and a checksum-only file named `junit-4.13-beta-1.jar` has its sha256 stored at `junit/junit/4.13-beta-1/junit-4.13-beta-1.jar` in a remote cache
+- **THEN** it is `pkg:maven/junit/junit@4.13-beta-1`, not ours
 
 #### Scenario: Jar with a classifier
 
@@ -86,9 +91,10 @@ A checksum-only file renamed to Maven coordinates SHALL be marked by its new id.
 After reading every file, the service SHALL look up each package Xray knows only by checksum, first match wins:
 
 1. a file name of 64 lowercase hexadecimal characters followed by `.tar`, or `layer.tar`, is not looked up;
-2. a file name starting with an internal group followed by `.`, or named after a module of an internal group in a build read, is ours and not looked up;
+2. a file name starting with an internal group followed by `.` is ours and not looked up;
 3. every stored file with its sha256 in the main Artifactory, in the order it answers; when there is none and a cold Artifactory is configured, every stored file with its sha256 there;
-4. when still unnamed and not ours, one search for stored files named after it, kept only in our repositories under an internal group.
+4. when still unnamed and not ours, a file named after a module of an internal group in a build read is ours;
+5. otherwise, one search for stored files named after it, kept only in our repositories under an internal group.
 
 A copy in a repository matching one of our repository patterns SHALL make it ours, unrenamed. Otherwise, when a copy's path ends in `{artifact}/{version}` and its name starts with `{artifact}-{version}`, the package SHALL become `pkg:maven/{group}/{artifact}@{version}`, with evidence `CHECKSUM_MATCH` added, without the licenses found for the unnamed file, merged with a package of that id if one exists.
 
