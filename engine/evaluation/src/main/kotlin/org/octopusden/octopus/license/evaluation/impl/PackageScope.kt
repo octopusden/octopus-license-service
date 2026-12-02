@@ -44,8 +44,13 @@ internal class PackageScope(
             else -> byType(library)
         }
 
-    private fun FoundLibrary.isJdkOsPackage() =
-        id.type in OS_PACKAGE_TYPES && (id as? PackageId.Purl)?.name?.contains(JDK, ignoreCase = true) == true
+    private fun FoundLibrary.isJdkOsPackage() = id.type in OS_PACKAGE_TYPES && (id as? PackageId.Purl)?.name?.let(::isJavaName) == true
+
+    /** A JRE-only package names no JDK: `temurin-17-jre`, `default-jre-headless`, `java-17-amazon-corretto-headless`. */
+    private fun isJavaName(packageName: String) =
+        packageName.lowercase().let { name ->
+            JDK in name || name.startsWith(JAVA_PREFIX) || JRE in name.split(NON_ALPHANUMERIC)
+        }
 
     private fun byType(library: FoundLibrary) =
         when (library.id.type) {
@@ -62,6 +67,9 @@ internal class PackageScope(
         val OS_PACKAGE_TYPES = setOf("rpm", "deb", "alpine")
         val ONLY_BINARY_SCAN = setOf(Evidence.BINARY_SCAN)
         const val JDK = "jdk"
+        const val JRE = "jre"
+        const val JAVA_PREFIX = "java-"
+        val NON_ALPHANUMERIC = Regex("[^a-z0-9]+")
 
         /**
          * The files of a JDK's own installation that Xray reports by checksum. Not `javafx-swt.jar`:

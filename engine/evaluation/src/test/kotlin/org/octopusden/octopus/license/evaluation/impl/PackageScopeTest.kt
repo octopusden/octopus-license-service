@@ -91,6 +91,9 @@ class PackageScopeTest {
             "pkg:alpine/openjdk17-jre@17.0.10",
             "pkg:rpm/Java-11-OpenJDK@11.0.22",
             "pkg:rpm/jdk-17@17.0.10",
+            "pkg:deb/temurin-17-jre@17.0.10",
+            "pkg:deb/default-jre-headless@2:1.17-74",
+            "pkg:rpm/java-17-amazon-corretto-headless@17.0.10",
         ],
     )
     @DisplayName("a JDK file found only in files holding a JDK OS package is an OS package")
@@ -106,6 +109,15 @@ class PackageScopeTest {
         val file = jdkFile("jrt-fs.jar", ZIP)
 
         assertEquals(Scope.COUNTED, scopeWith(file, library("pkg:rpm/openssl-libs@3.0.7", foundIn = setOf(ZIP))).of(file))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["pkg:deb/javascript-common@11", "pkg:deb/libjreen-qt5-1@1.2.1"])
+    @DisplayName("a package named with java or jre only inside a word holds no JDK: a JDK file next to it is counted")
+    fun jdkFileNextToLookalike(lookalike: String) {
+        val file = jdkFile("rt.jar", ZIP)
+
+        assertEquals(Scope.COUNTED, scopeWith(file, library(lookalike, foundIn = setOf(ZIP))).of(file))
     }
 
     @Test

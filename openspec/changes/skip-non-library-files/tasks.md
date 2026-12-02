@@ -37,6 +37,11 @@
 - [x] 3.3 `evaluation/LicenseEvaluator.kt` — pass `inventory.libraries` to `PackageScope`.
 - [x] 3.4 Confirm `:license-evaluation:test` passes. Green, the parity tests included: no parity fixture holds a layer or a JDK file.
 
+- [x] 3.5 JRE-only packages hold a JDK too (added on review):
+  - [x] 3.5.1 `PackageScopeTest`: a JDK file next to `temurin-17-jre`, `default-jre-headless` or `java-17-amazon-corretto-headless` is an OS package
+  - [x] 3.5.2 `PackageScopeTest`: a JDK file next to `javascript-common` or `libjreen-qt5-1` is counted
+  - [x] 3.5.3 Implement in `PackageScope.isJdkOsPackage`; `:license-evaluation:test` green.
+
 ## 4. Measure against the run of all external components
 
 - [ ] 4.1 Rerun the components with layer or JDK rows against a service with this change; diff their summaries with the saved run.

@@ -32,7 +32,8 @@
 
 ### 3. JDK files go with a JDK OS package found in the same released files
 
-- `PackageScope` takes the inventory's libraries next to its released files and computes once the set of released files holding a JDK OS package: a library of type `rpm`, `deb` or `alpine` whose name contains `openjdk` or `jdk`, ignoring case.
+- `PackageScope` takes the inventory's libraries next to its released files and computes once the set of released files holding a JDK OS package: a library of type `rpm`, `deb` or `alpine` whose name, ignoring case, contains `jdk`, starts with `java-`, or has the word `jre`.
+- `jre` as a word and `java-` as a prefix catch JRE-only packages (`temurin-17-jre`, `default-jre-headless`, `java-17-amazon-corretto-headless`); plain `java` or `jre` anywhere would also take `javascript-common` or `libjreen`. (added on review)
 - A checksum-only id whose file name is in `JDK_FILE_NAMES` gets `OS_PACKAGE` when `foundIn` is not empty and every entry of it is in that set.
 - `JDK_FILE_NAMES`, the 23 names seen in the run: `jrt-fs.jar`, `rt.jar`, `tools.jar`, `charsets.jar`, `cldrdata.jar`, `dnsns.jar`, `dt.jar`, `jaccess.jar`, `jce.jar`, `jconsole.jar`, `jfr.jar`, `jsse.jar`, `local_policy.jar`, `US_export_policy.jar`, `localedata.jar`, `management-agent.jar`, `nashorn.jar`, `resources.jar`, `sa-jdi.jar`, `sunec.jar`, `sunjce_provider.jar`, `sunpkcs11.jar`, `zipfs.jar`.
 - Evidence per released file, not "found only in images": the solution tgz files hold the images inside `images.tar`, so the released file is a tgz, not an image. "Only in images" would cover 23 of the 96 rows.
