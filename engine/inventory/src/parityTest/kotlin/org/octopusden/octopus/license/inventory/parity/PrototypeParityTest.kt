@@ -41,7 +41,7 @@ class PrototypeParityTest {
             JfrogLicenseInventoryScanner(
                 env("JFROG_URL"),
                 env("JFROG_TOKEN"),
-                OwnershipRules(list("INTERNAL_GROUPS"), list("OWN_REPOSITORY_PREFIXES").map { "$it*local" }),
+                OwnershipRules(list("INTERNAL_GROUPS"), list("OWN_REPOSITORY_PREFIXES").flatMap(OwnershipRules::patternsOfPrefix)),
             )
         val accepted =
             System.getenv("PARITY_ACCEPTED")?.takeIf { it.isNotBlank() }?.let { ParityAccepted.parse(File(it).readLines()) }

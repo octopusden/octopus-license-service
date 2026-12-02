@@ -94,7 +94,7 @@ data class XrayProperties(
  *
  * @param internalGroups Maven group prefixes.
  * @param ownRepositories repository name patterns, `*` matching any run of characters.
- * @param ownRepositoryPrefixes the older form: a prefix `p` reads as the pattern `p*local`.
+ * @param ownRepositoryPrefixes the older form: a prefix `p` reads as the pattern `p*local`, and also as `p` itself when it ends in `local`.
  * @param internalNames name prefixes per package type other than Maven, such as `golang` or `helm`.
  */
 data class OwnershipProperties(

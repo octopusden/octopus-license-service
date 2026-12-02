@@ -13,6 +13,7 @@
   - [x] 1.2.3 `configuration/LicenseServiceProperties.kt` — `OwnershipProperties.ownRepositories`; `ownRepositoryPrefixes` kept
   - [x] 1.2.4 `configuration/LicenseServiceConfig.kt` — prefixes to patterns, join, require one
 - [x] 1.3 Confirm `:license-inventory:test` and `:license-service:test` pass. Green. `own-repository-prefixes` left the list of settings each required alone; one of the two lists is. The parity tests pass their prefixes as `p*local`. (added on review)
+- [x] 1.4 A prefix ending in `local`, such as `rnd-maven-local`, also names that repository itself: `p*local` alone needed a second `local`. `OwnershipRules.patternsOfPrefix` maps a prefix for the server and the parity tests; `LicenseServiceConfigTest.prefixEndingInLocal`. (added on review)
 
 ## 2. Ownership facts of one scan (Decision 2)
 

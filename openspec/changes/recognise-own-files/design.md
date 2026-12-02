@@ -30,7 +30,7 @@
 
 - `OwnershipRules.ownRepositories: List<String>`, each a whole-name pattern where `*` matches any run of characters and every other character matches itself.
 - `isOwnRepository(repo)`: the name matches any pattern.
-- Configuration: `license-service.ownership.own-repositories`. The old `own-repository-prefixes` stays readable: each prefix `p` is added as the pattern `p*local`. Both lists are joined; at least one entry in all is required.
+- Configuration: `license-service.ownership.own-repositories`. The old `own-repository-prefixes` stays readable: each prefix `p` is added as the pattern `p*local`, and as `p` itself when it ends in `local`: the old check let the prefix and the `local` ending overlap (`OwnershipRules.patternsOfPrefix`). Both lists are joined; at least one entry in all is required.
 - Patterns, not a list of names: repository names follow conventions (`rnd-*-local`), and a new repository of the same convention needs no config change.
 
 ### 2. Ownership facts of one scan
