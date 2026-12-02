@@ -107,14 +107,48 @@ class ChecksumNamerTest {
     }
 
     @Test
-    @DisplayName("ours by a copy in an own repository: stays checksum-only, and is ours (D2)")
+    @DisplayName("ours by a copy in an own repository that names nothing: stays checksum-only, and is ours (D2, D5)")
     fun oursByRepository() {
         val id = unnamed("parser.jar")
-        store.add(stored("parser-1.2.jar", path = "org/example/parser/1.2", repo = "rnd-maven-release-local", sha256 = sha256))
+        store.add(stored("parser.jar", path = "client/lib", repo = "rnd-generic-local", sha256 = sha256))
 
         namer.name(table)
 
         assertEquals(listOf(id to true), table.libraries().map { it.id to it.ours })
+    }
+
+    @Test
+    @DisplayName("a copy in an own repository in a Maven layout under an internal group names the file, ours by its new id (D5)")
+    fun ownCopyInMavenLayoutNamed() {
+        unnamed("parser.jar")
+        store.add(stored("parser-1.2.jar", path = "org/example/parser/1.2", repo = "rnd-maven-release-local", sha256 = sha256))
+
+        namer.name(table)
+
+        assertEquals(listOf("pkg:maven/org.example/parser@1.2" to true), table.libraries().map { it.id.toString() to it.ours })
+    }
+
+    @Test
+    @DisplayName("a vendor jar stored in our repository in a Maven layout is named by its path, not ours (D5)")
+    fun vendorCopyInOwnRepositoryNamed() {
+        unnamed("hsm.jar")
+        store.add(stored("hsm-provider-7.4.jar", path = "com/vendor/hsm-provider/7.4", repo = "rnd-maven-release-local", sha256 = sha256))
+
+        namer.name(table)
+
+        assertEquals(listOf("pkg:maven/com.vendor/hsm-provider@7.4" to false), table.libraries().map { it.id.toString() to it.ours })
+    }
+
+    @Test
+    @DisplayName("copies naming it under an internal group and under another: the other name wins, whatever the answer order (D5)")
+    fun outsideNameWins() {
+        unnamed("hsm.jar")
+        store.add(stored("hsm-7.4.jar", path = "org/example/vendor/hsm/7.4", repo = "rnd-maven-release-local", sha256 = sha256))
+        store.add(stored("hsm-7.4.jar", path = "com/vendor/hsm/7.4", repo = "maven-central-cache", sha256 = sha256))
+
+        namer.name(table)
+
+        assertEquals(listOf("pkg:maven/com.vendor/hsm@7.4" to false), table.libraries().map { it.id.toString() to it.ours })
     }
 
     @Test

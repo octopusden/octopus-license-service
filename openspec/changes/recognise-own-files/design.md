@@ -53,13 +53,15 @@
 
 - A second `ArtifactStore`, optional, from `license-service.cold-artifactory.url` and `.token`. `JfrogPorts` builds its client when the URL is set; `ScanPorts.coldStore: ArtifactStore?`.
 - Asked by `bySha256` only, only when the main store returned no copy at all.
-- Its copies go through the same steps as the main store's: a copy in an own repository → ours; else a Maven layout renames the file, and a Maven id of an internal group is ours by the existing rule.
+- Its copies go through the same steps as the main store's: a Maven layout renames the file, and a Maven id of an internal group is ours by the existing rule; else a copy in an own repository → ours.
 - Unreachable → not asked again in the scan, and one `COLD_ARTIFACTORY_UNAVAILABLE` finding. An archive is a best effort: it may only add names, and an outage of it must not fail every report that has a checksum-only file. The files it would have named stay unidentified, which the trust grade already counts.
 - URL set without a token → the service does not start; token without URL → ignored.
 
 ### 5. Order in `ChecksumNamer`
 
-- Per checksum-only id, first match wins: layer (skip) → internal file name (ours) → main `bySha256` (own repository: ours; Maven layout: rename) → cold `bySha256` when the main store had no copy → own artifact by module (ours) → name search (ours).
+- Per checksum-only id, first match wins: layer (skip) → internal file name (ours) → main `bySha256`, or cold `bySha256` when the main store had no copy (Maven layout: rename; else own repository: ours) → own artifact by module (ours) → name search (ours).
+- A copy in a Maven layout names the file before a copy in our repositories can make it ours, whichever repository holds that copy. Our Maven repositories store in that layout too: our files get an id of an internal group, ours by the existing rule, and a vendor jar uploaded to our repository gets its vendor's id instead of passing as ours by where it is stored. A copy in our repositories decides only when no copy names the file: a non-Maven repository, or a path that is not `{artifactId}/{version}`.
+- Copies naming the file under an internal group and under another: the other name wins, whatever order Artifactory answers in. A vendor jar re-published under one of our groups must not pass as ours.
 - The checksum lookups come before both name matches: a checksum is the stronger evidence, and a third-party file must not be claimed by a name. `junit-4.13-beta-1.jar` starts with `junit-4.13` of a module `org.example:junit:4.13`, yet its copy in a remote cache names it `junit:junit:4.13-beta-1`.
 - Any copy outside our repositories, even one whose path names nothing, rules out both name matches: the file stays unidentified. A file that has a copy somewhere outside our repositories is evidence of a third-party file.
 - A cold Artifactory that cannot be asked rules out both name matches for every file the main one has no copy of: no lookup proved that no copy exists. Those files stay unidentified and the report carries `COLD_ARTIFACTORY_UNAVAILABLE`; a report made once the cold Artifactory is back recognises them.
@@ -77,7 +79,7 @@
 
 ## Risks / Trade-offs
 
-- A too-broad pattern in `own-repositories` makes vendor files stored there by checksum ours. Mitigated by the config review; patterns stay per convention.
+- A too-broad pattern in `own-repositories` makes vendor files stored there by checksum ours. Limited by Decision 5 to copies that name nothing: a vendor jar in a Maven layout is named by its group wherever it is stored. Mitigated further by the config review; patterns stay per convention.
 - A candidate split can match a different artifact (`portal-core-2.4.0-1.jar` against the module `portal-core:2.4.0`, read as classifier `1`). Accepted only for a file no Artifactory stores: a third-party file with a copy anywhere is named by it or stays unidentified. The match still needs one of our modules or our stored files of that exact name and version.
 - The name search costs one AQL query per checksum-only file still unnamed after the checksum lookups. Bounded by the number of such files (417 distinct in the run), memoized per scan.
 - The cold Artifactory's hits cannot be measured offline. Measured by rerunning the components with `own_name` rows (task 6).

@@ -11,7 +11,7 @@ The service SHALL mark a library as ours when any of these holds, and SHALL NOT 
 - its id is a Maven id whose group starts with an internal group;
 - its id is a checksum-only id and:
   - its file name starts with an internal group followed by `.`; or
-  - a copy of its sha256 is stored in a repository whose name matches one of our repository patterns, in the main or the cold Artifactory; or
+  - a copy of its sha256 is stored in a repository whose name matches one of our repository patterns, in the main or the cold Artifactory, and no copy of it names it by a Maven layout; or
   - its name without `.jar` is, or starts with followed by `-`, `<artifactId>-<version>` of a module of an internal group in a build read for the same component version, or of a file stored in one of our repositories at a path ending in `{artifactId}/{version}` under an internal group, when every Artifactory was asked and none stores its sha256; or
   - its file name ends with `.apk`; or
   - its file name is `classes.jar` and every released file it was found in is an `.aar`;
@@ -23,8 +23,18 @@ A checksum-only file renamed to Maven coordinates SHALL be marked by its new id.
 
 #### Scenario: Checksum-only file stored in a repository matching a pattern
 
-- **WHEN** the repository patterns are `rnd-*-local` and `rnd-*-cold-cache`, and a checksum-only file has a copy in `rnd-maven-release-cold-cache`
+- **WHEN** the repository patterns are `rnd-*-local` and `rnd-*-cold-cache`, and a checksum-only file has a copy in `rnd-maven-release-cold-cache` at a path that is not `{artifactId}/{version}` of its name
 - **THEN** it is ours and it is not renamed
+
+#### Scenario: Copy of ours in a Maven layout
+
+- **WHEN** a checksum-only file has its sha256 stored in `rnd-releases-local` at `org/example/parser/1.2/parser-1.2.jar`, `org.example` being an internal group
+- **THEN** it is `pkg:maven/org.example/parser@1.2`, ours by its group
+
+#### Scenario: Vendor jar stored by checksum in our repository
+
+- **WHEN** a checksum-only file has its sha256 stored in `rnd-releases-local` at `com/vendor/hsm-provider/7.4/hsm-provider-7.4.jar`, `com.vendor` not being an internal group
+- **THEN** it is `pkg:maven/com.vendor/hsm-provider@7.4`, not ours
 
 #### Scenario: Old prefix setting
 
@@ -96,7 +106,12 @@ After reading every file, the service SHALL look up each package Xray knows only
 4. when every Artifactory was asked and none stores its sha256, a file named after a module of an internal group in a build read is ours;
 5. when every Artifactory was asked, none stores its sha256 and no module names it, one search for stored files named after it, kept only in our repositories under an internal group.
 
-A copy in a repository matching one of our repository patterns SHALL make it ours, unrenamed. Otherwise, when a copy's path ends in `{artifact}/{version}` and its name starts with `{artifact}-{version}`, the package SHALL become `pkg:maven/{group}/{artifact}@{version}`, with evidence `CHECKSUM_MATCH` added, without the licenses found for the unnamed file, merged with a package of that id if one exists.
+When a copy's path ends in `{artifact}/{version}` and its name starts with `{artifact}-{version}`, in any repository, the package SHALL become `pkg:maven/{group}/{artifact}@{version}`, with evidence `CHECKSUM_MATCH` added, without the licenses found for the unnamed file, merged with a package of that id if one exists. When copies give ids of an internal group and of another group, the id of the other group SHALL be taken. Otherwise, a copy in a repository matching one of our repository patterns SHALL make it ours, unrenamed.
+
+#### Scenario: Copies under our group and under another
+
+- **WHEN** the sha256 is stored at `org/example/vendor/hsm/7.4/hsm-7.4.jar` in our repository and at `com/vendor/hsm/7.4/hsm-7.4.jar` in a remote cache, in that order
+- **THEN** the package is `pkg:maven/com.vendor/hsm@7.4`, not ours
 
 #### Scenario: Renamed copy of a Maven Central jar
 

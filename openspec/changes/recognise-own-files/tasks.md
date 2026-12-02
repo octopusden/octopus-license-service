@@ -88,3 +88,13 @@
 - [x] 7.2 Out of scope holds: no name match without the version (tests 3.1.3, 3.1.4); a `classes.jar` in a zip stays unidentified (5.1.3); `isOwnArchive` unchanged (`BuildDependencyReader` has no diff).
 - [ ] 7.3 After 6.2: TD-002 lists these rules as departures from the prototype, with the measurement of 6.2.
 - [x] 7.4 No company or repository names of ours in code, tests or docs: examples only; real patterns live in Spring Cloud Config. Checked by grep of the diff.
+
+## 8. A Maven layout names the file before our repositories make it ours (Decision 5, added on review)
+
+- [x] 8.1 Write failing unit tests in `ChecksumNamerTest`:
+  - [x] 8.1.1 a vendor jar stored in our repository at `com/vendor/hsm-provider/7.4` is named `pkg:maven/com.vendor/hsm-provider@7.4`, not ours
+  - [x] 8.1.2 a copy of ours in our repository at `org/example/parser/1.2` names the file `pkg:maven/org.example/parser@1.2`, ours by its group (`oursByRepository` changed: it now stores its copy at a path that names nothing)
+  - [x] 8.1.3 copies under an internal group and under another group: the other name wins, whatever the answer order
+- [x] 8.2 Implement in `impl/completing/ChecksumNamer.kt`: rename by a Maven layout first, the outside name preferred; a copy in our repositories decides only when no copy names the file.
+- [x] 8.3 Confirm `:license-inventory:test` passes.
+- [ ] 8.4 Rerun with 6.1 and count the files that move from ours to a third-party id: vendor jars our repositories held by checksum.

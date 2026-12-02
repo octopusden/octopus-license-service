@@ -11,10 +11,11 @@ import org.octopusden.octopus.license.inventory.model.PackageId
 
 /**
  * Names the files Xray knew only by checksum (D8). A renamed copy of a Maven Central jar still sits
- * in a remote cache under its coordinates; that copy names it. Our own files are left as they are,
- * and a copy in one of our repositories, or a stored artifact of ours of the same name and version,
- * is recorded, so the table marks the file ours. First match wins; a checksum is stronger evidence
- * than a name, so the name search comes last.
+ * in a remote cache under its coordinates; that copy names it, in whatever repository it is stored,
+ * ours included, so its group decides whose it is. Only when no copy names it does a copy in one of
+ * our repositories, or a stored artifact of ours of the same name and version, make it ours, recorded
+ * so the table marks the file ours. First match wins; a checksum is stronger evidence than a name, so
+ * the name search comes last.
  *
  * @param coldStore where old releases are archived, out of [store]; asked by checksum only, and only
  * for a file [store] holds no copy of. An archive is a best effort: unreachable, it is not asked again
@@ -42,13 +43,10 @@ internal class ChecksumNamer(
         table.ids.filterIsInstance<PackageId.ChecksumOnly>().forEach { unnamed ->
             if (unnamed.isImageLayer || ownership.isInternalFileName(unnamed.fileName)) return@forEach
             val copies = store.bySha256(unnamed.sha256).ifEmpty { coldCopies(unnamed.sha256) }
-            if (copies.any { ownership.isOwnRepository(it.repo) }) {
-                table.recordOwnChecksum(unnamed.sha256)
-                return@forEach
-            }
-            val named = copies.firstNotNullOfOrNull { it.mavenId() }
+            val named = mavenName(copies)
             when {
                 named != null -> table.rename(unnamed, named)
+                copies.any { ownership.isOwnRepository(it.repo) } -> table.recordOwnChecksum(unnamed.sha256)
                 // A name is weaker evidence than a checksum: an outside jar can start with one of our module names and
                 // versions, so a name decides only for a file every Artifactory was asked about and none stores.
                 copies.isEmpty() && coldDown == null && isNamedAfterOurs(unnamed.fileName, table) ->
@@ -58,7 +56,13 @@ internal class ChecksumNamer(
         return listOfNotNull(coldDown?.let { Finding(FindingCode.COLD_ARTIFACTORY_UNAVAILABLE, COLD_SUBJECT, it.message.orEmpty()) })
     }
 
-    private fun StoredFile.mavenId(): PackageId? {
+    /** A vendor jar re-published under one of our groups must not pass as ours: another group's name wins. */
+    private fun mavenName(copies: List<StoredFile>): PackageId.Purl? {
+        val names = copies.mapNotNull { it.mavenId() }
+        return names.firstOrNull { !ownership.isInternalGroup(it.name) } ?: names.firstOrNull()
+    }
+
+    private fun StoredFile.mavenId(): PackageId.Purl? {
         val parts = path.split('/')
         return if (parts.size >= MAVEN_PATH_PARTS && name.startsWith("${parts[parts.size - 2]}-${parts.last()}")) {
             PackageId.maven(parts.dropLast(2).joinToString("."), parts[parts.size - 2], parts.last())
