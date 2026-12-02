@@ -374,6 +374,22 @@ class ChecksumNamerTest {
     }
 
     @Test
+    @DisplayName("a cold Artifactory that cannot be asked rules the name match out: a jar named after our module stays unidentified (D5)")
+    fun coldUnavailableNoNameMatch() {
+        val id = unnamed("portal-core-2.4.0.jar")
+        table.recordBuildModules(build("portal", "2.4.0", module("org.example.portal:portal-core:2.4.0")))
+        val unavailable =
+            object : ArtifactStore by FakeArtifactStore() {
+                override fun bySha256(sha256: String): Nothing = throw InventorySourceUnavailableException("Artifactory", "down")
+            }
+
+        val findings = ChecksumNamer(store, Ownership(OWNERSHIP), unavailable).name(table)
+
+        assertEquals(listOf(id.toString() to false), ours())
+        assertEquals(listOf(FindingCode.COLD_ARTIFACTORY_UNAVAILABLE), findings.map { it.code })
+    }
+
+    @Test
     @DisplayName("a cold Artifactory that answers gives no finding")
     fun coldAvailable() {
         unnamed("blob.so")

@@ -31,6 +31,7 @@
   - [x] 3.1.6 `ChecksumNamerTest`: a file proven by a module makes no name search; its checksum is looked up first (changed on review)
   - [x] 3.1.6a `ChecksumNamerTest`: `junit-4.13-beta-1.jar` with a module `org.example.portal:junit:4.13` is named `junit:junit:4.13-beta-1` by its checksum copy, not ours. The module match used to skip the lookup. (added on review)
   - [x] 3.1.6b `ChecksumNamerTest`: the same file with its only copy in `generic-remote` at a path that names nothing stays unidentified, with no name search; `OwnershipTest`: `isOurs` no longer matches module names itself, so a name never decides without the lookup. (added on review)
+  - [x] 3.1.6c `ChecksumNamerTest`: with the cold Artifactory down, `portal-core-2.4.0.jar` named after our module stays unidentified, with finding `COLD_ARTIFACTORY_UNAVAILABLE`: the failed lookup proves nothing (Decision 5). (added on review)
   - [x] 3.1.7 `ChecksumNamerTest`: the name search runs only after the checksum lookups found no copy that names it or proves it ours
   - [x] 3.1.8 `ChecksumNamerTest`: a name search hit in our repository under an internal group, path ending `{artifactId}/{version}`, records the checksum as ours
   - [x] 3.1.9 `ChecksumNamerTest`: a hit under a vendor group, or in a repository not ours, proves nothing

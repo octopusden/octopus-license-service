@@ -50,8 +50,9 @@ internal class ChecksumNamer(
             when {
                 named != null -> table.rename(unnamed, named)
                 // A name is weaker evidence than a checksum: an outside jar can start with one of our module names and
-                // versions, so a name decides only for a file no Artifactory stores outside our repositories.
-                copies.isEmpty() && isNamedAfterOurs(unnamed.fileName, table) -> table.recordOwnChecksum(unnamed.sha256)
+                // versions, so a name decides only for a file every Artifactory was asked about and none stores.
+                copies.isEmpty() && coldDown == null && isNamedAfterOurs(unnamed.fileName, table) ->
+                    table.recordOwnChecksum(unnamed.sha256)
             }
         }
         return listOfNotNull(coldDown?.let { Finding(FindingCode.COLD_ARTIFACTORY_UNAVAILABLE, COLD_SUBJECT, it.message.orEmpty()) })

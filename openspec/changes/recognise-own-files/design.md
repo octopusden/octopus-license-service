@@ -62,7 +62,7 @@
 - Per checksum-only id, first match wins: layer (skip) → internal file name (ours) → main `bySha256` (own repository: ours; Maven layout: rename) → cold `bySha256` when the main store had no copy → own artifact by module (ours) → name search (ours).
 - The checksum lookups come before both name matches: a checksum is the stronger evidence, and a third-party file must not be claimed by a name. `junit-4.13-beta-1.jar` starts with `junit-4.13` of a module `org.example:junit:4.13`, yet its copy in a remote cache names it `junit:junit:4.13-beta-1`.
 - Any copy outside our repositories, even one whose path names nothing, rules out both name matches: the file stays unidentified. A file that has a copy somewhere outside our repositories is evidence of a third-party file.
-- A cold Artifactory that cannot be asked leaves the name matches in place: the report carries `COLD_ARTIFACTORY_UNAVAILABLE`, and before the checksum came first the name decided without any lookup.
+- A cold Artifactory that cannot be asked rules out both name matches for every file the main one has no copy of: no lookup proved that no copy exists. Those files stay unidentified and the report carries `COLD_ARTIFACTORY_UNAVAILABLE`; a report made once the cold Artifactory is back recognises them.
 
 ### 6. Our Android apps and SDKs
 
