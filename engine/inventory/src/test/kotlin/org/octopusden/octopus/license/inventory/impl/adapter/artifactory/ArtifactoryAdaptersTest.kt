@@ -9,6 +9,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.octopusden.octopus.license.inventory.exception.InventorySourceUnavailableException
+import org.octopusden.octopus.license.inventory.impl.adapter.JfrogCalls
 import org.octopusden.octopus.license.inventory.impl.adapter.StubJfrog
 import org.octopusden.octopus.license.inventory.impl.adapter.StubJfrog.Companion.AQL
 import org.octopusden.octopus.license.inventory.impl.adapter.noWaitCalls
@@ -205,6 +206,18 @@ class ArtifactoryAdaptersTest {
         assertEquals("Artifactory", error.system)
         assertEquals(3, jfrog.requests.size)
         assertEquals(listOf(Duration.ofSeconds(1), Duration.ofSeconds(2)), pauses)
+    }
+
+    @Test
+    @DisplayName("the cold Artifactory's store names that Artifactory when it cannot answer, not the main one")
+    fun coldUnavailable() {
+        jfrog.answer(AQL, 503 to "<html>maintenance</html>")
+        val coldStore = ArtifactoryArtifactStore(jfrog.artifactory, noWaitCalls(pauses), JfrogCalls.COLD_ARTIFACTORY)
+
+        val error = assertThrows<InventorySourceUnavailableException> { coldStore.bySha256("0a1b") }
+
+        assertEquals("cold Artifactory", error.system)
+        assertEquals(true, error.message.orEmpty().startsWith("cold Artifactory could not answer"))
     }
 
     @Test

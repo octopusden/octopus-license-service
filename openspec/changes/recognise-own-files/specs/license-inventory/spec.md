@@ -131,7 +131,7 @@ When a copy's path ends in `{artifact}/{version}` and its name starts with `{art
 #### Scenario: Cold Artifactory not asked when the main one has a copy
 
 - **WHEN** the main Artifactory stores a copy of the sha256 without a Maven layout
-- **THEN** the cold Artifactory is not asked, and the name search runs
+- **THEN** the cold Artifactory is not asked, and no name search runs
 
 #### Scenario: No cold Artifactory
 
@@ -141,7 +141,12 @@ When a copy's path ends in `{artifact}/{version}` and its name starts with `{art
 #### Scenario: Cold Artifactory unreachable
 
 - **WHEN** the cold Artifactory cannot be asked
-- **THEN** it is not asked again in the scan, the files only it could have named stay checksum-only, and the inventory has one `COLD_ARTIFACTORY_UNAVAILABLE` finding
+- **THEN** it is not asked again in the scan, the files only it could have named stay checksum-only, and the inventory has one `COLD_ARTIFACTORY_UNAVAILABLE` finding, whose detail names the cold Artifactory, not the main one
+
+#### Scenario: Name search unreachable
+
+- **WHEN** Artifactory cannot answer the name search for `portal-core-2.4.0.jar`
+- **THEN** the scan goes on: the name search is not run again in the scan, the files only it could have proven ours stay checksum-only and not ours, and the inventory has one `NAME_SEARCH_UNAVAILABLE` finding; a file named after a module of an internal group is still ours
 
 #### Scenario: Found nowhere
 

@@ -445,6 +445,43 @@ class ChecksumNamerTest {
         assertEquals(false, table.libraries().single { it.id == later }.ours)
     }
 
+    private fun failingNameSearch(onSearch: () -> Unit = {}) =
+        object : ArtifactStore by store {
+            override fun byNames(
+                prefixes: List<String>,
+                repositories: List<String>,
+            ): Nothing {
+                onSearch()
+                throw InventorySourceUnavailableException("Artifactory", "timed out")
+            }
+        }
+
+    @Test
+    @DisplayName("a name search Artifactory cannot answer is tried once, leaves the jars unidentified and is one finding")
+    fun nameSearchUnavailable() {
+        unnamed("portal-core-2.4.0.jar")
+        table.add(PackageId.ChecksumOnly("cd".repeat(32), "portal-api-2.4.0.jar"), setOf("Unknown"), BINARY_SCAN, "zip")
+        var searched = 0
+
+        val findings = ChecksumNamer(failingNameSearch { searched++ }, Ownership(OWNERSHIP)).name(table)
+
+        assertEquals(1, searched)
+        assertEquals(listOf(Finding(FindingCode.NAME_SEARCH_UNAVAILABLE, "Artifactory", "timed out")), findings)
+        assertEquals(listOf(false, false), table.libraries().map { it.ours })
+    }
+
+    @Test
+    @DisplayName("with the name search down, a jar named after our module is still ours: that match asks nothing")
+    fun nameSearchUnavailableModuleMatch() {
+        val id = unnamed("portal-core-2.4.0.jar")
+        table.recordBuildModules(build("portal", "2.4.0", module("org.example.portal:portal-core:2.4.0")))
+
+        val findings = ChecksumNamer(failingNameSearch(), Ownership(OWNERSHIP)).name(table)
+
+        assertEquals(listOf(id.toString() to true), ours())
+        assertEquals(emptyList<Finding>(), findings)
+    }
+
     @Test
     @DisplayName("a cold Artifactory that answers gives no finding")
     fun coldAvailable() {

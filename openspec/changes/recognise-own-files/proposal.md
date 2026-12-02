@@ -27,6 +27,7 @@ A checksum-only file is ours when any of these holds; everything that is ours to
 ## Affected areas
 
 - `engine/inventory`: `Ownership` (patterns, own artifacts, apps), `OwnershipRules`, `ChecksumNamer` (name search, cold lookup), `LibraryTable` (the module ids of the builds read, shared with `recognise-own-packages`), the `ArtifactStore` port and its Artifactory adapter (a name search), `JfrogPorts` (a second store).
+- `engine/trust`: new component reason `OWNERSHIP_UNCHECKED` (`MEDIUM`) when the cold Artifactory or the name search could not answer; a new value in the report's reason codes. (added on review)
 - `server`: `OwnershipProperties.ownRepositories`, the cold Artifactory's URL and token, `LicenseServiceConfig`.
 - Behavior change for consumers: these files become `INTERNAL` and leave the violations, the counts and the license files. Reports for the same version show fewer `UNIDENTIFIED` libraries.
 - Spring Cloud Config `license-service.yml`: the own-repository patterns. Vault: the cold Artifactory's token.

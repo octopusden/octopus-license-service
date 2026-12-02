@@ -15,7 +15,8 @@ import org.octopusden.octopus.license.inventory.model.PackageId
  * ours included, so its group decides whose it is. Only when no copy names it does a copy in one of
  * our repositories, or a stored artifact of ours of the same name and version, make it ours, recorded
  * so the table marks the file ours. First match wins; a checksum is stronger evidence than a name, so
- * the name search comes last.
+ * the name search comes last. Like the cold store, the name search only adds evidence: when it cannot
+ * answer, it is not asked again in the scan, and the files it would have proven ours stay unidentified.
  *
  * @param coldStore where old releases are archived, out of [store]; asked by checksum only, and only
  * for a file [store] holds no copy of. An archive is a best effort: unreachable, it is not asked again
@@ -26,9 +27,39 @@ internal class ChecksumNamer(
     private val ownership: Ownership,
     private val coldStore: ArtifactStore? = null,
 ) {
-    /** @return a finding when the cold store could not be asked. */
+    /** @return a finding for each of the cold store and the name search that could not be asked. */
     fun name(table: LibraryTable): List<Finding> {
-        var coldDown: InventorySourceUnavailableException? = null
+        val lookups = BestEffortLookups()
+        table.ids.filterIsInstance<PackageId.ChecksumOnly>().forEach { name(it, table, lookups) }
+        return lookups.findings()
+    }
+
+    private fun name(
+        unnamed: PackageId.ChecksumOnly,
+        table: LibraryTable,
+        lookups: BestEffortLookups,
+    ) {
+        if (unnamed.isImageLayer || ownership.isInternalFileName(unnamed.fileName)) return
+        val copies = store.bySha256(unnamed.sha256).ifEmpty { lookups.coldCopies(unnamed.sha256) }
+        val named = mavenName(copies)
+        when {
+            named != null -> table.rename(unnamed, named)
+            copies.any { ownership.isOwnRepository(it.repo) } -> table.recordOwnChecksum(unnamed.sha256)
+            // A name is weaker evidence than a checksum: an outside jar can start with one of our module names and
+            // versions, so a name decides only for a file every Artifactory was asked about and none stores.
+            copies.isEmpty() &&
+                lookups.coldAnswered &&
+                (ownership.isNamedAfterOwnModule(unnamed.fileName, table.buildModules) || lookups.isProvenOursByName(unnamed.fileName)) ->
+                table.recordOwnChecksum(unnamed.sha256)
+        }
+    }
+
+    /** The scan's lookups that only add evidence: one that cannot answer is not asked again in the scan. */
+    private inner class BestEffortLookups {
+        private var coldDown: InventorySourceUnavailableException? = null
+        private var nameSearchDown: InventorySourceUnavailableException? = null
+
+        val coldAnswered get() = coldDown == null
 
         fun coldCopies(sha256: String): List<StoredFile> {
             if (coldStore == null || coldDown != null) return emptyList()
@@ -40,20 +71,21 @@ internal class ChecksumNamer(
             }
         }
 
-        table.ids.filterIsInstance<PackageId.ChecksumOnly>().forEach { unnamed ->
-            if (unnamed.isImageLayer || ownership.isInternalFileName(unnamed.fileName)) return@forEach
-            val copies = store.bySha256(unnamed.sha256).ifEmpty { coldCopies(unnamed.sha256) }
-            val named = mavenName(copies)
-            when {
-                named != null -> table.rename(unnamed, named)
-                copies.any { ownership.isOwnRepository(it.repo) } -> table.recordOwnChecksum(unnamed.sha256)
-                // A name is weaker evidence than a checksum: an outside jar can start with one of our module names and
-                // versions, so a name decides only for a file every Artifactory was asked about and none stores.
-                copies.isEmpty() && coldDown == null && isNamedAfterOurs(unnamed.fileName, table) ->
-                    table.recordOwnChecksum(unnamed.sha256)
+        fun isProvenOursByName(fileName: String): Boolean {
+            if (nameSearchDown != null) return false
+            return try {
+                isStoredArtifactOfOurs(fileName)
+            } catch (e: InventorySourceUnavailableException) {
+                nameSearchDown = e
+                false
             }
         }
-        return listOfNotNull(coldDown?.let { Finding(FindingCode.COLD_ARTIFACTORY_UNAVAILABLE, COLD_SUBJECT, it.message.orEmpty()) })
+
+        fun findings() =
+            listOfNotNull(
+                coldDown?.let { Finding(FindingCode.COLD_ARTIFACTORY_UNAVAILABLE, COLD_SUBJECT, it.message.orEmpty()) },
+                nameSearchDown?.let { Finding(FindingCode.NAME_SEARCH_UNAVAILABLE, NAME_SEARCH_SUBJECT, it.message.orEmpty()) },
+            )
     }
 
     /** A vendor jar re-published under one of our groups must not pass as ours: another group's name wins. */
@@ -70,11 +102,6 @@ internal class ChecksumNamer(
             null
         }
     }
-
-    private fun isNamedAfterOurs(
-        fileName: String,
-        table: LibraryTable,
-    ) = ownership.isNamedAfterOwnModule(fileName, table.buildModules) || isStoredArtifactOfOurs(fileName)
 
     /** Our repositories also hold vendor jars uploaded by hand: only a copy under an internal group proves the name ours. */
     private fun isStoredArtifactOfOurs(fileName: String): Boolean {
@@ -94,5 +121,6 @@ internal class ChecksumNamer(
     private companion object {
         const val MAVEN_PATH_PARTS = 3
         const val COLD_SUBJECT = "cold Artifactory"
+        const val NAME_SEARCH_SUBJECT = "Artifactory"
     }
 }

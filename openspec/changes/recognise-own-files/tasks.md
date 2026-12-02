@@ -99,3 +99,15 @@
 - [x] 8.2 Implement in `impl/completing/ChecksumNamer.kt`: rename by a Maven layout first, the outside name preferred; a copy in our repositories decides only when no copy names the file.
 - [x] 8.3 Confirm `:license-inventory:test` passes.
 - [ ] 8.4 Rerun with 6.1 and count the files that move from ours to a third-party id: vendor jars our repositories held by checksum.
+
+## 9. Lookups that cannot answer (Decisions 4, 5 and 7, added on review)
+
+- [x] 9.1 Write failing unit tests:
+  - [x] 9.1.1 `ChecksumNamerTest`: a name search Artifactory cannot answer is tried once, leaves the jars unidentified and gives one `NAME_SEARCH_UNAVAILABLE` finding
+  - [x] 9.1.2 `ChecksumNamerTest`: with the name search down, a jar named after our module is still ours
+  - [x] 9.1.3 `ArtifactoryAdaptersTest`: the cold Artifactory's store fails as `cold Artifactory`, not `Artifactory`
+  - [x] 9.1.4 `IdentificationRuleTest`: each of the two findings gives one `OWNERSHIP_UNCHECKED`, `"{subject}: {detail}"`
+  - [x] 9.1.5 `TrustReasonCodeTest`: `OWNERSHIP_UNCHECKED` is `MEDIUM`; thirteen codes
+- [x] 9.2 Implement: `FindingCode.NAME_SEARCH_UNAVAILABLE`; the name search caught in `ChecksumNamer`; `ArtifactoryArtifactStore` takes the system name, `JfrogPorts` gives the cold one `JfrogCalls.COLD_ARTIFACTORY`; `TrustReasonCode.OWNERSHIP_UNCHECKED` from `IdentificationRule`; the trust parity check excuses both findings.
+- [x] 9.3 Confirm `./gradlew build qualityCheck compileParityTestKotlin` passes. Green.
+- [x] 9.4 Spec drift fixed on the way: "Cold Artifactory not asked when the main one has a copy" said the name search runs; since a copy anywhere rules the name matches out, it does not.

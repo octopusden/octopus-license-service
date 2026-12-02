@@ -34,7 +34,7 @@ internal class JfrogPorts(
             store = ArtifactoryArtifactStore(artifactory, calls),
             scanner = XrayBinaryScanner(xray, calls, xrayWait, xrayPoll),
             database = XrayLicenseDatabase(xray, calls),
-            coldStore = coldArtifactory?.let { ArtifactoryArtifactStore(it, calls) },
+            coldStore = coldArtifactory?.let { ArtifactoryArtifactStore(it, calls, JfrogCalls.COLD_ARTIFACTORY) },
         )
 
     private fun parameters(

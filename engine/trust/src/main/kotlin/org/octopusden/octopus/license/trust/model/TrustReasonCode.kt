@@ -95,6 +95,15 @@ enum class TrustReasonCode(
             "are not in this report.",
         "Republish a valid CycloneDX SBOM from the build.",
     ),
+
+    /** The service's own: the prototype had no lookup that could fail without failing the report. */
+    OWNERSHIP_UNCHECKED(
+        TrustLevel.MEDIUM,
+        "Some files couldn't be checked against our releases",
+        "Artifactory could not answer while the scan looked for our own copies of files Xray knew only by checksum, " +
+            "so some of our own files may be listed as unidentified outside files.",
+        "Run the report again once Artifactory answers.",
+    ),
     BUILD_LIST_ONLY(
         TrustLevel.LOW,
         "Only the build's list used",

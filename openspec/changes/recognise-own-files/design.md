@@ -54,7 +54,8 @@
 - A second `ArtifactStore`, optional, from `license-service.cold-artifactory.url` and `.token`. `JfrogPorts` builds its client when the URL is set; `ScanPorts.coldStore: ArtifactStore?`.
 - Asked by `bySha256` only, only when the main store returned no copy at all.
 - Its copies go through the same steps as the main store's: a Maven layout renames the file, and a Maven id of an internal group is ours by the existing rule; else a copy in an own repository → ours.
-- Unreachable → not asked again in the scan, and one `COLD_ARTIFACTORY_UNAVAILABLE` finding. An archive is a best effort: it may only add names, and an outage of it must not fail every report that has a checksum-only file. The files it would have named stay unidentified, which the trust grade already counts.
+- Unreachable → not asked again in the scan, and one `COLD_ARTIFACTORY_UNAVAILABLE` finding. An archive is a best effort: it may only add names, and an outage of it must not fail every report that has a checksum-only file. The files it would have named stay unidentified, which the trust grade counts, and the finding gives `OWNERSHIP_UNCHECKED` (Decision 7).
+- Its store fails under its own system name, `cold Artifactory`, so the finding does not read as an outage of the main one. (added on review)
 - URL set without a token → the service does not start; token without URL → ignored.
 
 ### 5. Order in `ChecksumNamer`
@@ -65,12 +66,19 @@
 - The checksum lookups come before both name matches: a checksum is the stronger evidence, and a third-party file must not be claimed by a name. `junit-4.13-beta-1.jar` starts with `junit-4.13` of a module `org.example:junit:4.13`, yet its copy in a remote cache names it `junit:junit:4.13-beta-1`.
 - Any copy outside our repositories, even one whose path names nothing, rules out both name matches: the file stays unidentified. A file that has a copy somewhere outside our repositories is evidence of a third-party file.
 - A cold Artifactory that cannot be asked rules out both name matches for every file the main one has no copy of: no lookup proved that no copy exists. Those files stay unidentified and the report carries `COLD_ARTIFACTORY_UNAVAILABLE`; a report made once the cold Artifactory is back recognises them.
+- A name search Artifactory cannot answer is treated like the cold Artifactory: not run again in the scan, one `NAME_SEARCH_UNAVAILABLE` finding, and the files it would have proven ours stay unidentified. It only adds evidence, so a slow query must not fail a report that today finishes. The module match needs no lookup and still applies. (added on review)
 
 ### 6. Our Android apps and SDKs
 
 - In `Ownership.isOurs`: a checksum-only file named `*.apk` is ours; a file named `classes.jar` is ours when its `foundIn` is not empty and every entry is a released `.aar`.
 - An app in our release is ours: third-party apps are not shipped inside our distributions.
 - `classes.jar` is the code an `.aar` was compiled from; directly in our released `.aar`, it is that module's code. Inside an `.aar` nested in a zip, the `.aar` may be a dependency, so it is left alone.
+
+### 7. A lookup that could not answer lowers trust
+
+- `COLD_ARTIFACTORY_UNAVAILABLE` and `NAME_SEARCH_UNAVAILABLE` each give the component trust reason `OWNERSHIP_UNCHECKED` (`MEDIUM`), detail `"{subject}: {detail}"`, from `IdentificationRule`. Without it, the files left unidentified lower the grade with no reason naming the outage.
+- `MEDIUM`, as `UNIDENTIFIED_BINARIES`: the list is complete, only whose some files are is unchecked. The fix is to run the report again.
+- The trust parity check excuses a component with either finding, as it excuses `SBOM_UNREADABLE`: the prototype had neither lookup. (added on review)
 
 ## Out of Scope
 
@@ -82,4 +90,6 @@
 - A too-broad pattern in `own-repositories` makes vendor files stored there by checksum ours. Limited by Decision 5 to copies that name nothing: a vendor jar in a Maven layout is named by its group wherever it is stored. Mitigated further by the config review; patterns stay per convention.
 - A candidate split can match a different artifact (`portal-core-2.4.0-1.jar` against the module `portal-core:2.4.0`, read as classifier `1`). Accepted only for a file no Artifactory stores: a third-party file with a copy anywhere is named by it or stays unidentified. The match still needs one of our modules or our stored files of that exact name and version.
 - The name search costs one AQL query per checksum-only file still unnamed after the checksum lookups. Bounded by the number of such files (417 distinct in the run), memoized per scan.
+- The name search's version-less candidate (`commons-io` from `commons-io-2.11.0.jar`) matches every stored version in our repositories, so one query can answer many rows. Raised on review; kept, since a failure no longer fails the scan (Decision 5). Only a copy whose path is `{artifactId}/{version}` of a candidate counts.
+- After the cold Artifactory or the name search fails mid-scan, files handled before the failure were judged with that lookup and later ones without. Raised on review and kept: the earlier files had more evidence, not the same.
 - The cold Artifactory's hits cannot be measured offline. Measured by rerunning the components with `own_name` rows (task 6).
