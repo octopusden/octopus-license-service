@@ -35,7 +35,7 @@
 
 - In `LibraryJudge`, from the inventory's id:
   - `Purl`: namespace is `name` up to its last `/` (empty without one), name after it; version is the purl's version up to a `?` or `#`, so qualifiers never stop an exact match.
-  - `Unrecognized` of the form `type://namespace:name:version`, exactly three `:`-separated parts after `://`: those three. Xray writes C/C++ libraries this way.
+  - `Unrecognized` of the form `type://namespace:name:version`: namespace up to the first `:`, version after the last, name between. Xray writes C/C++ libraries this way, and other types as `type://name:version`, which gives an empty namespace. A name holding `:` stays whole. (changed on review from exactly three parts, which left those ids without an override and without a warning)
   - Anything else, checksum-only ids included: no coordinates, so no override.
 - Parts are compared as written in the id: a purl's percent-encoding (`%40scope`) is part of the namespace, and the key has to spell it the same.
 

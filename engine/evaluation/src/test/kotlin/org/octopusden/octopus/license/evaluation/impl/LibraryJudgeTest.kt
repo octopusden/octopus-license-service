@@ -32,6 +32,7 @@ class LibraryJudgeTest {
                         npm----left-pad--1.3.0=MIT
                         helm----observability-suite--1.0.280=MIT
                         junit--junit--4.13=MIT
+                        cpp--acme--zlib\:compat--1.2.13=MIT
                         """.trimIndent(),
                 ),
                 "a1b2c3d",
@@ -147,10 +148,21 @@ class LibraryJudgeTest {
     }
 
     @Test
-    @DisplayName("an id that splits into neither form, or a checksum-only file, is never overridden")
+    @DisplayName("an id type://name:version has an empty namespace")
+    fun typeIdWithoutNamespace() {
+        assertEquals(true, overridden("helm://observability-suite:1.0.280"))
+    }
+
+    @Test
+    @DisplayName("an id with more than three parts: namespace before the first :, version after the last, name between")
+    fun typeIdWithColonInName() {
+        assertEquals(true, overridden("cpp://acme:zlib:compat:1.2.13"))
+    }
+
+    @Test
+    @DisplayName("an id without a version, or a checksum-only file, is never overridden")
     fun noCoordinates() {
-        assertEquals(false, overridden("cpp://http_server:2.4.71"))
-        assertEquals(false, overridden("helm://observability-suite:1.0.280"))
+        assertEquals(false, overridden("helm://observability-suite"))
         assertEquals(false, overridden(checksumOnly))
     }
 

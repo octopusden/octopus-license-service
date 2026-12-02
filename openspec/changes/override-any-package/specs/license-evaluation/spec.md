@@ -6,7 +6,7 @@ Which coordinates a counted library is judged with. Applies to the call to the l
 
 ### Requirement: Every other library is judged by the license policy
 
-The service SHALL give every other counted library the license policy's verdict (`ALLOWED`, `NOT_ALLOWED` or `UNKNOWN`) on the licenses the inventory found for it, passing the library's coordinates so that the registry's override applies. A purl's coordinates SHALL be its type, its name split at the last `/` into namespace and name (an empty namespace without a `/`), and its version up to a `?` or `#`; an id `type://namespace:name:version` SHALL be split at its `:`; any other id SHALL have no coordinates. Every counted library SHALL carry the policy's canonical license names and whether an override applied, whatever its verdict.
+The service SHALL give every other counted library the license policy's verdict (`ALLOWED`, `NOT_ALLOWED` or `UNKNOWN`) on the licenses the inventory found for it, passing the library's coordinates so that the registry's override applies. A purl's coordinates SHALL be its type, its name split at the last `/` into namespace and name (an empty namespace without a `/`), and its version up to a `?` or `#`; an id `type://…` with at least one `:` after `://` SHALL take its namespace up to the first `:` (an empty namespace with a single `:`), its version after the last `:`, and its name between; any other id SHALL have no coordinates. Every counted library SHALL carry the policy's canonical license names and whether an override applied, whatever its verdict.
 
 #### Scenario: Allowed through a synonym
 
@@ -38,9 +38,14 @@ The service SHALL give every other counted library the license policy's verdict 
 - **WHEN** `pkg:npm/left-pad@1.3.0?vcs_url=x` is judged and the registry overrides `npm----left-pad--1.3.0`
 - **THEN** the override applies
 
+#### Scenario: Id without a namespace
+
+- **WHEN** `helm://observability-suite:1.0.280` was found and the registry overrides `helm----observability-suite--1.0.280` with `MIT`
+- **THEN** the override applies
+
 #### Scenario: Id without coordinates
 
-- **WHEN** `cpp://http_server:2.4.71` or a checksum-only id is judged
+- **WHEN** `helm://observability-suite`, without a version, or a checksum-only id is judged
 - **THEN** no override applies to it
 
 #### Scenario: Internal library with an override

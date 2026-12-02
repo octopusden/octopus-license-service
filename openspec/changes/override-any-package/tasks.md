@@ -35,7 +35,8 @@
   - [x] 3.1.3 `pkg:npm/left-pad@1.3.0` → empty namespace
   - [x] 3.1.4 `pkg:npm/left-pad@1.3.0?vcs_url=x` → version `1.3.0`; and a `#` subpath (added on review)
   - [x] 3.1.5 `cpp://apache:http_server:2.4.71` → `cpp`, `apache`, `http_server`, `2.4.71`
-  - [x] 3.1.6 `cpp://http_server:2.4.71`, `helm://observability-suite:1.0.280` and a checksum-only id → no coordinates
+  - [x] 3.1.6 `helm://observability-suite` and a checksum-only id → no coordinates
+  - [x] 3.1.6b `helm://observability-suite:1.0.280` → empty namespace; `cpp://acme:zlib:compat:1.2.13` → namespace `acme`, name `zlib:compat`. They had no coordinates, so no override applied and nothing warned. (added on review)
   - [x] 3.1.6a `pkg:maven/junit/junit@4.13?type=jar` and `…@4.13#junit` → version `4.13`: the Maven split dropped neither, so an exact key missed. (added on review)
   - [x] 3.1.7 an overridden `cpp` library is `ALLOWED` and overridden; an internal one stays `INTERNAL`
 - [x] 3.2 Implement in `evaluation/impl/LibraryJudge.kt`.

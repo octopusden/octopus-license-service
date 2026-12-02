@@ -55,8 +55,9 @@ internal class LibraryJudge(
 
     /**
      * What an override is matched on. A purl's namespace is its name up to the last `/`, and its
-     * version stops before qualifiers or a subpath; Xray writes C/C++ libraries as
-     * `type://namespace:name:version`. Any other id, a checksum-only one included, has none.
+     * version stops before qualifiers or a subpath. Xray writes C/C++ libraries as
+     * `type://namespace:name:version`, and other types without the namespace: the namespace ends at
+     * the first `:`, the version starts after the last. Any other id, a checksum-only one included, has none.
      */
     private fun coordinates(id: PackageId): PackageCoordinates? =
         when (id) {
@@ -69,15 +70,21 @@ internal class LibraryJudge(
                 id.raw
                     .takeIf { SCHEME_END in it && !it.startsWith(UNNAMED) }
                     ?.substringAfter(SCHEME_END)
-                    ?.split(':')
-                    ?.takeIf { it.size == TYPE_ID_PARTS }
-                    ?.let { (namespace, name, version) -> PackageCoordinates(id.type, namespace, name, version) }
+                    ?.takeIf { ':' in it }
+                    ?.let { rest ->
+                        val namespaceAndName = rest.substringBeforeLast(':')
+                        PackageCoordinates(
+                            id.type,
+                            namespaceAndName.substringBefore(':', ""),
+                            namespaceAndName.substringAfter(':'),
+                            rest.substringAfterLast(':'),
+                        )
+                    }
             is PackageId.ChecksumOnly -> null
         }
 
     private companion object {
         const val UNNAMED = "generic://"
         const val SCHEME_END = "://"
-        const val TYPE_ID_PARTS = 3
     }
 }
