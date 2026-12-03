@@ -30,7 +30,7 @@ The service SHALL drop every library of type `docker`, and every checksum-only f
 
 ### Requirement: OS packages are skipped and counted
 
-The service SHALL skip every library of type `rpm`, `deb` or `alpine`, and every checksum-only file named as a file of a JDK when every released file it was found in also holds a JDK OS package (`rpm`, `deb` or `alpine` whose name, ignoring case, contains `jdk`, starts with `java-`, or has `jre` as a word between non-alphanumeric characters). A skipped library SHALL NOT be judged, it SHALL add one to the OS package total, and one to the skipped count of each released file it was found in.
+The service SHALL skip every library of type `rpm`, `deb` or `alpine`, and every checksum-only file named as a file of a JDK when every released file it was found in also holds a JDK OS package (`rpm`, `deb` or `alpine` whose name after its last `/`, ignoring case, contains `jdk`, starts with `java-` and a digit, or has `jre` as a word between non-alphanumeric characters). A skipped library SHALL NOT be judged, it SHALL add one to the OS package total, and one to the skipped count of each released file it was found in.
 
 #### Scenario: OS package in an image
 
@@ -52,9 +52,14 @@ The service SHALL skip every library of type `rpm`, `deb` or `alpine`, and every
 - **WHEN** `generic://sha256:ab12…/rt.jar` and `pkg:deb/temurin-17-jre@17.0.10` were both found in `sample-solution-1.4.tgz`
 - **THEN** the JDK file is not judged
 
+#### Scenario: JDK file next to a JDK package with a vendor namespace
+
+- **WHEN** `generic://sha256:ab12…/rt.jar` and `pkg:rpm/amazon/java-17-amazon-corretto-headless@17.0.10` were both found in `sample-solution-1.4.tgz`
+- **THEN** the JDK file is not judged
+
 #### Scenario: JDK file next to a package that only looks like Java
 
-- **WHEN** `generic://sha256:ab12…/rt.jar` and `pkg:deb/javascript-common@11` were both found in `sample-app-1.4.zip`, which holds no other OS package
+- **WHEN** `generic://sha256:ab12…/rt.jar` and `pkg:deb/java-common@0.75` or `pkg:deb/javascript-common@11` were both found in `sample-app-1.4.zip`, which holds no other OS package
 - **THEN** the JDK file is counted
 
 #### Scenario: JDK file without the JDK's package

@@ -94,6 +94,8 @@ class PackageScopeTest {
             "pkg:deb/temurin-17-jre@17.0.10",
             "pkg:deb/default-jre-headless@2:1.17-74",
             "pkg:rpm/java-17-amazon-corretto-headless@17.0.10",
+            "pkg:rpm/amazon/java-17-amazon-corretto-headless@17.0.10",
+            "pkg:deb/debian/temurin-17-jre@17.0.10",
         ],
     )
     @DisplayName("a JDK file found only in files holding a JDK OS package is an OS package")
@@ -112,8 +114,12 @@ class PackageScopeTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = ["pkg:deb/javascript-common@11", "pkg:deb/libjreen-qt5-1@1.2.1"])
-    @DisplayName("a package named with java or jre only inside a word holds no JDK: a JDK file next to it is counted")
+    @ValueSource(
+        strings = ["pkg:deb/javascript-common@11", "pkg:deb/libjreen-qt5-1@1.2.1", "pkg:deb/java-common@0.75", "pkg:deb/java-wrappers@0.4"],
+    )
+    @DisplayName(
+        "a package named with java or jre only inside a word, or java- without a version, holds no JDK: a JDK file next to it is counted",
+    )
     fun jdkFileNextToLookalike(lookalike: String) {
         val file = jdkFile("rt.jar", ZIP)
 

@@ -10,7 +10,7 @@ In the run over every external component, 325 of the 931 unidentified rows (comp
 ## What Changes
 
 - **Layers of a docker save archive are not packages.** A checksum-only file named 64 hexadecimal characters followed by `.tar`, or named `layer.tar`, gets the `IMAGE_LAYER` scope: counted nowhere, as the layers of a released image are. Checksum naming skips them, saving one Artifactory search per layer.
-- **JDK files go with the JDK's package.** A checksum-only file whose name is one of a fixed list of JDK file names gets the `OS_PACKAGE` scope (skipped and counted) when a JDK operating-system package (`rpm`, `deb` or `alpine` whose name contains `jdk`, starts with `java-`, or has `jre` as a word between non-alphanumeric characters) was found in every released file the JDK file was found in.
+- **JDK files go with the JDK's package.** A checksum-only file whose name is one of a fixed list of JDK file names gets the `OS_PACKAGE` scope (skipped and counted) when a JDK operating-system package (`rpm`, `deb` or `alpine` whose name, without an rpm vendor namespace, contains `jdk`, starts with `java-` and a digit, or has `jre` as a word between non-alphanumeric characters) was found in every released file the JDK file was found in.
 - **A JDK file name alone is never enough.** Without a JDK operating-system package next to it, a JDK file stays unidentified: a JDK that a component unpacks itself would otherwise vanish from the report, and its owners declare it instead.
 
 ## Affected areas

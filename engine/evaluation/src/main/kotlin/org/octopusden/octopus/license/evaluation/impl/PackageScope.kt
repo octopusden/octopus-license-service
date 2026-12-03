@@ -44,12 +44,17 @@ internal class PackageScope(
             else -> byType(library)
         }
 
-    private fun FoundLibrary.isJdkOsPackage() = id.type in OS_PACKAGE_TYPES && (id as? PackageId.Purl)?.name?.let(::isJavaName) == true
+    /** An rpm purl's name carries its vendor (`amazon/java-17-amazon-corretto-headless`): only the part after it is the package. */
+    private fun FoundLibrary.isJdkOsPackage() =
+        id.type in OS_PACKAGE_TYPES && (id as? PackageId.Purl)?.name?.substringAfterLast('/')?.let(::isJavaName) == true
 
-    /** A JRE-only package names no JDK: `temurin-17-jre`, `default-jre-headless`, `java-17-amazon-corretto-headless`. */
+    /**
+     * A JRE-only package names no JDK: `temurin-17-jre`, `default-jre-headless`, `java-17-amazon-corretto-headless`.
+     * `java-` counts only before a version: `java-common` holds no runtime.
+     */
     private fun isJavaName(packageName: String) =
         packageName.lowercase().let { name ->
-            JDK in name || name.startsWith(JAVA_PREFIX) || JRE in name.split(NON_ALPHANUMERIC)
+            JDK in name || JAVA_WITH_VERSION.containsMatchIn(name) || JRE in name.split(NON_ALPHANUMERIC)
         }
 
     private fun byType(library: FoundLibrary) =
@@ -68,7 +73,7 @@ internal class PackageScope(
         val ONLY_BINARY_SCAN = setOf(Evidence.BINARY_SCAN)
         const val JDK = "jdk"
         const val JRE = "jre"
-        const val JAVA_PREFIX = "java-"
+        val JAVA_WITH_VERSION = Regex("^java-[0-9]")
         val NON_ALPHANUMERIC = Regex("[^a-z0-9]+")
 
         /**
