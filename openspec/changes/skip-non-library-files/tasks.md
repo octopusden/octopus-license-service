@@ -42,6 +42,7 @@
   - [x] 3.5.2 `PackageScopeTest`: a JDK file next to `javascript-common` or `libjreen-qt5-1` is counted
   - [x] 3.5.3 Implement in `PackageScope.isJdkOsPackage`; `:license-evaluation:test` green.
   - [x] 3.5.4 `java-common` and `java-wrappers` hold no JDK: `java-` counts only before a digit. `pkg:rpm/amazon/java-17-amazon-corretto-headless` holds one: the name is read after the vendor namespace. Red first, then green. (added on review)
+  - [x] 3.5.5 A JDK package purl without a version, with or without qualifiers, holds a JDK: the name is read from the rendered id, since such a purl parses as unrecognized. Red first, then green. (added on review)
 
 ## 4. Measure against the run of all external components
 

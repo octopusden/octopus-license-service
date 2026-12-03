@@ -44,9 +44,20 @@ internal class PackageScope(
             else -> byType(library)
         }
 
-    /** An rpm purl's name carries its vendor (`amazon/java-17-amazon-corretto-headless`): only the part after it is the package. */
+    /**
+     * Read from the rendered purl, not [PackageId.Purl]: a purl without a version is valid and parses as unrecognized.
+     * The name's vendor (`amazon/java-17-amazon-corretto-headless`) is not part of the package.
+     */
     private fun FoundLibrary.isJdkOsPackage() =
-        id.type in OS_PACKAGE_TYPES && (id as? PackageId.Purl)?.name?.substringAfterLast('/')?.let(::isJavaName) == true
+        id.type in OS_PACKAGE_TYPES &&
+            isJavaName(
+                id
+                    .toString()
+                    .substringBefore('?')
+                    .substringBefore('#')
+                    .substringBefore('@')
+                    .substringAfterLast('/'),
+            )
 
     /**
      * A JRE-only package names no JDK: `temurin-17-jre`, `default-jre-headless`, `java-17-amazon-corretto-headless`.

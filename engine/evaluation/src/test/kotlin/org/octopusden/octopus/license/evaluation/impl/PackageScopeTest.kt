@@ -96,6 +96,8 @@ class PackageScopeTest {
             "pkg:rpm/java-17-amazon-corretto-headless@17.0.10",
             "pkg:rpm/amazon/java-17-amazon-corretto-headless@17.0.10",
             "pkg:deb/debian/temurin-17-jre@17.0.10",
+            "pkg:deb/debian/openjdk-17-jre-headless",
+            "pkg:deb/debian/openjdk-17-jre-headless?arch=amd64",
         ],
     )
     @DisplayName("a JDK file found only in files holding a JDK OS package is an OS package")
