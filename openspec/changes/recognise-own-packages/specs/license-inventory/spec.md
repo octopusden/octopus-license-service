@@ -66,6 +66,11 @@ A checksum-only file renamed to Maven coordinates SHALL be marked by its new id.
 - **WHEN** the internal names of `cocoapods` are `AuthenticationSdk` and a library is `pkg:cocoapods/AuthenticationSdk@2.3.0`
 - **THEN** it is ours
 
+#### Scenario: Purl without a version
+
+- **WHEN** the internal names of `cocoapods` are `AuthenticationSdk` and a library is `pkg:cocoapods/AuthenticationSdk`
+- **THEN** it is ours
+
 #### Scenario: Go module replaced by a sibling folder
 
 - **WHEN** a library is `pkg:golang/../shared-lib@v0.0.0`

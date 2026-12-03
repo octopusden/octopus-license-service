@@ -138,7 +138,20 @@ class LicenseServiceConfigTest {
             .withPropertyValues("license-service.ownership.own-repository-prefixes=rnd-maven-local")
             .run { context ->
                 assertEquals(
-                    listOf("rnd-maven-local*local", "rnd-maven-local"),
+                    listOf("rnd-maven-local*local", "rnd-maven-localocal", "rnd-maven-local"),
+                    context.getBean(OwnershipRules::class.java).ownRepositories,
+                )
+            }
+    }
+
+    @Test
+    @DisplayName("an old prefix that ends in the start of local still names the repository it completes, as the two overlapped in part")
+    fun prefixEndingInPartOfLocal() {
+        withAllSettings()
+            .withPropertyValues("license-service.ownership.own-repository-prefixes=rnd-maven-loc")
+            .run { context ->
+                assertEquals(
+                    listOf("rnd-maven-loc*local", "rnd-maven-local"),
                     context.getBean(OwnershipRules::class.java).ownRepositories,
                 )
             }

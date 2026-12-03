@@ -30,7 +30,7 @@
 
 - `OwnershipRules.ownRepositories: List<String>`, each a whole-name pattern where `*` matches any run of characters and every other character matches itself.
 - `isOwnRepository(repo)`: the name matches any pattern.
-- Configuration: `license-service.ownership.own-repositories`. The old `own-repository-prefixes` stays readable: each prefix `p` is added as the pattern `p*local`, and as `p` itself when it ends in `local`: the old check let the prefix and the `local` ending overlap (`OwnershipRules.patternsOfPrefix`). Both lists are joined; at least one entry in all is required.
+- Configuration: `license-service.ownership.own-repositories`. The old `own-repository-prefixes` stays readable: each prefix `p` is added as the pattern `p*local`, and, for each start of `local` that `p` ends in, the one name it completes (`rnd-maven-loc` → `rnd-maven-local`, `rnd-maven-local` → itself): the old check let the prefix and the `local` ending overlap by 1 to 5 characters (`OwnershipRules.patternsOfPrefix`). Both lists are joined; at least one entry in all is required.
 - Patterns, not a list of names: repository names follow conventions (`rnd-*-local`), and a new repository of the same convention needs no config change.
 
 ### 2. Ownership facts of one scan
@@ -92,4 +92,6 @@
 - The name search costs one AQL query per checksum-only file still unnamed after the checksum lookups. Bounded by the number of such files (417 distinct in the run), memoized per scan.
 - The name search's version-less candidate (`commons-io` from `commons-io-2.11.0.jar`) matches every stored version in our repositories, so one query can answer many rows. Raised on review; kept, since a failure no longer fails the scan (Decision 5). Only a copy whose path is `{artifactId}/{version}` of a candidate counts.
 - After the cold Artifactory or the name search fails mid-scan, files handled before the failure were judged with that lookup and later ones without. Raised on review and kept: the earlier files had more evidence, not the same.
+- Our own file stored only in a generic repository under a three-part path is named as a Maven library, not ours. Raised on review and kept: the other order would hide a vendor jar's license. Taking the repository type into account: TD-007.
+- A dependency `.aar` nested in our released `.aar` makes its `classes.jar` ours: Xray gives no path inside the archive. Raised on review and accepted as rare: TD-006.
 - The cold Artifactory's hits cannot be measured offline. Measured by rerunning the components with `own_name` rows (task 6).

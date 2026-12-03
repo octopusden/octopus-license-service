@@ -151,6 +151,20 @@ class OwnershipTest {
         assertTrue(isOursByName("pkg:cocoapods/AuthenticationSdk@2.3.0"))
     }
 
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(
+        strings = [
+            "pkg:cocoapods/AuthenticationSdk",
+            "pkg:cocoapods/AuthenticationSdk?repository_url=https://cdn.example.com",
+            "pkg:golang/git.example.com/system/core",
+            "pkg:golang/git.example.com/system/core#cmd/server",
+        ],
+    )
+    @DisplayName("a purl without a version, which parses as unrecognized, is still ours by its internal name")
+    fun internalNameWithoutVersion(id: String) {
+        assertTrue(isOursByName(id))
+    }
+
     @Test
     @DisplayName("an id that is not a purl is matched by its name, between :// and the last :")
     fun internalNameUnrecognized() {
@@ -176,6 +190,7 @@ class OwnershipTest {
         strings = [
             "pkg:golang/../shared-lib@v0.0.0",
             "pkg:golang/./tools@v0.0.0",
+            "pkg:golang/./tools",
             "pkg:golang/shared-lib@v1.0.0",
             "pkg:golang/local-tool@v0.0.0",
             "pkg:golang/command-line-arguments@(devel)",
@@ -195,6 +210,7 @@ class OwnershipTest {
             "pkg:golang/gopkg.in/yaml.v3@v3.0.1",
             "pkg:golang/std@1.22.1",
             "pkg:golang/stdlib@1.22.1",
+            "pkg:golang/github.com/prometheus/client_golang",
             "pkg:npm/shared-lib@1.0.0",
         ],
     )

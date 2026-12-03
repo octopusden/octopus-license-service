@@ -15,10 +15,14 @@ data class OwnershipRules(
     val internalNames: Map<String, List<String>> = emptyMap(),
 ) {
     companion object {
+        private const val LOCAL = "local"
+
         /**
          * The older setting: a repository was ours when its name started with [prefix] and ended
-         * with `local`, the two allowed to overlap, so a prefix ending in `local` names itself too.
+         * with `local`, the two allowed to overlap. Each overlap names one repository: `rnd-maven-loc` names `rnd-maven-local`.
          */
-        fun patternsOfPrefix(prefix: String) = listOfNotNull("$prefix*local", prefix.takeIf { it.endsWith("local") })
+        fun patternsOfPrefix(prefix: String) =
+            listOf("$prefix*$LOCAL") +
+                (1..LOCAL.length).filter { prefix.endsWith(LOCAL.take(it)) }.map { prefix + LOCAL.drop(it) }
     }
 }

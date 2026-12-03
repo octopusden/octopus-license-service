@@ -37,7 +37,7 @@ internal class PackageScope(
     fun of(library: FoundLibrary) =
         when (val id = library.id) {
             is PackageId.ChecksumOnly if id.isImageLayer -> Scope.IMAGE_LAYER
-            // Evidence per released file, not "only in images": a solution packs its images in a tgz.
+            // Evidence per released file, not "only in images": a solution packs its images in a tgz. Per layer: TD-005.
             is PackageId.ChecksumOnly if id.fileName in JDK_FILE_NAMES &&
                 library.foundIn.isNotEmpty() &&
                 library.foundIn.all { it in filesWithJdkPackage } -> Scope.OS_PACKAGE

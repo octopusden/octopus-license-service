@@ -41,6 +41,7 @@ internal class ChecksumNamer(
     ) {
         if (unnamed.isImageLayer || ownership.isInternalFileName(unnamed.fileName)) return
         val copies = store.bySha256(unnamed.sha256).ifEmpty { lookups.coldCopies(unnamed.sha256) }
+        // A Maven name first, even from our own repository: a vendor jar there must not pass as ours (TD-007).
         val named = mavenName(copies)
         when {
             named != null -> table.rename(unnamed, named)

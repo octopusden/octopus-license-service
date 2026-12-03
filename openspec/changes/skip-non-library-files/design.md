@@ -52,6 +52,6 @@
 
 ## Risks / Trade-offs
 
-- A released file holding a JDK rpm and a separately bundled JDK of the same file names: the bundled one is skipped too. Accepted: both are the same JDK files under the JDK's license, and the rpm's presence is the stronger signal of how the JDK arrived.
+- A released file holding a JDK rpm and a separately bundled JDK of the same file names: the bundled one is skipped too. Accepted: both are the same JDK files under the JDK's license, and the rpm's presence is the stronger signal of how the JDK arrived. Narrowing to the image layer needs per-layer tracking: TD-005.
 - A JDK OS package named with neither `jdk`, `jre` nor `java-` and a version: its files stay unidentified. Accepted as the safe direction; the name test is widened when one is seen.
 - The saved run omits OS packages, so the JDK rule cannot be measured offline. Measured by rerunning the 20 components with `jrt-fs.jar` (task 4).

@@ -24,6 +24,7 @@
   - [x] 2.1.5 the rule applies to `golang` only: `pkg:npm/shared-lib@1.0.0` is not ours
 - [x] 2.2 Implement in `impl/shared/Ownership.kt`.
 - [x] 2.3 Confirm `:license-inventory:test` passes. Green.
+- [x] 2.4 A purl without a version parses as `Unrecognized`, which needed `://`, so neither rule saw it: `pkg:cocoapods/AuthenticationSdk` and `pkg:golang/./tools` were not ours. The name is now read from the purl text; `OwnershipTest.internalNameWithoutVersion`, `goWithoutHost`. Red first, then green. (added on review)
 
 ## 3. Rule C: Gradle's default group of the same build (Decision 3)
 

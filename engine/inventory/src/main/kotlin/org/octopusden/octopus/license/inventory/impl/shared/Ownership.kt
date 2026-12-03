@@ -24,36 +24,50 @@ internal class Ownership(
     ) = when (id) {
         is PackageId.Purl ->
             id.mavenCoordinates()?.let { isInternalGroup(it.groupId) || (it.groupId to it.version) in facts.defaultGroups }
-                ?: (hasInternalName(id.type, id.name) || isLocalGoModule(id))
+                ?: isOursByName(id.type, id.name)
         is PackageId.ChecksumOnly ->
             isInternalFileName(id.fileName) ||
                 id.sha256 in facts.ownChecksums ||
                 isOurAndroidCode(id.fileName, foundIn, facts)
-        // The prototype reads the rendering, so a Maven id kept verbatim (an SBOM's, without a version) is ours by its group too.
-        is PackageId.Unrecognized ->
-            if (id.raw.startsWith(MAVEN_PREFIX)) {
-                isInternalGroup(id.raw.removePrefix(MAVEN_PREFIX))
-            } else {
-                id.raw.contains(SCHEME_END) && hasInternalName(id.type, id.raw.substringAfter(SCHEME_END).substringBeforeLast(':'))
-            }
+        is PackageId.Unrecognized -> isOursUnrecognized(id.raw, id.type)
+    }
+
+    /** The prototype reads the rendering, so a Maven id kept verbatim (an SBOM's, without a version) is ours by its group too. */
+    private fun isOursUnrecognized(
+        raw: String,
+        type: String,
+    ) = when {
+        raw.startsWith(MAVEN_PREFIX) -> isInternalGroup(raw.removePrefix(MAVEN_PREFIX))
+        // A purl without a version is valid, but only one with a version parses.
+        raw.startsWith(PURL_PREFIX) ->
+            isOursByName(
+                type,
+                raw
+                    .substringAfter('/')
+                    .substringBefore('?')
+                    .substringBefore('#')
+                    .substringBefore('@'),
+            )
+        else -> raw.contains(SCHEME_END) && isOursByName(type, raw.substringAfter(SCHEME_END).substringBeforeLast(':'))
     }
 
     /** [groupOrId] may be a whole dependency id: the group comes first. A group matches up to a boundary only (D11). */
     fun isInternalGroup(groupOrId: String) = rules.internalGroups.any { groupOrId.startsWithUpToBoundary(it) }
 
-    private fun hasInternalName(
+    /**
+     * Under an internal name of its type, or a Go module without a host: Go fetches a module only by
+     * a path whose first element is a host, so one without, or a relative one from a `replace`, was
+     * built from source next to the build.
+     */
+    private fun isOursByName(
         type: String,
         name: String,
-    ) = rules.internalNames[type].orEmpty().any { name.startsWithUpToBoundary(it) }
-
-    /**
-     * Go fetches a module only by a path whose first element is a host, so one without a host, or
-     * a relative one from a `replace`, was built from source next to the build.
-     */
-    private fun isLocalGoModule(id: PackageId.Purl) =
-        id.type == GOLANG &&
-            id.name !in GO_STANDARD_LIBRARY &&
-            (id.name.startsWith("./") || id.name.startsWith("../") || '.' !in id.name.substringBefore('/'))
+    ) = rules.internalNames[type].orEmpty().any { name.startsWithUpToBoundary(it) } ||
+        (
+            type == GOLANG &&
+                name !in GO_STANDARD_LIBRARY &&
+                (name.startsWith("./") || name.startsWith("../") || '.' !in name.substringBefore('/'))
+        )
 
     /**
      * What `<artifactId>-<version>` may be in a jar's name: the name without `.jar`, and each start
@@ -87,7 +101,7 @@ internal class Ownership(
     /**
      * Third-party apps are not shipped inside our distributions. `classes.jar` is the code an `.aar`
      * was compiled from: directly in our released `.aar`, it is that library's own; anywhere else,
-     * the `.aar` around it may be a dependency.
+     * the `.aar` around it may be a dependency. An `.aar` nested in ours cannot be told apart: TD-006.
      */
     private fun isOurAndroidCode(
         fileName: String,
@@ -107,6 +121,7 @@ internal class Ownership(
     private companion object {
         const val MAVEN_PREFIX = "pkg:maven/"
         const val SCHEME_END = "://"
+        const val PURL_PREFIX = "pkg:"
         const val GOLANG = "golang"
         const val APK = ".apk"
         const val JAR = ".jar"
