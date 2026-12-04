@@ -31,7 +31,7 @@
 
 - `OwnershipRules.internalNames: Map<String, List<String>>`, keyed by package type as `PackageId.type` gives it (`golang`, `cocoapods`, `helm`, `npm`).
 - The name compared: a `Purl`'s `name`; an `Unrecognized` id's text between `://` and the last `:` (`helm://observability-suite:1.0.280` → `observability-suite`).
-- A purl without a version is valid but parses as `Unrecognized`: its name is the text after the type's `/`, up to any `@`, `?` or `#`. Rules A and B both apply to it. (added on review)
+- A purl without a version is valid but parses as `Unrecognized`: its name is the text after the type's `/`, up to any `?`, `#` or `@` past its first character, since an npm scope starts with `@` (`pkg:npm/@ex/ui`). Rules A and B both apply to it. (added on review)
 - Prefix match up to the existing boundary set (`.`, `:`, `/`), so `git.example.com` matches `git.example.com/system/x` and not `git.example.community/x`.
 - `maven` is not a key: `internalGroups` stays the one Maven list, also used to follow nested archives and to recognise checksum-only file names. A `maven` key in `internal-names` fails startup rather than being half-applied.
 

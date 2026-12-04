@@ -39,15 +39,7 @@ internal class Ownership(
     ) = when {
         raw.startsWith(MAVEN_PREFIX) -> isInternalGroup(raw.removePrefix(MAVEN_PREFIX))
         // A purl without a version is valid, but only one with a version parses.
-        raw.startsWith(PURL_PREFIX) ->
-            isOursByName(
-                type,
-                raw
-                    .substringAfter('/')
-                    .substringBefore('?')
-                    .substringBefore('#')
-                    .substringBefore('@'),
-            )
+        raw.startsWith(PURL_PREFIX) -> isOursByName(type, purlName(raw))
         else -> raw.contains(SCHEME_END) && isOursByName(type, raw.substringAfter(SCHEME_END).substringBeforeLast(':'))
     }
 
@@ -131,5 +123,11 @@ internal class Ownership(
         /** What some SBOM generators list for Go's own standard library. */
         val GO_STANDARD_LIBRARY = setOf("std", "stdlib")
         val BOUNDARIES = setOf('.', ':', '/')
+
+        /** An npm scope starts with `@` (`@ex/ui`): only a later `@` starts the version. */
+        private fun purlName(raw: String) =
+            raw.substringAfter('/').substringBefore('?').substringBefore('#').let { path ->
+                path.take(1) + path.drop(1).substringBefore('@')
+            }
     }
 }

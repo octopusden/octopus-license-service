@@ -22,6 +22,7 @@ class OwnershipTest {
                         "golang" to listOf("git.example.com", "github.com/ex/logview"),
                         "cocoapods" to listOf("AuthenticationSdk"),
                         "helm" to listOf("observability-suite"),
+                        "npm" to listOf("@ex"),
                     ),
             ),
         )
@@ -158,6 +159,8 @@ class OwnershipTest {
             "pkg:cocoapods/AuthenticationSdk?repository_url=https://cdn.example.com",
             "pkg:golang/git.example.com/system/core",
             "pkg:golang/git.example.com/system/core#cmd/server",
+            "pkg:npm/@ex/ui",
+            "pkg:npm/@ex/ui@1.2.0",
         ],
     )
     @DisplayName("a purl without a version, which parses as unrecognized, is still ours by its internal name")
