@@ -26,6 +26,7 @@
 - [x] 2.3 Confirm `:license-inventory:test` passes. Green.
 - [x] 2.4 A purl without a version parses as `Unrecognized`, which needed `://`, so neither rule saw it: `pkg:cocoapods/AuthenticationSdk` and `pkg:golang/./tools` were not ours. The name is now read from the purl text; `OwnershipTest.internalNameWithoutVersion`, `goWithoutHost`. Red first, then green. (added on review)
 - [x] 2.5 A scoped npm purl without a version, `pkg:npm/@ex/ui`, came out with an empty name: its scope's `@` was read as the version's. Only an `@` past the first character starts the version now; `OwnershipTest.internalNameWithoutVersion`. Red first, then green. (added on review)
+- [x] 2.6 An SBOM purl with an encoded `@` in its subpath, `pkg:npm/%40ex/ui#src%40main`, parsed with `@ex/ui#src` as its name. `CycloneDxParser` now drops the subpath with the qualifiers, before decoding; `CycloneDxParserTest.subpathDropped`. Red first, then green. (added on review)
 
 ## 3. Rule C: Gradle's default group of the same build (Decision 3)
 

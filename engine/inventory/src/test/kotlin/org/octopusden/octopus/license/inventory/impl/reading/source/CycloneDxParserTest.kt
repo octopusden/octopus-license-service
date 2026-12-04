@@ -52,6 +52,23 @@ class CycloneDxParserTest {
     }
 
     @Test
+    @DisplayName("a subpath is dropped like a qualifier, so an encoded @ in it never reads as the version")
+    fun subpathDropped() {
+        val sbom =
+            """
+            {"components":[
+              {"purl":"pkg:npm/%40ex/ui#src%40main"},
+              {"purl":"pkg:npm/%40ex/ui@1.2.0?arch=x#src%40main"}
+            ]}
+            """.trimIndent()
+
+        assertEquals(
+            setOf(PackageId.parse("pkg:npm/@ex/ui"), PackageId.Purl("npm", "@ex/ui", "1.2.0")),
+            CycloneDxParser.parse(sbom.toByteArray()).keys,
+        )
+    }
+
+    @Test
     @DisplayName("SBOM file names: CycloneDX suffixes only")
     fun sbomNames() {
         assertEquals(

@@ -19,10 +19,19 @@ internal object CycloneDxParser {
             .path("components")
             .filter { it.path("purl").isTextual && it.path("purl").asText().isNotEmpty() }
             .associate { component ->
-                PackageId.parse(decoded(component.path("purl").asText().substringBefore('?'))) to licenses(component)
+                PackageId.parse(
+                    decoded(
+                        component
+                            .path("purl")
+                            .asText()
+                            .substringBefore('?')
+                            .substringBefore('#'),
+                    ),
+                ) to licenses(component)
             }
 
     // A purl percent-encodes `@` in an npm scope; Xray names the package decoded. `+` is literal in a purl, not a space.
+    // Qualifiers and subpath go before decoding: an encoded `@` in them would read as the version.
     private fun decoded(purl: String) = URLDecoder.decode(purl.replace("+", "%2B"), Charsets.UTF_8)
 
     private fun licenses(component: JsonNode) =
