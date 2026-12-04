@@ -9,17 +9,19 @@ import org.octopusden.releng.versions.VersionRange
  */
 internal data class OverrideRule(
     val key: String,
-    val groupId: String,
-    val artifactId: String,
+    val type: String,
+    val namespace: String,
+    val name: String,
     val versions: OverrideVersions,
     val licenses: Set<String>,
 ) {
     /** [numericVersion] is asked only for a range, and is null for a version `versions-api` cannot read. */
     fun matches(
-        coordinates: MavenCoordinates,
+        coordinates: PackageCoordinates,
         numericVersion: () -> IVersionInfo?,
-    ) = coordinates.groupId == groupId &&
-        coordinates.artifactId == artifactId &&
+    ) = coordinates.type == type &&
+        coordinates.namespace == namespace &&
+        coordinates.name == name &&
         when (versions) {
             is OverrideVersions.Exact -> coordinates.version == versions.version
             is OverrideVersions.InRange -> numericVersion()?.let { versions.range.containsVersion(it) } ?: false

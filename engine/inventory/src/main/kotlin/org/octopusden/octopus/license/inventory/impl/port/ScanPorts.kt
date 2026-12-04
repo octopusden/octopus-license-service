@@ -5,11 +5,13 @@ import org.octopusden.octopus.license.inventory.impl.port.data.StoredFile
 import org.octopusden.octopus.license.inventory.model.BuildRef
 import org.octopusden.octopus.license.inventory.model.PackageId
 
+/** @param coldStore where old releases are archived, out of [store]; none when not configured. */
 internal data class ScanPorts(
     val records: BuildRecords,
     val store: ArtifactStore,
     val scanner: BinaryScanner,
     val database: LicenseDatabase,
+    val coldStore: ArtifactStore? = null,
 ) {
     /**
      * The same ports, each answer kept for the rest of one scan: the same build, file and Xray scan
@@ -31,23 +33,7 @@ internal data class ScanPorts(
 
                     override fun findByPublishedSha1(sha1: String) = bySha1.once(sha1) { records.findByPublishedSha1(sha1) }
                 },
-            store =
-                object : ArtifactStore {
-                    private val bySha1 = HashMap<String, StoredFile?>()
-                    private val byPath = HashMap<Pair<String, String>, StoredFile?>()
-                    private val bySha256 = HashMap<String, List<StoredFile>>()
-
-                    override fun bySha1(sha1: String) = bySha1.once(sha1) { store.bySha1(sha1) }
-
-                    override fun byPath(
-                        path: String,
-                        name: String,
-                    ) = byPath.once(path to name) { store.byPath(path, name) }
-
-                    override fun bySha256(sha256: String) = bySha256.once(sha256) { store.bySha256(sha256) }
-
-                    override fun read(file: StoredFile) = store.read(file)
-                },
+            store = store.memoized(),
             scanner =
                 object : BinaryScanner {
                     private val scans = HashMap<String, Map<PackageId, Set<String>>?>()
@@ -55,7 +41,34 @@ internal data class ScanPorts(
                     override fun scan(file: StoredFile) = scans.once(file.fullPath) { scanner.scan(file) }
                 },
             database = database,
+            coldStore = coldStore?.memoized(),
         )
+}
+
+private fun ArtifactStore.memoized(): ArtifactStore {
+    val store = this
+    return object : ArtifactStore {
+        private val bySha1 = HashMap<String, StoredFile?>()
+        private val byPath = HashMap<Pair<String, String>, StoredFile?>()
+        private val bySha256 = HashMap<String, List<StoredFile>>()
+        private val byNames = HashMap<Pair<List<String>, List<String>>, List<StoredFile>>()
+
+        override fun bySha1(sha1: String) = bySha1.once(sha1) { store.bySha1(sha1) }
+
+        override fun byPath(
+            path: String,
+            name: String,
+        ) = byPath.once(path to name) { store.byPath(path, name) }
+
+        override fun bySha256(sha256: String) = bySha256.once(sha256) { store.bySha256(sha256) }
+
+        override fun byNames(
+            prefixes: List<String>,
+            repositories: List<String>,
+        ) = byNames.once(prefixes to repositories) { store.byNames(prefixes, repositories) }
+
+        override fun read(file: StoredFile) = store.read(file)
+    }
 }
 
 private fun <K, V> MutableMap<K, V>.once(

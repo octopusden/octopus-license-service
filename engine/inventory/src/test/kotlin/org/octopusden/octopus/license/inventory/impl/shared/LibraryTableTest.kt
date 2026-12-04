@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.octopusden.octopus.license.inventory.impl.OWNERSHIP
+import org.octopusden.octopus.license.inventory.impl.build
+import org.octopusden.octopus.license.inventory.impl.module
 import org.octopusden.octopus.license.inventory.model.Evidence.BINARY_SCAN
 import org.octopusden.octopus.license.inventory.model.Evidence.BUILD_RECORD
 import org.octopusden.octopus.license.inventory.model.Evidence.CHECKSUM_MATCH
@@ -38,9 +40,21 @@ class LibraryTableTest {
         table.add(blob, emptySet(), BINARY_SCAN, "zip")
         table.add(unnamed, emptySet(), BINARY_SCAN, "zip")
 
-        table.recordCopyInOwnRepository("cd".repeat(32))
+        table.recordOwnChecksum("cd".repeat(32))
 
         assertEquals(mapOf(blob to true, unnamed to false), oursById(table))
+    }
+
+    @Test
+    @DisplayName("modules recorded from one file's build make a library found in another file of the same scan ours")
+    fun oursByModuleOfAnotherFile() {
+        val table = LibraryTable(Ownership(OWNERSHIP))
+        val hexec = PackageId.parse("pkg:maven/nfc_card/hexec@4.13.3")
+        table.add(hexec, emptySet(), BUILD_RECORD, "aar")
+
+        table.recordBuildModules(build("sdk-build", "12", module("nfc_card:sdk:4.13.3")))
+
+        assertEquals(mapOf(hexec to true), oursById(table))
     }
 
     @Test

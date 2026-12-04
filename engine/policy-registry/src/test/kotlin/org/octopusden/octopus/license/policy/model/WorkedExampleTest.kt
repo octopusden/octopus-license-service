@@ -34,7 +34,7 @@ class WorkedExampleTest {
         verdict: LicenseVerdict,
         reported: String,
     ) {
-        val coordinates = library.split(":").takeIf { it.size == 3 }?.let { (g, a, v) -> MavenCoordinates(g, a, v) }
+        val coordinates = library.split(":").takeIf { it.size == 3 }?.let { (g, a, v) -> PackageCoordinates.maven(g, a, v) }
         val judgement = policy.judge(found.split("|").toSet(), coordinates)
         assertEquals(verdict, judgement.verdict)
         assertEquals(reported.split("|").filter { it.isNotEmpty() }, judgement.licenses)

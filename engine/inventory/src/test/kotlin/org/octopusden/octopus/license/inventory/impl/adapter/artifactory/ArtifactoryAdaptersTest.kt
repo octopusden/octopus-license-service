@@ -9,6 +9,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.octopusden.octopus.license.inventory.exception.InventorySourceUnavailableException
+import org.octopusden.octopus.license.inventory.impl.adapter.JfrogCalls
 import org.octopusden.octopus.license.inventory.impl.adapter.StubJfrog
 import org.octopusden.octopus.license.inventory.impl.adapter.StubJfrog.Companion.AQL
 import org.octopusden.octopus.license.inventory.impl.adapter.noWaitCalls
@@ -139,6 +140,33 @@ class ArtifactoryAdaptersTest {
     }
 
     @Test
+    @DisplayName("files named after any of several prefixes, each followed by . or -, come from one AQL query over the given repositories")
+    fun byNames() {
+        jfrog.answer(AQL, 200 to """{"results":[{"repo":"a-local","path":"org/example/core/2.4.0","name":"core-2.4.0.pom"}]}""")
+
+        assertEquals(
+            listOf(StoredFile("a-local", "org/example/core/2.4.0", "core-2.4.0.pom", null, null)),
+            store.byNames(listOf("core-2.4.0-plain", "core-2.4.0"), listOf("a-*-local", "b-local")),
+        )
+        assertEquals(
+            """items.find({"${'$'}and":[{"${'$'}or":[""" +
+                """{"name":{"${'$'}match":"core-2.4.0-plain.*"}},{"name":{"${'$'}match":"core-2.4.0-plain-*"}},""" +
+                """{"name":{"${'$'}match":"core-2.4.0.*"}},{"name":{"${'$'}match":"core-2.4.0-*"}}]},""" +
+                """{"${'$'}or":[{"repo":{"${'$'}match":"a-*-local"}},{"repo":{"${'$'}match":"b-local"}}]}]})""" +
+                """.include("repo","path","name")""",
+            jfrog.requests.single().body,
+        )
+    }
+
+    @Test
+    @DisplayName("no prefix or no repository asks nothing")
+    fun byNoNames() {
+        assertEquals(emptyList<StoredFile>(), store.byNames(emptyList(), listOf("a-local")))
+        assertEquals(emptyList<StoredFile>(), store.byNames(listOf("core-2.4.0"), emptyList()))
+        assertEquals(0, jfrog.requests.size)
+    }
+
+    @Test
     @DisplayName("a file's bytes are downloaded by its full path")
     fun read() {
         jfrog.answer("GET /artifactory/rnd-maven-release-local/org/example/bom.json", 200 to """{"components":[]}""")
@@ -178,6 +206,18 @@ class ArtifactoryAdaptersTest {
         assertEquals("Artifactory", error.system)
         assertEquals(3, jfrog.requests.size)
         assertEquals(listOf(Duration.ofSeconds(1), Duration.ofSeconds(2)), pauses)
+    }
+
+    @Test
+    @DisplayName("the cold Artifactory's store names that Artifactory when it cannot answer, not the main one")
+    fun coldUnavailable() {
+        jfrog.answer(AQL, 503 to "<html>maintenance</html>")
+        val coldStore = ArtifactoryArtifactStore(jfrog.artifactory, noWaitCalls(pauses), JfrogCalls.COLD_ARTIFACTORY)
+
+        val error = assertThrows<InventorySourceUnavailableException> { coldStore.bySha256("0a1b") }
+
+        assertEquals("cold Artifactory", error.system)
+        assertEquals(true, error.message.orEmpty().startsWith("cold Artifactory could not answer"))
     }
 
     @Test

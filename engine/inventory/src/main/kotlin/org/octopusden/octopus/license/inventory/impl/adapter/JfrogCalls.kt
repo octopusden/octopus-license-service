@@ -66,6 +66,7 @@ internal class JfrogCalls(
 
     companion object {
         const val ARTIFACTORY = "Artifactory"
+        const val COLD_ARTIFACTORY = "cold Artifactory"
         const val XRAY = "Xray"
         private const val ATTEMPTS = 3
         private const val SERVER_ERROR = 500

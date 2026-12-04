@@ -1,5 +1,6 @@
 package org.octopusden.octopus.license.inventory.impl.shared
 
+import org.octopusden.octopus.license.inventory.impl.port.data.BuildRecord
 import org.octopusden.octopus.license.inventory.model.Evidence
 import org.octopusden.octopus.license.inventory.model.FoundLibrary
 import org.octopusden.octopus.license.inventory.model.LicenseSource
@@ -21,9 +22,14 @@ internal class LibraryTable(
 
     private val rows = linkedMapOf<PackageId, Row>()
 
-    private val copiesInOwnRepository = mutableSetOf<String>()
+    private val ownChecksums = mutableSetOf<String>()
+    private val recordedModules = mutableSetOf<String>()
+    private val aarEntries = mutableSetOf<String>()
 
     val ids: Set<PackageId> get() = rows.keys
+
+    /** The module ids of every build read so far. */
+    val buildModules: Set<String> get() = recordedModules.toSet()
 
     fun add(
         id: PackageId,
@@ -69,22 +75,33 @@ internal class LibraryTable(
     }
 
     /** Recorded by checksum naming, the one step that asks where a checksum-only file is stored. */
-    fun recordCopyInOwnRepository(sha256: String) {
-        copiesInOwnRepository += sha256
+    fun recordOwnChecksum(sha256: String) {
+        ownChecksums += sha256
     }
 
-    fun libraries(): List<FoundLibrary> =
-        rows
+    /** Every build read for the component version: what it produced is evidence of what is ours. */
+    fun recordBuildModules(build: BuildRecord) {
+        recordedModules += build.modules.map { it.id }
+    }
+
+    fun recordAarEntry(entry: String) {
+        aarEntries += entry
+    }
+
+    fun libraries(): List<FoundLibrary> {
+        val facts = OwnershipFacts(ownChecksums.toSet(), buildModules, aarEntries.toSet())
+        return rows
             .map { (id, row) ->
                 FoundLibrary(
                     id,
                     row.licenses.toSet(),
                     row.evidence.toSet(),
                     row.foundIn.toSet(),
-                    ownership.isOurs(id) { it in copiesInOwnRepository },
+                    ownership.isOurs(id, facts, row.foundIn),
                     row.licensesBySource.mapValues { it.value.toSet() },
                 )
             }.sortedBy { it.id.toString() }
+    }
 
     private companion object {
         val SOURCE_OF = mapOf(Evidence.BINARY_SCAN to LicenseSource.BINARY_SCAN, Evidence.SBOM to LicenseSource.SBOM)

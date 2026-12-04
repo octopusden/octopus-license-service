@@ -31,6 +31,12 @@ sealed interface PackageId {
     ) : PackageId {
         override val type get() = GENERIC
 
+        /**
+         * A layer of a `docker save` archive, which Xray unpacks as a plain tar. Not a package: what
+         * Xray recognised inside it is listed on its own.
+         */
+        val isImageLayer get() = IMAGE_LAYER.matches(fileName)
+
         override fun toString() = "generic://sha256:$sha256/$fileName"
     }
 
@@ -56,6 +62,7 @@ sealed interface PackageId {
         private const val PURL_PREFIX = "pkg:"
         private val CHECKSUM_ONLY = Regex("generic://sha256:([0-9a-f]{64})/(.*)")
         private val PURL = Regex("pkg:([^/]+)/(.+)@([^@]*)")
+        private val IMAGE_LAYER = Regex("[0-9a-f]{64}\\.tar|layer\\.tar")
 
         fun maven(
             groupId: String,

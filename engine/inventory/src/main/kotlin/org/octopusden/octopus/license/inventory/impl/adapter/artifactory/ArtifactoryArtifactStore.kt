@@ -8,10 +8,15 @@ import org.octopusden.octopus.license.inventory.impl.port.ArtifactStore
 import org.octopusden.octopus.license.inventory.impl.port.data.StoredFile
 import java.io.ByteArrayOutputStream
 
-/** Stored files, found by AQL; [RepositoryPreference] picks among copies. */
+/**
+ * Stored files, found by AQL; [RepositoryPreference] picks among copies.
+ *
+ * @param system the Artifactory a failure names.
+ */
 internal class ArtifactoryArtifactStore(
     private val client: ArtifactoryClient,
     private val calls: JfrogCalls,
+    private val system: String = JfrogCalls.ARTIFACTORY,
 ) : ArtifactStore {
     override fun bySha1(sha1: String) = RepositoryPreference.preferred(items("""{"actual_sha1":${json(sha1)}}""", WITH_CHECKSUMS))
 
@@ -22,8 +27,24 @@ internal class ArtifactoryArtifactStore(
 
     override fun bySha256(sha256: String) = items("""{"sha256":${json(sha256)}}""", """"repo","path","name"""")
 
+    /** A common name such as `commons-io-*` is stored in every remote cache too: only [repositories] are searched. */
+    override fun byNames(
+        prefixes: List<String>,
+        repositories: List<String>,
+    ): List<StoredFile> {
+        if (prefixes.isEmpty() || repositories.isEmpty()) return emptyList()
+        val names = prefixes.flatMap { prefix -> listOf("$prefix.*", "$prefix-*") }.joinToString(",") { match("name", it) }
+        val repos = repositories.joinToString(",") { match("repo", it) }
+        return items("""{"${'$'}and":[{"${'$'}or":[$names]},{"${'$'}or":[$repos]}]}""", """"repo","path","name"""")
+    }
+
+    private fun match(
+        field: String,
+        pattern: String,
+    ) = """{"$field":{"${'$'}match":${json(pattern)}}}"""
+
     override fun read(file: StoredFile): ByteArray =
-        calls.call(JfrogCalls.ARTIFACTORY, "file ${file.fullPath}") {
+        calls.call(system, "file ${file.fullPath}") {
             ByteArrayOutputStream().also { client.downloadArtifactTo(file.fullPath, it) }.toByteArray()
         }
 
@@ -32,7 +53,7 @@ internal class ArtifactoryArtifactStore(
         include: String,
     ): List<StoredFile> =
         calls
-            .call(JfrogCalls.ARTIFACTORY, "items $criteria") { client.searchByAQL("items.find($criteria).include($include)") }
+            .call(system, "items $criteria") { client.searchByAQL("items.find($criteria).include($include)") }
             .results
             .mapNotNull { item ->
                 val repo = item.repo ?: return@mapNotNull null

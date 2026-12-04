@@ -14,6 +14,8 @@ enum class FindingCode(
     NO_LIBRARIES_IN_FILE(false),
     BUILD_NAME_DIFFERS(false),
     SBOM_UNREADABLE(false),
+    COLD_ARTIFACTORY_UNAVAILABLE(false),
+    NAME_SEARCH_UNAVAILABLE(false),
     ARTIFACT_NOT_FOUND(true),
     UNSUPPORTED_DISTRIBUTION_ENTRY(true),
     NOT_IN_XRAY(true),

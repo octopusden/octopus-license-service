@@ -92,6 +92,29 @@ class PackageIdTest {
         assertEquals("pkg:maven/com.google.guava/guava@32.1.2-jre", PackageId.maven("com.google.guava", "guava", "32.1.2-jre").toString())
     }
 
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["3f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8.tar", "layer.tar"])
+    @DisplayName("a file named as a docker save archive names its layers is an image layer")
+    fun imageLayer(fileName: String) {
+        assertEquals(true, PackageId.ChecksumOnly("ab".repeat(32), fileName).isImageLayer)
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(
+        strings = [
+            "3f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f.tar",
+            "3f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f80.tar",
+            "3F1A2B3C4D5E6F708192A3B4C5D6E7F8091A2B3C4D5E6F708192A3B4C5D6E7F8.tar",
+            "3f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8.tar.gz",
+            "config-bundle.tar",
+            "my-layer.tar",
+        ],
+    )
+    @DisplayName("any other file name, a tar or not, is not an image layer")
+    fun notImageLayer(fileName: String) {
+        assertEquals(false, PackageId.ChecksumOnly("ab".repeat(32), fileName).isImageLayer)
+    }
+
     @ParameterizedTest(name = "{0} is {1}")
     @CsvSource(
         "pkg:maven/com.google.guava/guava@32.1.2-jre, maven",

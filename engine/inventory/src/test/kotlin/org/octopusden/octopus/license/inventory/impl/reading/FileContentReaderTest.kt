@@ -260,6 +260,52 @@ class FileContentReaderTest {
     }
 
     @Test
+    @DisplayName("a released aar is recorded as one: the classes.jar Xray finds directly in it is ours")
+    fun releasedAarRecorded() {
+        val aar = stored("$COMPONENT-$BUILD_VERSION.aar")
+        scanner.scanned(aar, "generic://sha256:${"ef".repeat(32)}/classes.jar" to emptySet())
+
+        read(build = null, file = aar)
+
+        assertEquals(listOf(true), table.libraries().map { it.ours })
+    }
+
+    @Test
+    @DisplayName("a classes.jar in a released zip is not ours by its name")
+    fun classesJarInZip() {
+        scanner.scanned(zip, "generic://sha256:${"ef".repeat(32)}/classes.jar" to emptySet())
+
+        read()
+
+        assertEquals(listOf(false), table.libraries().map { it.ours })
+    }
+
+    @Test
+    @DisplayName("the released file's build is recorded: a sibling under its root project's name is ours")
+    fun releasedBuildRecorded() {
+        scanner.scanned(zip, "gav://$COMPONENT:message-defs:$BUILD_VERSION" to emptySet())
+
+        read()
+
+        assertEquals(listOf(true), table.libraries().map { it.ours })
+    }
+
+    @Test
+    @DisplayName("a nested build that is followed is recorded as well: a sibling under its root project's name is ours")
+    fun nestedBuildRecorded() {
+        ownArchive("portal-plugins", dependency("org.apache.commons:commons-text:1.11.0", "runtime"))
+        scanner.scanned(zip, "gav://$GROUP:portal-plugins:$BUILD_VERSION" to setOf("Unknown"))
+        scanner.scanned(
+            stored("portal-plugins-$BUILD_VERSION.zip", path = "org/example/portal/portal-plugins/$BUILD_VERSION"),
+            "gav://portal-plugins:plugin-api:$BUILD_VERSION" to emptySet(),
+        )
+
+        read(zipBuild(ownDependency("portal-plugins", scope = "modpackages")))
+
+        assertEquals(true, table.libraries().single { it.id.toString().startsWith("pkg:maven/portal-plugins/") }.ours)
+    }
+
+    @Test
     @DisplayName("a followed archive Xray finds no library in is data: only Xray's list counts, its build is ignored")
     fun dataArchive() {
         ownArchive("portal-model", dependency("com.google.guava:guava:32.1.2-jre", "runtime"))
