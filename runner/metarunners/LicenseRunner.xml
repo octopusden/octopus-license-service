@@ -2,7 +2,7 @@
 <meta-runner name="Generate License Files">
     <description>
         Generate the third-party license files of a component version through the license service (report only).
-        Requires two environment variables, set on the agent or the build configuration:
+        Requires two environment variables, set on the build configuration or a parent project:
         * env.LICENSE_SERVICE_URL - the license service base URL
         * env.LICENSE_RUNNER_JAVA_HOME - a JDK 25 home, used to download and run the runner
         The report and the license files are written to LICENSE_OUTPUT_DIR; publish it with the build's artifact rules.
@@ -36,9 +36,5 @@
                 </parameters>
             </runner>
         </build-runners>
-        <requirements>
-            <exists name="env.LICENSE_SERVICE_URL"/>
-            <exists name="env.LICENSE_RUNNER_JAVA_HOME"/>
-        </requirements>
     </settings>
 </meta-runner>
