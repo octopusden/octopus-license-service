@@ -14,6 +14,7 @@ import org.octopusden.octopus.license.inventory.impl.reading.source.SbomReader
 import org.octopusden.octopus.license.inventory.impl.shared.BuildLocator
 import org.octopusden.octopus.license.inventory.impl.shared.LibraryTable
 import org.octopusden.octopus.license.inventory.impl.shared.Ownership
+import org.octopusden.octopus.license.inventory.model.ArtifactoryAccess
 import org.octopusden.octopus.license.inventory.model.Evidence
 import org.octopusden.octopus.license.inventory.model.FileStatus
 import org.octopusden.octopus.license.inventory.model.Finding
@@ -39,13 +40,16 @@ class JfrogLicenseInventoryScanner internal constructor(
     /**
      * @param url the JFrog platform URL, under which both Artifactory and Xray are served.
      * @param xrayPoll how often a pending Xray scan is asked about again.
+     * @param coldArtifactory where old releases are archived; checksum-only files the platform's
+     * Artifactory holds no copy of are looked up there.
      */
     constructor(
         url: String,
         token: String,
         ownership: OwnershipRules,
         xrayPoll: Duration = Duration.ofSeconds(10),
-    ) : this(JfrogPorts(url, token, xrayPoll)::create, ownership)
+        coldArtifactory: ArtifactoryAccess? = null,
+    ) : this(JfrogPorts(url, token, xrayPoll, coldArtifactory)::create, ownership)
 
     override fun scan(
         target: LicenseTarget,
@@ -68,7 +72,7 @@ class JfrogLicenseInventoryScanner internal constructor(
             }
         findings += listing.findings
         if (!listing.nothingToRead) {
-            ChecksumNamer(scan.store, ownership).name(table)
+            findings += ChecksumNamer(scan.store, ownership, scan.coldStore).name(table)
             LicenseFiller(scan.database).fill(table)
         }
         return LicenseInventory(target.componentVersion, listing.builds.map { it.ref }, files, table.libraries(), findings.toList())

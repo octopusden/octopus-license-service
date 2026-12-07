@@ -7,7 +7,7 @@ import org.octopusden.octopus.license.inventory.model.FoundLibrary
 import org.octopusden.octopus.license.inventory.model.PackageId
 import org.octopusden.octopus.license.policy.model.LicensePolicy
 import org.octopusden.octopus.license.policy.model.LicenseVerdict
-import org.octopusden.octopus.license.policy.model.MavenCoordinates
+import org.octopusden.octopus.license.policy.model.PackageCoordinates
 
 /**
  * The verdict on one counted library, first match wins: ours, then unnamed, then the license policy
@@ -53,10 +53,38 @@ internal class LibraryJudge(
             }?.let { judgements -> SourceDisagreement(judgements.mapValues { it.value.licenses }) }
     }
 
-    private fun coordinates(id: PackageId) =
-        (id as? PackageId.Purl)?.mavenCoordinates()?.let { MavenCoordinates(it.groupId, it.artifactId, it.version) }
+    /**
+     * What an override is matched on. A purl's namespace is its name up to the last `/`, and its
+     * version stops before qualifiers or a subpath. Xray writes C/C++ libraries as
+     * `type://namespace:name:version`, and other types without the namespace: the namespace ends at
+     * the first `:`, the version starts after the last. Any other id, a checksum-only one included, has none.
+     */
+    private fun coordinates(id: PackageId): PackageCoordinates? =
+        when (id) {
+            is PackageId.Purl -> {
+                val version = id.version.substringBefore('?').substringBefore('#')
+                id.mavenCoordinates()?.let { PackageCoordinates.maven(it.groupId, it.artifactId, version) }
+                    ?: PackageCoordinates(id.type, id.name.substringBeforeLast('/', ""), id.name.substringAfterLast('/'), version)
+            }
+            is PackageId.Unrecognized ->
+                id.raw
+                    .takeIf { SCHEME_END in it && !it.startsWith(UNNAMED) }
+                    ?.substringAfter(SCHEME_END)
+                    ?.takeIf { ':' in it }
+                    ?.let { rest ->
+                        val namespaceAndName = rest.substringBeforeLast(':')
+                        PackageCoordinates(
+                            id.type,
+                            namespaceAndName.substringBefore(':', ""),
+                            namespaceAndName.substringAfter(':'),
+                            rest.substringAfterLast(':'),
+                        )
+                    }
+            is PackageId.ChecksumOnly -> null
+        }
 
     private companion object {
         const val UNNAMED = "generic://"
+        const val SCHEME_END = "://"
     }
 }

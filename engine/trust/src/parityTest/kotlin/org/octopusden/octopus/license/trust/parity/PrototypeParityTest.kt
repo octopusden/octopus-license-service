@@ -68,11 +68,15 @@ class PrototypeParityTest {
         JfrogLicenseInventoryScanner(
             env("JFROG_URL"),
             env("JFROG_TOKEN"),
-            OwnershipRules(list("INTERNAL_GROUPS"), list("OWN_REPOSITORY_PREFIXES")),
+            OwnershipRules(list("INTERNAL_GROUPS"), list("OWN_REPOSITORY_PREFIXES").flatMap(OwnershipRules::patternsOfPrefix)),
         )
     }
     private val evaluator = LicenseEvaluator()
     private val grader = TrustGrader()
+
+    /** Findings the prototype never reported, whose trust reasons it therefore never gave. */
+    private val serviceOnlyFindings =
+        setOf(FindingCode.SBOM_UNREADABLE, FindingCode.COLD_ARTIFACTORY_UNAVAILABLE, FindingCode.NAME_SEARCH_UNAVAILABLE)
 
     @Test
     @DisplayName("the service's inventory, evaluation and trust equal the prototype's, component by component")
@@ -176,7 +180,7 @@ class PrototypeParityTest {
                     val excused =
                         evaluation.policyRules.isNotEmpty() ||
                             evaluation.deliberate.isNotEmpty() ||
-                            inventory.findings.any { it.code == FindingCode.SBOM_UNREADABLE }
+                            inventory.findings.any { it.code in serviceOnlyFindings }
                     Result(
                         name,
                         judged(

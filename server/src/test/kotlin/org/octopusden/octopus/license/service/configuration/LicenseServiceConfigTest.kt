@@ -10,6 +10,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.octopusden.octopus.license.evaluation.LicenseEvaluator
 import org.octopusden.octopus.license.inventory.LicenseInventoryScanner
+import org.octopusden.octopus.license.inventory.model.OwnershipRules
 import org.octopusden.octopus.license.policy.LicensePolicySource
 import org.octopusden.octopus.license.target.LicenseTargetResolver
 import org.octopusden.octopus.license.target.model.ConfiguredExclusion
@@ -20,8 +21,12 @@ import java.time.Duration
 
 class LicenseServiceConfigTest {
     private val contextRunner = ApplicationContextRunner()
-        .withUserConfiguration(PropertiesConfig::class.java, LicenseServiceConfig::class.java, AssessmentConfig::class.java)
-        .withBean(MeterRegistry::class.java, { SimpleMeterRegistry() })
+        .withUserConfiguration(
+            PropertiesConfig::class.java,
+            LicenseServiceConfig::class.java,
+            OwnershipConfig::class.java,
+            AssessmentConfig::class.java,
+        ).withBean(MeterRegistry::class.java, { SimpleMeterRegistry() })
 
     private fun withAllSettings() = contextRunner.withPropertyValues(*REQUIRED)
 
@@ -36,7 +41,6 @@ class LicenseServiceConfigTest {
             "license-service.license-registry.project",
             "license-service.license-registry.repository",
             "license-service.ownership.internal-groups",
-            "license-service.ownership.own-repository-prefixes",
         ],
     )
     @DisplayName("without a required setting the service does not start, and says which property is missing")
@@ -112,6 +116,152 @@ class LicenseServiceConfigTest {
             assertEquals(Duration.ofMinutes(5), xray.scanTimeout)
             assertEquals(Duration.ofSeconds(10), xray.scanPollInterval)
         }
+    }
+
+    private fun startupMessages(context: org.springframework.boot.test.context.assertj.AssertableApplicationContext): List<String> {
+        val failure = requireNotNull(context.startupFailure) { "the context should fail to start" }
+        return generateSequence(failure as Throwable) { it.cause }.mapNotNull { it.message }.toList()
+    }
+
+    @Test
+    @DisplayName("an old repository prefix p still reads as the pattern p*local, so the current configuration keeps working")
+    fun prefixesAsPatterns() {
+        withAllSettings().run { context ->
+            assertEquals(listOf("rnd-*local"), context.getBean(OwnershipRules::class.java).ownRepositories)
+        }
+    }
+
+    @Test
+    @DisplayName("an old prefix that already ends in local still names that repository itself, as its prefix and local ending overlapped")
+    fun prefixEndingInLocal() {
+        withAllSettings()
+            .withPropertyValues("license-service.ownership.own-repository-prefixes=rnd-maven-local")
+            .run { context ->
+                assertEquals(
+                    listOf("rnd-maven-local*local", "rnd-maven-localocal", "rnd-maven-local"),
+                    context.getBean(OwnershipRules::class.java).ownRepositories,
+                )
+            }
+    }
+
+    @Test
+    @DisplayName("an old prefix that ends in the start of local still names the repository it completes, as the two overlapped in part")
+    fun prefixEndingInPartOfLocal() {
+        withAllSettings()
+            .withPropertyValues("license-service.ownership.own-repository-prefixes=rnd-maven-loc")
+            .run { context ->
+                assertEquals(
+                    listOf("rnd-maven-loc*local", "rnd-maven-local"),
+                    context.getBean(OwnershipRules::class.java).ownRepositories,
+                )
+            }
+    }
+
+    @Test
+    @DisplayName("repository patterns and old prefixes are joined")
+    fun patternsAndPrefixesJoined() {
+        withAllSettings()
+            .withPropertyValues("license-service.ownership.own-repositories=rnd-*-local, rnd-*-cold-cache")
+            .run { context ->
+                assertEquals(
+                    listOf("rnd-*-local", "rnd-*-cold-cache", "rnd-*local"),
+                    context.getBean(OwnershipRules::class.java).ownRepositories,
+                )
+            }
+    }
+
+    @Test
+    @DisplayName("only repository patterns, no old prefixes: the service starts")
+    fun patternsOnly() {
+        withAllSettings()
+            .withPropertyValues(
+                "license-service.ownership.own-repository-prefixes=",
+                "license-service.ownership.own-repositories=rnd-*-local",
+            ).run { context ->
+                assertEquals(listOf("rnd-*-local"), context.getBean(OwnershipRules::class.java).ownRepositories)
+            }
+    }
+
+    @Test
+    @DisplayName("without any own repository the service does not start, and names own-repositories")
+    fun noOwnRepository() {
+        withAllSettings()
+            .withPropertyValues("license-service.ownership.own-repository-prefixes=")
+            .run { context ->
+                val messages = startupMessages(context)
+                assertTrue(messages.any { "license-service.ownership.own-repositories" in it }, messages.toString())
+            }
+    }
+
+    @Test
+    @DisplayName("without a cold Artifactory URL the service starts, and asks the main Artifactory only")
+    fun coldArtifactoryUnset() {
+        withAllSettings().run { context ->
+            assertEquals(null, context.startupFailure)
+            assertEquals(null, context.getBean(LicenseServiceProperties::class.java).coldArtifactory.url)
+        }
+    }
+
+    @Test
+    @DisplayName("a cold Artifactory URL and token bind")
+    fun coldArtifactoryBinds() {
+        withAllSettings()
+            .withPropertyValues(
+                "license-service.cold-artifactory.url=http://localhost:4",
+                "license-service.cold-artifactory.token=cold-token",
+            ).run { context ->
+                assertEquals(
+                    ColdArtifactoryProperties("http://localhost:4", "cold-token"),
+                    context.getBean(LicenseServiceProperties::class.java).coldArtifactory,
+                )
+                assertEquals(1, context.getBeansOfType(LicenseInventoryScanner::class.java).size)
+            }
+    }
+
+    @Test
+    @DisplayName("a cold Artifactory URL without a token stops the service, naming the token")
+    fun coldArtifactoryWithoutToken() {
+        withAllSettings()
+            .withPropertyValues("license-service.cold-artifactory.url=http://localhost:4")
+            .run { context ->
+                val messages = startupMessages(context)
+                assertTrue(messages.any { "license-service.cold-artifactory.token" in it }, messages.toString())
+            }
+    }
+
+    @Test
+    @DisplayName("internal names per package type bind and reach the ownership rules")
+    fun internalNamesBind() {
+        withAllSettings()
+            .withPropertyValues(
+                "license-service.ownership.internal-names.golang=git.example.com, github.com/ex/logview",
+                "license-service.ownership.internal-names.helm=observability-suite",
+            ).run { context ->
+                assertEquals(
+                    mapOf("golang" to listOf("git.example.com", "github.com/ex/logview"), "helm" to listOf("observability-suite")),
+                    context.getBean(OwnershipRules::class.java).internalNames,
+                )
+            }
+    }
+
+    @Test
+    @DisplayName("without internal names the service starts with none")
+    fun internalNamesUnset() {
+        withAllSettings().run { context ->
+            assertEquals(emptyMap<String, List<String>>(), context.getBean(OwnershipRules::class.java).internalNames)
+        }
+    }
+
+    @Test
+    @DisplayName("a maven key in internal names stops the service, naming internal-groups as the Maven list")
+    fun internalNamesMavenKey() {
+        withAllSettings()
+            .withPropertyValues("license-service.ownership.internal-names.maven=org.example")
+            .run { context ->
+                val failure = requireNotNull(context.startupFailure) { "the context should fail to start" }
+                val messages = generateSequence(failure as Throwable) { it.cause }.mapNotNull { it.message }.toList()
+                assertTrue(messages.any { "license-service.ownership.internal-groups" in it }, messages.toString())
+            }
     }
 
     @EnableConfigurationProperties(

@@ -3,6 +3,7 @@ package org.octopusden.octopus.license.service.configuration
 import io.micrometer.core.instrument.MeterRegistry
 import org.octopusden.octopus.license.inventory.LicenseInventoryScanner
 import org.octopusden.octopus.license.inventory.impl.JfrogLicenseInventoryScanner
+import org.octopusden.octopus.license.inventory.model.ArtifactoryAccess
 import org.octopusden.octopus.license.inventory.model.OwnershipRules
 import org.octopusden.octopus.license.policy.LicensePolicySource
 import org.octopusden.octopus.license.policy.impl.BitbucketLicensePolicySource
@@ -74,16 +75,19 @@ class LicenseServiceConfig(
 
     /** One scanner for every generation thread: it keeps no state between scans. */
     @Bean
-    fun licenseInventoryScanner(): LicenseInventoryScanner =
+    fun licenseInventoryScanner(ownershipRules: OwnershipRules): LicenseInventoryScanner =
         JfrogLicenseInventoryScanner(
             requiredSetting(artifactory.url, "artifactory.url"),
             requiredSetting(artifactory.token, "artifactory.token"),
-            OwnershipRules(
-                requiredList(properties.ownership.internalGroups, "license-service.ownership.internal-groups"),
-                requiredList(properties.ownership.ownRepositoryPrefixes, "license-service.ownership.own-repository-prefixes"),
-            ),
+            ownershipRules,
             properties.xray.scanPollInterval,
+            coldArtifactory(),
         )
+
+    private fun coldArtifactory() =
+        properties.coldArtifactory.url?.takeIf { it.isNotBlank() }?.let { url ->
+            ArtifactoryAccess(url, requiredSetting(properties.coldArtifactory.token, "license-service.cold-artifactory.token"))
+        }
 
     @Bean
     fun licenseReportExecutor() =
@@ -98,9 +102,4 @@ class LicenseServiceConfig(
         value: String?,
         setting: String,
     ) = requireNotNull(value?.takeIf { it.isNotBlank() }) { "$setting is not set" }
-
-    private fun requiredList(
-        values: List<String>,
-        setting: String,
-    ) = values.map { it.trim() }.filter { it.isNotEmpty() }.also { require(it.isNotEmpty()) { "$setting is not set" } }
 }

@@ -30,5 +30,14 @@ internal interface ArtifactStore {
     /** Every copy, in the order Artifactory answers. */
     fun bySha256(sha256: String): List<StoredFile>
 
+    /**
+     * Every stored file named one of [prefixes] followed by `.` or `-`, in a repository matching one
+     * of [repositories] (`*` matching any run of characters), in one query.
+     */
+    fun byNames(
+        prefixes: List<String>,
+        repositories: List<String>,
+    ): List<StoredFile>
+
     fun read(file: StoredFile): ByteArray
 }

@@ -18,7 +18,7 @@ class LicenseEvaluator {
         inventory: LicenseInventory,
         policy: LicensePolicy,
     ): LicenseAssessment {
-        val scope = PackageScope(inventory.releasedFiles)
+        val scope = PackageScope(inventory.releasedFiles, inventory.libraries)
         val byScope = inventory.libraries.groupBy(scope::of)
         val skipped = byScope[Scope.OS_PACKAGE].orEmpty() + byScope[Scope.BASE_IMAGE_PYTHON].orEmpty()
         val judge = LibraryJudge(policy)

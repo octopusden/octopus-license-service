@@ -19,7 +19,7 @@ internal const val BUILD_VERSION = "2.4.0-118"
 internal const val GROUP = "org.example.portal"
 internal const val INTERNAL_GROUP = "org.example"
 
-internal val OWNERSHIP = OwnershipRules(internalGroups = listOf(INTERNAL_GROUP), ownRepositoryPrefixes = listOf("rnd-"))
+internal val OWNERSHIP = OwnershipRules(internalGroups = listOf(INTERNAL_GROUP), ownRepositories = listOf("rnd-*local"))
 
 internal fun target(
     declared: List<DeclaredArtifact> = emptyList(),

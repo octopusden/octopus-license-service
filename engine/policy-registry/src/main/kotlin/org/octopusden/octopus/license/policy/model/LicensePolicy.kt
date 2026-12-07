@@ -34,11 +34,11 @@ class LicensePolicy internal constructor(
 
     /**
      * @param licenses as the library was found with them, in any spelling.
-     * @param coordinates only a Maven library can be overridden.
+     * @param coordinates what an override is matched on; none, and no override applies.
      */
     fun judge(
         licenses: Set<String>,
-        coordinates: MavenCoordinates? = null,
+        coordinates: PackageCoordinates? = null,
     ): Judgement {
         val override = coordinates?.let { overrideFor(it) }
         val names =
@@ -59,7 +59,7 @@ class LicensePolicy internal constructor(
     fun text(license: String): LicenseText? = texts[canonical(license.trim())]
 
     /** The greatest matching key wins: the plugin applies every match in sorted order, the last one last (D5). */
-    private fun overrideFor(coordinates: MavenCoordinates): OverrideRule? {
+    private fun overrideFor(coordinates: PackageCoordinates): OverrideRule? {
         val numericVersion by lazy { runCatching { versionFactory.create(coordinates.version) }.getOrNull() }
         return overrides.filter { it.matches(coordinates) { numericVersion } }.maxByOrNull { it.key }
     }

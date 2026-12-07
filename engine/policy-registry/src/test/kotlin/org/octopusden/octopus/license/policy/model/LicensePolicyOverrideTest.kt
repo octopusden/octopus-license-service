@@ -11,7 +11,7 @@ import org.octopusden.octopus.license.policy.impl.parser.registryFiles
 class LicensePolicyOverrideTest {
     private fun overriding(overrides: String) = policy(registryFiles(overrides = overrides))
 
-    private fun sampleLib(version: String) = MavenCoordinates("org.example", "sample-lib", version)
+    private fun sampleLib(version: String) = PackageCoordinates.maven("org.example", "sample-lib", version)
 
     @Test
     @DisplayName("an override whose range holds the version replaces the licenses found")
@@ -77,14 +77,14 @@ class LicensePolicyOverrideTest {
     @Test
     @DisplayName("an override for another artifact of the same group does not apply")
     fun otherArtifact() {
-        val coordinates = MavenCoordinates("org.example", "other-lib", "1.5")
+        val coordinates = PackageCoordinates.maven("org.example", "other-lib", "1.5")
         assertEquals(false, overriding(RANGE_TO_MIT).judge(setOf("GPL-3.0"), coordinates).overridden)
     }
 
     @Test
     @DisplayName("an override key is read as Java properties read it, escapes included")
     fun escapedKey() {
-        val coordinates = MavenCoordinates("org.example", "sample lib", "1.5")
+        val coordinates = PackageCoordinates.maven("org.example", "sample lib", "1.5")
         assertEquals(true, overriding("org.example--sample\\ lib--1.5=MIT").judge(setOf("GPL-3.0"), coordinates).overridden)
     }
 
@@ -104,6 +104,57 @@ class LicensePolicyOverrideTest {
     @DisplayName("a version range still matches by numbers, as versions-api reads it")
     fun rangeMatchesByNumbers() {
         assertEquals(true, overriding("org.example--sample-lib--[1.0,2.0)=MIT").judge(setOf("GPL-3.0"), sampleLib("1.5.0")).overridden)
+    }
+
+    private fun cpp(version: String) = PackageCoordinates("cpp", "apache", "http_server", version)
+
+    @Test
+    @DisplayName("a four-part key overrides a library of its type: a C/C++ library in a range")
+    fun cppRange() {
+        val policy = overriding("cpp--apache--http_server--[2.4,3)=Apache-2.0")
+        assertEquals(Judgement(LicenseVerdict.ALLOWED, listOf("Apache-2.0"), overridden = true), policy.judge(emptySet(), cpp("2.4.71")))
+        assertEquals(false, policy.judge(emptySet(), cpp("3.0")).overridden)
+    }
+
+    @Test
+    @DisplayName("a four-part key with a single version applies to that Go module version only")
+    fun goExact() {
+        val version = "v0.0.0-20240102092130-5ac0b6a4141c"
+        val policy = overriding("golang--github.com/pkg--browser--$version=BSD-2-Clause")
+        assertEquals(true, policy.judge(emptySet(), PackageCoordinates("golang", "github.com/pkg", "browser", version)).overridden)
+        assertEquals(false, policy.judge(emptySet(), PackageCoordinates("golang", "github.com/pkg", "browser", "v0.0.1")).overridden)
+    }
+
+    @Test
+    @DisplayName("an empty namespace in a key matches a package without a namespace only")
+    fun emptyNamespace() {
+        val policy = overriding("npm----left-pad--1.3.0=MIT")
+        assertEquals(true, policy.judge(emptySet(), PackageCoordinates("npm", "", "left-pad", "1.3.0")).overridden)
+        assertEquals(false, policy.judge(emptySet(), PackageCoordinates("npm", "@scope", "left-pad", "1.3.0")).overridden)
+    }
+
+    @Test
+    @DisplayName("the same namespace and name of another type is not overridden")
+    fun otherType() {
+        assertEquals(
+            false,
+            overriding("npm----left-pad--1.3.0=MIT").judge(emptySet(), PackageCoordinates("pypi", "", "left-pad", "1.3.0")).overridden,
+        )
+    }
+
+    @Test
+    @DisplayName("a three-part key never applies to a library that is not Maven")
+    fun mavenKeyOnlyForMaven() {
+        assertEquals(false, overriding("apache--http_server--2.4.71=Apache-2.0").judge(emptySet(), cpp("2.4.71")).overridden)
+    }
+
+    @Test
+    @DisplayName("a version versions-api cannot read matches an exact key, and no range")
+    fun unreadableVersion() {
+        val version = "v1.2.3+incompatible!"
+        val coordinates = PackageCoordinates("golang", "github.com/ex", "lib", version)
+        assertEquals(true, overriding("golang--github.com/ex--lib--$version=MIT").judge(emptySet(), coordinates).overridden)
+        assertEquals(false, overriding("golang--github.com/ex--lib--[1.0,2.0)=MIT").judge(emptySet(), coordinates).overridden)
     }
 
     private companion object {
