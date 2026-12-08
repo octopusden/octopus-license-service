@@ -163,7 +163,7 @@ Shared by both layers (`CopyrightLines`, `HolderWords`):
 - **`covers(a, b)`:** when both word sets are non-empty, they share a word; otherwise both are empty.
 - **`HeaderHolders.select(tally)`:**
   - group `tally.lines` by `HolderWords.of`, where an empty set is the `<unnamed>` group (it keeps "the original author or authors");
-  - rank the groups by total count, descending;
+  - rank the groups by total count, descending; equal totals by their shown statement, alphabetically;
   - keep each group whose total × 5 ≥ `tally.withHeader`, or else the top group alone;
   - keep at most 5 groups;
   - show each group by its most frequent statement. Ties go to the alphabetically first, so the output doesn't depend on read order.

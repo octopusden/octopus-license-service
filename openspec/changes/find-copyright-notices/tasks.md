@@ -50,15 +50,16 @@
 
 ## 4. Header holders (Decision 4)
 
-- [ ] 4.1 Failing tests for `HeaderHolders.select`:
-  - [ ] 4.1.1 statements without holder words form one `<unnamed>` group;
-  - [ ] 4.1.2 a group at exactly 1/5 of `withHeader` is kept; just under is not;
-  - [ ] 4.1.3 none reaches 1/5: the top group alone;
-  - [ ] 4.1.4 at most 5 groups, by total, descending;
-  - [ ] 4.1.5 each group is shown by its most frequent statement; a tie goes to the alphabetically first;
-  - [ ] 4.1.6 an empty tally gives no holder.
-- [ ] 4.2 Implement `impl/rules/HeaderHolders.kt`.
-- [ ] 4.3 Confirm the tests pass.
+- [x] 4.1 Failing tests for `HeaderHolders.select`:
+  - [x] 4.1.1 statements without holder words form one `<unnamed>` group;
+  - [x] 4.1.2 a group at exactly 1/5 of `withHeader` is kept; just under is not;
+  - [x] 4.1.3 none reaches 1/5: the top group alone;
+  - [x] 4.1.4 at most 5 groups, by total, descending;
+  - [x] 4.1.5 each group is shown by its most frequent statement; a tie goes to the alphabetically first;
+  - [x] 4.1.6 an empty tally gives no holder.
+  - [x] 4.1.7 two groups with equal totals are ranked alphabetically by their shown statement, whatever the read order. Found on review: the design broke ties only between statements of one group; the prototype ranked equal groups in read order (added on review).
+- [x] 4.2 Implement `impl/rules/HeaderHolders.kt`.
+- [x] 4.3 Confirm the tests pass. `HeaderHoldersTest` 8, green; expected values from the prototype's `header_holders`, ties apart. `HeaderTally` added to `impl/reading/` here, as its first user. `:license-notices:check` green.
 
 ## 5. Own license files and the decision (Decisions 3, 5)
 
