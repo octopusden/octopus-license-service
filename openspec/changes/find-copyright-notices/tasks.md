@@ -1,19 +1,19 @@
 ## 1. The two lists in the policy (Decision 11)
 
-- [ ] 1.1 Failing tests for `LicenseRegistryParser` and `LicensePolicy`:
-  - [ ] 1.1.1 a license on `licenses-copyright.txt` requires its holders, not its NOTICE file;
-  - [ ] 1.1.2 a license on `licenses-notice-file.txt` requires its NOTICE file, not its holders; one on both requires both;
-  - [ ] 1.1.3 a synonym merged into a listed license matches;
-  - [ ] 1.1.4 a name listed in another case matches the whitelisted spelling;
-  - [ ] 1.1.5 an unlisted license requires neither;
-  - [ ] 1.1.6 blank and `#` lines are ignored;
-  - [ ] 1.1.7 absent files: nothing required, `copyrightRequired` and `noticeFileRequired` false, `problems` names neither file;
-  - [ ] 1.1.8 a file with only comments lists nothing.
-- [ ] 1.2 Implement:
-  - [ ] 1.2.1 `LicenseRegistryParser`: read both files optionally, outside `OPTIONAL_FILES`;
-  - [ ] 1.2.2 `LicensePolicy.requiresCopyright`, `requiresNoticeFile`, `copyrightRequired`, `noticeFileRequired`;
-  - [ ] 1.2.3 `BitbucketLicensePolicySource.ROOT_FILES` gains both files.
-- [ ] 1.3 Confirm the tests pass.
+- [x] 1.1 Failing tests for `LicenseRegistryParser` and `LicensePolicy`:
+  - [x] 1.1.1 a license on `licenses-copyright.txt` requires its holders, not its NOTICE file;
+  - [x] 1.1.2 a license on `licenses-notice-file.txt` requires its NOTICE file, not its holders; one on both requires both;
+  - [x] 1.1.3 a synonym merged into a listed license matches;
+  - [x] 1.1.4 a name listed in another case matches the whitelisted spelling;
+  - [x] 1.1.5 an unlisted license requires neither;
+  - [x] 1.1.6 blank and `#` lines are ignored;
+  - [x] 1.1.7 absent files: nothing required, `copyrightRequired` and `noticeFileRequired` false, `problems` names neither file;
+  - [x] 1.1.8 a file with only comments lists nothing.
+- [x] 1.2 Implement:
+  - [x] 1.2.1 `LicenseRegistryParser`: read both files optionally, outside `OPTIONAL_FILES`;
+  - [x] 1.2.2 `LicensePolicy.requiresCopyright`, `requiresNoticeFile`, `copyrightRequired`, `noticeFileRequired`;
+  - [x] 1.2.3 `BitbucketLicensePolicySource.ROOT_FILES` gains both files.
+- [x] 1.3 Confirm the tests pass. `LicensePolicyNoticeListsTest` 10 green, `BitbucketLicensePolicySourceTest` 11 green (one new: the lists are read from the root); `:license-policy-registry:check` (104 tests, detekt, ktlint) and `./gradlew build` green.
 
 ## 2. The `license-notices` module and its model (Decisions 1, 2)
 

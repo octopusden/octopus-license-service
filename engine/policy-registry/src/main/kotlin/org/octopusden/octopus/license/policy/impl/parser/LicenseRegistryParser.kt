@@ -27,6 +27,10 @@ object LicenseRegistryParser {
     private const val OVERRIDES = "thirdparty-licenses.properties"
     private const val TEXTS = "licenses.properties"
     private const val TEXTS_DIRECTORY = "licenses/"
+
+    // Absent is the deliberate "off" before rollout, so neither is in OPTIONAL_FILES: no problem when missing.
+    private const val COPYRIGHT = "licenses-copyright.txt"
+    private const val NOTICE_FILE = "licenses-notice-file.txt"
     private val OPTIONAL_FILES = listOf(HIDDEN, MERGES, OVERRIDES, TEXTS)
     private const val BYTE_ORDER_MARK = "\uFEFF"
 
@@ -64,6 +68,8 @@ object LicenseRegistryParser {
             overrides = overrides(files[OVERRIDES].orEmpty(), problems),
             texts = texts(files, canonicalNames, problems),
             versionFactory = NumericVersionFactory(versionNames),
+            copyrightLicenses = listedNames(files[COPYRIGHT].orEmpty()),
+            noticeFileLicenses = listedNames(files[NOTICE_FILE].orEmpty()),
         )
     }
 

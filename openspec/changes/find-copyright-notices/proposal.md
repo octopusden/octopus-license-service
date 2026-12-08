@@ -60,7 +60,7 @@ This change makes the service find them and ship them with the license files.
 - A text downloaded from a URL (H2-1.0, GWT…) is left as it was downloaded, and a license with no text has nothing to fill. Their holders go into a file of their own next to it, `<license> - copyright.txt` (`h2-1.0 - copyright.txt`), so no holder is dropped.
 - A library with no holder is listed with its label in words, so the list is complete.
 - A dual-licensed library is listed in each of its licenses' files that is on the list.
-- File names, and which text files a folder holds, don't change; the only new files are those `- copyright.txt` files.
+- File names, and which license text files a folder holds, don't change; the only new files are those `- copyright.txt` files and `THIRD-PARTY-NOTICES.txt` (Part E).
 
 **Part D: one copyright placeholder**
 

@@ -102,6 +102,18 @@ class BitbucketLicensePolicySourceTest {
     }
 
     @Test
+    @DisplayName("a load reads the notice lists from the registry's root (D11)")
+    fun noticeLists() {
+        files["licenses-copyright.txt"] = "MIT"
+        files["licenses-notice-file.txt"] = "Apache-2.0"
+
+        val policy = source().load()
+
+        assertTrue(policy.requiresCopyright("MIT"))
+        assertTrue(policy.requiresNoticeFile("Apache-2.0"))
+    }
+
+    @Test
     @DisplayName("a file list longer than one page is read to its last page")
     fun pagedFileList() {
         filesPerPage = 2

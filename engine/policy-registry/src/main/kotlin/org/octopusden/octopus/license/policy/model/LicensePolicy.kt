@@ -11,6 +11,8 @@ import org.octopusden.releng.versions.NumericVersionFactory
  *
  * @param problems registry entries skipped because they could not be read; the rest of the policy
  * holds without them (D4).
+ * @param copyrightLicenses the licenses whose libraries' copyright holders ship with the license text.
+ * @param noticeFileLicenses the licenses whose libraries' `NOTICE` files ship.
  */
 class LicensePolicy internal constructor(
     val commit: String,
@@ -21,8 +23,18 @@ class LicensePolicy internal constructor(
     private val overrides: List<OverrideRule>,
     private val texts: NameLookup<LicenseText>,
     private val versionFactory: NumericVersionFactory,
+    copyrightLicenses: Set<String>,
+    noticeFileLicenses: Set<String>,
 ) {
     private val allowed = (whitelist + hidden).map { canonical(it) }.toSet()
+    private val copyright = copyrightLicenses.map { canonical(it) }.toSet()
+    private val noticeFile = noticeFileLicenses.map { canonical(it) }.toSet()
+
+    /** Whether `licenses-copyright.txt` names any license; false is the state before rollout (D11). */
+    val copyrightRequired: Boolean get() = copyright.isNotEmpty()
+
+    /** Whether `licenses-notice-file.txt` names any license; false is the state before rollout (D11). */
+    val noticeFileRequired: Boolean get() = noticeFile.isNotEmpty()
 
     /** The whitelisted licenses, by canonical name, that have neither a registry text nor a URL. */
     val licensesWithoutText: List<String> =
@@ -57,6 +69,10 @@ class LicensePolicy internal constructor(
     }
 
     fun text(license: String): LicenseText? = texts[canonical(license.trim())]
+
+    fun requiresCopyright(license: String): Boolean = canonical(license.trim()) in copyright
+
+    fun requiresNoticeFile(license: String): Boolean = canonical(license.trim()) in noticeFile
 
     /** The greatest matching key wins: the plugin applies every match in sorted order, the last one last (D5). */
     private fun overrideFor(coordinates: PackageCoordinates): OverrideRule? {
