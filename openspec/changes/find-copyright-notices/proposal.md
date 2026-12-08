@@ -142,4 +142,5 @@ This change makes the service find them and ship them with the license files.
   - adds `licenses-copyright.txt` (the prototype's notice and intact groups) and `licenses-notice-file.txt` (its apache group: Apache-2.0, GWT);
   - replaces each text's own copyright placeholder line with `${COPYRIGHT}` (MIT, MIT-0, 0BSD, BSD-2-Clause, BSD-3-Clause, UPL-1.0 today), and the sample holder of the HTML texts (ICU.html's IBM line, EDL-1.0.html's Eclipse Foundation line) with `${COPYRIGHT}` on a line of its own, outside any `<p>`. Placeholders inside an appendix ("How to apply", as in Apache-2.0, EPL, LGPL) stay: they aren't the notice.
 - Until the registry uses `${COPYRIGHT}`, a text keeps its old placeholder line, and the holders are written above the text.
+- The license plugins ship the registry's texts as they are, so once the registry uses `${COPYRIGHT}`, their texts show that line where they showed `Copyright <YEAR> <COPYRIGHT HOLDER>` before. Accepted: the plugins are not changed.
 - A name on a list that no library's license matches changes nothing; a license missing from both lists only means its libraries ship without holders or NOTICE, as today.
