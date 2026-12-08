@@ -8,7 +8,7 @@ internal object CopyrightPlaceholder {
     // The line's own break stays with the text, so a replacement keeps the text's line endings.
     private val LINE = Regex("""(?m)^[^\S\r\n]*\$\{COPYRIGHT}[^\S\r\n]*$""")
     private val LINE_AND_BLANK =
-        Regex("""(?m)^[^\S\r\n]*\$\{COPYRIGHT}[^\S\r\n]*(\r?\n|$)([^\S\r\n]*(\r?\n|$))?""")
+        Regex("""(?m)^[^\S\r\n]*\$\{COPYRIGHT}[^\S\r\n]*(?:\r?\n|$)(?:[^\S\r\n]*\r?\n|[^\S\r\n]+$)?""")
     private val BODY = Regex("""<body\b[^>]*>""", RegexOption.IGNORE_CASE)
 
     // A text the registry's client could not decode is written as it was read, never edited further.
