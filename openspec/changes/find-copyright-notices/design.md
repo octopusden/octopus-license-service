@@ -43,8 +43,8 @@
 
 **Goals:**
 
-- every `ALLOWED` library whose license is on `licenses-copyright.txt` is named, with its copyright lines or the reason there are none, in that license's text file of its folder;
-- every `ALLOWED` library whose license is on `licenses-notice-file.txt` and that has a `NOTICE` file gets it in its folder's `THIRD-PARTY-NOTICES.txt`;
+- every `ALLOWED` library with a package URL whose license is on `licenses-copyright.txt` is named, with its copyright lines or the reason there are none, in that license's text file of its folder, or in its `- copyright.txt` file when the text can't take them (Decision 16);
+- every `ALLOWED` library with a package URL whose license is on `licenses-notice-file.txt` and that has a `NOTICE` file gets it in its folder's `THIRD-PARTY-NOTICES.txt`;
 - the same results as the prototype's first two layers on the same versions, apart from the differences listed in Decision 14;
 - a `FULL` report of a typical component takes at most a few minutes more the first time, and close to nothing once its versions are cached;
 - no new system: Artifactory only, which the service already reads.
@@ -53,7 +53,7 @@
 
 - **Being the record of a library's notice.** The service stores nothing. A wrong or missing holder is fixed at its source, or later by a precompute into the license registry.
 - **Proving a holder is right.** The layers pick the best evidence the package itself carries. Bundled third-party code may be over-attributed, which is accepted as legally safe.
-- **Changing `THIRD-PARTY.txt`, or which text files a folder holds.** `licenses.xml` changes only its `<url>` (Decision 17); a license text gains its holders block or loses its placeholder line (Decision 16).
+- **Changing `THIRD-PARTY.txt`, or which license text files a folder holds.** `licenses.xml` changes only its `<url>` (Decision 17); a license text gains its holders block or loses its placeholder line, and a `- copyright.txt` file is added only where a text can't take the block (Decision 16).
 
 ## Decisions
 
@@ -176,7 +176,7 @@ Shared by both layers (`CopyrightLines`, `HolderWords`):
 | `NO_SOURCES` | the package was read, but no code file was found (Maven: no `-sources.jar`, or one with no code) |
 | `UNKNOWN` | the package was not found, not read, or a read failed, and no holder came from what was read |
 
-- They are labels only: the library ships its license text without a notice, and nothing else is looked up.
+- They are labels only: the library is named in its license text with the label in words instead of a copyright line (Decision 16), and nothing else is looked up.
 - A read that failed but still produced holders (the jar was read, the sources failed) keeps them. The cross-check simply doesn't run.
 
 ### 6. Each archive is read once, as a stream
@@ -219,14 +219,15 @@ Shared by both layers (`CopyrightLines`, `HolderWords`):
 - **Answers:**
   - `200` returns the body stream;
   - `404` returns null (not found);
-  - anything else, a timeout or a broken connection: tried 3 times, 1 s then 2 s apart (as `JfrogCalls`), then the read failed.
+  - anything else, a timeout or a broken connection before the answer's headers: tried 3 times, 1 s then 2 s apart (as `JfrogCalls`), then the read failed.
+  - Once the body is streaming, the scanner has consumed part of it, so a break mid-body is not retried: the read failed (Decision 9).
 - **Timeouts:** connect 10 s. The whole read of one archive is bounded by `license-service.notices.read-timeout` (default 2 min): one slow archive can't hold a read thread.
 - **The token never leaves the adapter:** no log line, exception message or notice carries it.
 
 ### 9. A failed read never fails the report
 
 - An archive that cannot be read (Decision 8) makes the reading `failed`. The decider still runs on what was read (Decision 5).
-- A broken archive (not a zip, a truncated tar) counts as not read, logged once with the path.
+- Any error while scanning a body (not a zip, a truncated tar, a connection cut mid-body) is a failed read too, logged once with the path. A body cut mid-stream can't be told apart from a broken archive, so neither is cached; a truly broken archive costs one read per report, which is rare.
 - `find` itself throws nothing for a library. A report finishes with whatever notices were found, as with a text that could not be downloaded (license files design, D7).
 
 ### 10. Cached per version, shared while in flight, read by one pool
@@ -302,7 +303,7 @@ writer.write(assessment, policy, downloader.download(writer.textsToDownload(asse
   - takes a sample of `notices/libraries.csv` from the run `2026-12-07-fresh`, each source in proportion, 300 versions, seed fixed;
   - compares `outcome` and `holders`.
 - **Expected differences, not failures:**
-  - rows the prototype filled from `CLEARLYDEFINED` or `NEAREST` become one of the labels (the proposal's 803 / 311 / 74 counts);
+  - rows the prototype filled from `CLEARLYDEFINED` or `NEAREST` become one of the labels. Over the whole run that gives: license files 3,093, source headers 2,693, `NONE_IN_SOURCES` 803, `NO_SOURCES` 311, `UNKNOWN` 74;
   - archives over 30 MB, which the prototype didn't read, are now read: `UNKNOWN`/`NO_SOURCES` may become a holder;
   - a tie between equally frequent statements may pick another representative (Decision 4).
 - Anything else is a difference to explain before merging.
@@ -324,7 +325,7 @@ writer.write(assessment, policy, downloader.download(writer.textsToDownload(asse
   - It is written in the registry change (proposal, Rollout note), replacing MIT's `Copyright <YEAR> <COPYRIGHT HOLDER>`, BSD-3-Clause's `Copyright (c) $YEAR $OWNER, All rights reserved.`, UPL's `Copyright (c) [year] [copyright holders]` and the like.
   - Templates inside an appendix ("How to apply", as in Apache-2.0, EPL and LGPL) are not replaced: they explain how to license new code, not whose code this is.
 - For each license text a folder holds:
-  - **license on `licenses-copyright.txt`**: a holders block, built from the folder's libraries with that license that have a notice in the map, in the folder's library order. It replaces the `${COPYRIGHT}` line, or goes above the text, followed by a blank line, when there is none;
+  - **license on `licenses-copyright.txt`**: a holders block, built from the folder's libraries with that license that have a notice in the map, in the folder's library order, placed as the table below says;
   - **any other license**: the `${COPYRIGHT}` line is removed, together with one blank line right after it.
 - The holders block:
 
@@ -340,10 +341,21 @@ writer.write(assessment, policy, downloader.download(writer.textsToDownload(asse
     - `NONE_IN_SOURCES`: `No copyright notice in its license files or source code.`
     - `NO_SOURCES`: `No copyright notice in its license files; its source code is not published.`
     - `UNKNOWN`: `Its package could not be read; no copyright notice was checked.`
-  - No library of the folder with that license has a notice (a `CHECK`, or none was looked up): no block. The `${COPYRIGHT}` line is removed.
-- `impl/CopyrightPlaceholder` (pure, in `:license-files`): `fill(text, block)` and `strip(text)`.
+  - No library of the folder with that license has a notice in the map (none was looked up, e.g. its only libraries are ours or checksum-only): no block. The `${COPYRIGHT}` line is removed.
+- **Where the block goes, by kind of text:**
+
+  | Text | Block |
+  |---|---|
+  | registry, plain text | replaces the `${COPYRIGHT}` line; none: above the text, then a blank line |
+  | registry, HTML (path ends `.html` or `.htm`) | HTML-escaped, in `<pre>…</pre>`, replacing the `${COPYRIGHT}` line; none: right after the `<body…>` opening tag; no `<body>` either: the companion file |
+  | downloaded from a URL | the companion file; the download is written as it came |
+  | none (no registry entry, or the download failed) | the companion file |
+
+- **The companion file** holds only the block, named like a license text with `copyright.txt` as its location: `<license, '/' → '_'> - copyright.txt`, lower-case (`h2-1.0 - copyright.txt`). It goes through the same `-2` deduplication as the texts. `licenses.xml` doesn't point at it: its `<url>` stays the text's (Decision 17).
+- A downloaded text is never filled because it is a third party's page: its markup isn't ours to edit, and it has no `${COPYRIGHT}`.
+- `impl/CopyrightPlaceholder` (pure, in `:license-files`): `fill(text, block, html)` and `strip(text)`; `fill` answers null when an HTML text has neither the line nor `<body>`.
 - One text per license per folder stays one file. Two licenses that share a file name now compare their filled contents: two different holder lists under one name get `-2`, as two different texts already did.
-- Only texts decoded as UTF-8 are touched. A text that isn't valid UTF-8 (a PDF at a URL) is written as its bytes: no block, no strip.
+- Only registry texts are filled or stripped, and only when decoded as UTF-8. Downloaded texts (a PDF, a web page) are written as their bytes.
 - Size: one line or two per library, about 100 bytes each, so a folder with 300 MIT libraries adds about 30 KB to `mit - mit.txt`.
 
 ### 17. `licenses.xml` points at the text file in the folder
@@ -360,7 +372,7 @@ writer.write(assessment, policy, downloader.download(writer.textsToDownload(asse
 - **ClearlyDefined and nearest version:** see the proposal. Each could be added as another step in `NoticeDecider` without reshaping the module: ClearlyDefined as one more pushed input, nearest version as a pass over the decided map.
 - **HTTP Range reads:** Decision 6. A `TD-NNN` record is written with this change.
 - **Holders entered by hand:** there is nowhere to keep them. A later precompute into the license registry would allow them.
-- **The summary and the runner:** unchanged. The notices file is the reviewer's view.
+- **The summary and the runner:** unchanged. The license texts and `THIRD-PARTY-NOTICES.txt` are the reviewer's view.
 
 ## Risks / Trade-offs
 
@@ -370,5 +382,5 @@ writer.write(assessment, policy, downloader.download(writer.textsToDownload(asse
 - **The cache is per pod and lost on restart.** Two pods read the same version twice. Accepted: answers are identical, and the cost is time, not correctness.
 - **One license text for all its libraries' holders.** MIT asks for "the above copyright notice and this permission notice" with the software. Listing every holder above one shared permission text, each named with its library, is the common practice and was chosen over one full copy per library for size and readability.
 - **`licenses.xml`'s `<url>` changes meaning.** A tool that read it as a registry path breaks. None is known: the runner only zips. It is called out in the proposal as a behaviour change.
-- **The scope list lives in another repository.** Until it is added, the feature is invisible. That is the intended rollout gate, but a forgotten list looks like "working, no notices". The proposal's rollout note says to add it.
+- **The two lists live in another repository.** Until they are added, the feature is invisible. That is the intended rollout gate, but a forgotten list looks like "working, no notices". The proposal's rollout note says to add them, after the service is deployed.
 - **The statement-count sum in the cross-check** (Decision 3) can double-count a file. It is kept for parity; changing it is a separate decision with its own parity run.

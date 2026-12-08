@@ -89,7 +89,7 @@
   - [ ] 6.1.8 the tally keeps the 30 most common statements;
   - [ ] 6.1.9 `codeHeaders = false` reads no code;
   - [ ] 6.1.10 invalid UTF-8 is replaced, not an error;
-  - [ ] 6.1.11 a broken archive throws one typed exception the reader turns into "not read".
+  - [ ] 6.1.11 a broken archive or a stream cut mid-body throws one typed exception the reader turns into a failed read.
 - [ ] 6.2 Implement `impl/reading/ArchiveScanner.kt` and its data classes.
 - [ ] 6.3 Confirm the tests pass.
 
@@ -104,7 +104,7 @@
   - [ ] 7.1.6 another type → null;
   - [ ] 7.1.7 purl parts are URL-decoded;
   - [ ] 7.1.8 reader: package read once; for maven, the jar without code headers and the sources jar with them; for other types, one read with both;
-  - [ ] 7.1.9 reader: a failure (not 404) on either read sets `failed`, keeps what was read.
+  - [ ] 7.1.9 reader: a failure (not 404) on either read, or a scan error, sets `failed`, keeps what was read.
 - [ ] 7.2 Implement `impl/ArchiveLocator.kt`, `impl/PackageReader.kt`, `impl/port/PackageArchives.kt`.
 - [ ] 7.3 Confirm the tests pass.
 
@@ -113,7 +113,8 @@
 - [ ] 8.1 Failing tests for `ArtifactoryPackageArchives`, against a local `com.sun.net.httpserver.HttpServer`:
   - [ ] 8.1.1 sends `Authorization: Bearer <token>` to the access URL + path;
   - [ ] 8.1.2 `200` → the body as a stream; `404` → null;
-  - [ ] 8.1.3 `500`, `503` and a dropped connection are retried 3 times, 1 s then 2 s apart (sleep injected), then throw the read-failed exception;
+  - [ ] 8.1.3 `500`, `503` and a connection dropped before the headers are retried 3 times, 1 s then 2 s apart (sleep injected), then throw the read-failed exception;
+  - [ ] 8.1.3a a connection dropped mid-body is not retried: reading the stream throws;
   - [ ] 8.1.4 `401`/`403` are not retried;
   - [ ] 8.1.5 a body that stalls past the read timeout fails the read;
   - [ ] 8.1.6 no exception message or log line contains the token.
@@ -149,7 +150,9 @@
   - [ ] 10.2.3 the line matches with surrounding whitespace; `${COPYRIGHT}` inside other text doesn't match;
   - [ ] 10.2.4 `strip` removes the line and one blank line after it, keeps the rest byte for byte;
   - [ ] 10.2.5 `strip` of a text without the line returns it unchanged;
-  - [ ] 10.2.6 a text that isn't valid UTF-8 is never touched.
+  - [ ] 10.2.6 a text that isn't valid UTF-8 is never touched;
+  - [ ] 10.2.7 HTML: the block is escaped (`<`, `>`, `&`) in `<pre>`, replacing the line;
+  - [ ] 10.2.8 HTML without the line: right after `<body…>`, attributes kept; neither: `fill` answers null.
 - [ ] 10.3 Failing tests for the holders block and `LicenseTextFiles`:
   - [ ] 10.3.1 the block, byte for byte as Decision 16: name line with `:`, holders indented by two spaces, label sentences;
   - [ ] 10.3.2 two MIT libraries: one `mit - mit.txt`, both named, the MIT text once;
@@ -158,7 +161,11 @@
   - [ ] 10.3.5 a license not on `licenses-copyright.txt`: no block, placeholder stripped;
   - [ ] 10.3.6 a listed license with no looked-up library in the folder: no block, placeholder stripped;
   - [ ] 10.3.7 two licenses with one file name and different blocks: the second gets `-2`;
-  - [ ] 10.3.8 `texts` returns each license's file name, after deduplication.
+  - [ ] 10.3.8 `texts` returns each license's file name, after deduplication;
+  - [ ] 10.3.9 a downloaded text is written as it came, its block in `<license> - copyright.txt`;
+  - [ ] 10.3.10 a listed license with no registry entry, or a failed download: the block in `<license> - copyright.txt`;
+  - [ ] 10.3.11 an HTML text without the line or `<body>`: the companion file;
+  - [ ] 10.3.12 `licenses.xml` never points at a companion file.
 - [ ] 10.4 Failing tests for `LicensesXml`:
   - [ ] 10.4.1 `url` is the file name for a registry text and a downloaded one;
   - [ ] 10.4.2 a failed download keeps its URL; no registry entry has no `url`.

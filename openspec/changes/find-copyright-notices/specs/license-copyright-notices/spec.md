@@ -95,8 +95,8 @@ When the license files name no holder, the service SHALL read the copyright line
 When neither source names a holder, the service SHALL label the library:
 
 - `NONE_IN_SOURCES` when its code was read and has at least one code file;
-- `NO_SOURCES` when its package was read but no code file was;
-- `UNKNOWN` when its package could not be found or read.
+- `NO_SOURCES` when its package was read, no read failed, and no code file was read;
+- `UNKNOWN` when its package could not be found, or a read failed.
 
 A label SHALL NOT trigger any further lookup.
 
@@ -114,6 +114,11 @@ A label SHALL NOT trigger any further lookup.
 
 - **WHEN** neither the jar nor the aar of a Maven library exists
 - **THEN** it is labelled `UNKNOWN`
+
+#### Scenario: The sources jar could not be read
+
+- **WHEN** a Maven library's jar was read and names no holder, and reading its `-sources.jar` failed
+- **THEN** it is labelled `UNKNOWN`, not `NO_SOURCES`
 
 ### Requirement: A library's NOTICE file is kept
 
@@ -133,10 +138,20 @@ When Artifactory cannot answer a read after its retries, the service SHALL decid
 - **WHEN** every read of a library's package times out
 - **THEN** it is labelled `UNKNOWN` and the report ends `DONE`
 
+#### Scenario: Holders already read
+
+- **WHEN** a Maven library's jar names a holder and reading its `-sources.jar` fails
+- **THEN** its outcome is `LICENSE_FILES` with those holders, without the cross-check
+
 #### Scenario: The next report
 
 - **WHEN** a later report needs the same library and Artifactory answers
 - **THEN** its package is read again
+
+#### Scenario: A body cut mid-stream
+
+- **WHEN** the connection breaks while a package is streaming
+- **THEN** that read failed, and the next report reads the package again
 
 ### Requirement: A library version is read once per process
 

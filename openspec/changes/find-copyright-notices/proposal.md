@@ -31,13 +31,13 @@ This change makes the service find them and ship them with the license files.
 - Two layers, strongest evidence first:
   1. **License files**: the library's own `LICENSE`, `NOTICE`, `COPYING` and `COPYRIGHT` files and their copyright lines. These are cross-checked against the source headers: a holder who heads at least 1 in 5 of the library's code files, and whom no license-file line covers, is added (Spring's "the original author or authors", OpenTelemetry, JUnit).
   2. **Source headers**: the copyright lines in the first 40 lines of each code file. Holders that head at least 1 in 5 of the files that have a header are kept, at most 5.
-- When both layers find nothing, the library gets one of three labels. These are labels only: the library ships its license text without a notice, and nothing else is checked.
+- When both layers find nothing, the library gets one of three labels. These are labels only: the library is named with its label in words instead of a copyright line (Part C), and nothing else is checked.
   - `NONE_IN_SOURCES`: its source code was read and names no holder.
   - `NO_SOURCES`: the package was read, but it has no source code to read (mostly Maven without a `-sources.jar`).
   - `UNKNOWN`: nothing could be read.
 - A library's own `NOTICE` file is read with its license files; it ships only for a license on `licenses-notice-file.txt` (Part E).
 - Each package is read once, as a stream, keeping only its license files and the first 40 lines of each code file. Answers are kept in memory per library version, since a released version's files never change.
-- An Artifactory failure while reading a library labels it `UNKNOWN`. The report still finishes.
+- An Artifactory failure while reading a library labels it `UNKNOWN`, unless what was read already names a holder. The report still finishes, and the next report reads it again.
 - Only a `FULL` report looks anything up. A `CHECK` report writes no files, so it reads nothing extra.
 
 **Part C: the copyright holders go into the license text, one per license**
@@ -56,26 +56,31 @@ This change makes the service find them and ship them with the license files.
   ```
 
 - The holders go where the text's `${COPYRIGHT}` line is (Part D). A text without that line (EPL, LGPL…) gets them above the text.
+- HTML texts from the registry (ICU, EDL-1.0) get the same, as HTML: the holders in a `<pre>` element where `${COPYRIGHT}` is, or right after `<body>` when there is none.
+- A text downloaded from a URL (H2-1.0, GWT…) is left as it was downloaded, and a license with no text has nothing to fill. Their holders go into a file of their own next to it, `<license> - copyright.txt` (`h2-1.0 - copyright.txt`), so no holder is dropped.
 - A library with no holder is listed with its label in words, so the list is complete.
 - A dual-licensed library is listed in each of its licenses' files that is on the list.
-- File names, and which files a folder holds, don't change.
+- File names, and which text files a folder holds, don't change; the only new files are those `- copyright.txt` files.
 
 **Part D: one copyright placeholder**
 
 - The registry's license texts mark where the copyright notice goes with a line holding only `${COPYRIGHT}`. Today each text has its own form (`Copyright <YEAR> <COPYRIGHT HOLDER>`, `Copyright (c) $YEAR $OWNER`, `Copyright (c) [year] [copyright holders]`); the registry change replaces them with this one line.
-- Where the license is on `licenses-copyright.txt`, the line is replaced by the holders (Part C). Everywhere else, the line is removed: no shipped file shows `${COPYRIGHT}` or a `<COPYRIGHT HOLDER>`-style template.
+- Where the license is on `licenses-copyright.txt`, the line is replaced by the holders (Part C). Everywhere else, the line is removed. Once the registry uses the token, no shipped file shows `${COPYRIGHT}` or a `<COPYRIGHT HOLDER>`-style template.
 
 **Part E: `THIRD-PARTY-NOTICES.txt`, NOTICE files only**
 
 - Each folder gets `THIRD-PARTY-NOTICES.txt` when `licenses-notice-file.txt` lists any license. It holds the `NOTICE` file text of each library of the folder whose license is on that list and that has one. Each library has its own section with its own NOTICE:
 
   ```
-  === spring-core (org.springframework:spring-core:6.1.3)
+  ================================================================================
+  spring-core (org.springframework:spring-core:6.1.3)
   NOTICE (META-INF/NOTICE.txt):
   Spring Framework 6.1.3
   Copyright (c) 2002-2024 Pivotal, Inc.
   …
-  === commons-io (commons-io:commons-io:2.15.1)
+
+  ================================================================================
+  commons-io (commons-io:commons-io:2.15.1)
   NOTICE (META-INF/NOTICE.txt):
   Apache Commons IO
   Copyright 2002-2023 The Apache Software Foundation
@@ -112,7 +117,7 @@ This change makes the service find them and ship them with the license files.
   - new metric `license.notices.lookups{outcome}`.
 - **`docs/architecture.md`:** the new module, its row and rules, the request flow, the metric.
 - **Behaviour change for callers:**
-  - in a `FULL` report, once the registry has the lists, each license text on `licenses-copyright.txt` starts with its libraries' holders, and each folder gains `THIRD-PARTY-NOTICES.txt`;
+  - in a `FULL` report, once the registry has the lists, each license text on `licenses-copyright.txt` carries its libraries' holders, and each folder gains `THIRD-PARTY-NOTICES.txt`;
   - `licenses.xml`'s `<url>` changes from the registry path to the file name in the folder, for every report: a tool that resolved it against the registry must read the folder instead;
   - a license text no longer shows its placeholder line, once the registry uses `${COPYRIGHT}`;
   - the summary and the runner are unchanged;
@@ -124,15 +129,16 @@ This change makes the service find them and ship them with the license files.
 - **Manual holders for libraries without sources:** they need a place to keep answers, which the service doesn't have (it stores nothing). It belongs to a later precompute into the license registry, if `NO_SOURCES` needs fixing.
 - **Holders of Apache-2.0 libraries in the Apache text:** Apache-2.0 asks for the NOTICE file, so it starts on `licenses-notice-file.txt` only. Adding it to `licenses-copyright.txt` too is a registry edit, no code.
 - **Failing a build on a missing notice:** the labels are information for reviewers, not violations.
-- **Counts in the summary:** the notices file already gives each library's outcome, and the metric counts them.
+- **Counts in the summary:** the license texts already name each library's outcome, and the metric counts the lookups.
 - **Our own libraries and violations:** we don't ship notices for our own code, and a violation has to be fixed before its notice matters.
 - **Package types other than Maven, Go, npm, PyPI and pub:** 6 of the prototype run's 6,974 versions had another type (cpp, cocoapods), which Artifactory doesn't hold. Another type gets `UNKNOWN`.
 
 ## Rollout note
 
 - The feature is off until the license registry has the two lists. Deploying the service changes nothing before that but `licenses.xml`'s `<url>`.
+- **Deploy the service before the registry change.** A service without this change would ship the `${COPYRIGHT}` line as it is.
 - The license registry change, in its own repository:
   - adds `licenses-copyright.txt` (the prototype's notice and intact groups) and `licenses-notice-file.txt` (its apache group: Apache-2.0, GWT);
-  - replaces each text's own copyright placeholder line with `${COPYRIGHT}` (MIT, MIT-0, 0BSD, BSD-2-Clause, BSD-3-Clause, UPL-1.0 today). Placeholders inside an appendix ("How to apply", as in Apache-2.0, EPL, LGPL) stay: they aren't the notice.
+  - replaces each text's own copyright placeholder line with `${COPYRIGHT}` (MIT, MIT-0, 0BSD, BSD-2-Clause, BSD-3-Clause, UPL-1.0 today), and the sample holder of the HTML texts (ICU.html's IBM line, EDL-1.0.html's Eclipse Foundation line) with `${COPYRIGHT}` on a line of its own, outside any `<p>`. Placeholders inside an appendix ("How to apply", as in Apache-2.0, EPL, LGPL) stay: they aren't the notice.
 - Until the registry uses `${COPYRIGHT}`, a text keeps its old placeholder line, and the holders are written above the text.
 - A name on a list that no library's license matches changes nothing; a license missing from both lists only means its libraries ship without holders or NOTICE, as today.

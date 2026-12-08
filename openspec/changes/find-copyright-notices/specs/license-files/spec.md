@@ -6,7 +6,7 @@ What a finished report's download says about each library's copyright: the holde
 
 ### Requirement: A license text carries the holders of its libraries
 
-For each license text a folder holds whose license requires its holders, the service SHALL write, once, a block naming each library of that folder with that license whose notice was looked up, in the folder's library order. Each library is followed by its copyright lines, or by its label in words when it has none. The block SHALL replace the text's `${COPYRIGHT}` line, or come before the text when it has none.
+For each license text a folder holds whose license requires its holders, the service SHALL write, once, a block naming each library of that folder with that license whose notice was looked up, in the folder's library order. Each library is followed by its copyright lines, or by its label in words when it has none. In a plain registry text, the block SHALL replace the text's `${COPYRIGHT}` line, or come before the text when it has none. In an HTML registry text, it SHALL be HTML-escaped in a `<pre>` element replacing that line, or come right after the `<body>` opening tag when there is none. When the text was downloaded, is missing, or is HTML without either, the block SHALL be written to its own file, `<license> - copyright.txt`, and no holder SHALL be dropped.
 
 #### Scenario: Two MIT libraries
 
@@ -27,6 +27,26 @@ For each license text a folder holds whose license requires its holders, the ser
 
 - **WHEN** a library is MIT and EPL-1.0, and both require their holders
 - **THEN** it is named in both `mit - mit.txt` and `epl-1.0 - epl-1.0.txt`
+
+#### Scenario: An HTML text with the placeholder
+
+- **WHEN** ICU requires its holders, `licenses/ICU.html` has a `${COPYRIGHT}` line, and `icu4j` 74.2 has the holder `Copyright (c) 2016 and later Unicode, Inc. and others.`
+- **THEN** `icu - icu.html` has, in place of that line, a `<pre>` element naming `icu4j` with that holder, HTML-escaped, and is otherwise unchanged
+
+#### Scenario: An HTML text without the placeholder
+
+- **WHEN** an HTML registry text of a listed license has no `${COPYRIGHT}` line
+- **THEN** the `<pre>` element comes right after its `<body>` opening tag
+
+#### Scenario: A downloaded text
+
+- **WHEN** `h2` 2.2.224 is H2-1.0, H2-1.0 requires its holders, and its text was downloaded from a URL
+- **THEN** the downloaded text is written as it came, and `h2-1.0 - copyright.txt` holds the block naming `h2`
+
+#### Scenario: No text at all
+
+- **WHEN** a listed license has no registry entry, or its download failed
+- **THEN** its libraries' block is written to `<license> - copyright.txt`
 
 #### Scenario: A license that requires no holders
 
