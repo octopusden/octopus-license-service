@@ -85,20 +85,25 @@
 
 ## 6. Reading an archive (Decision 6)
 
-- [ ] 6.1 Failing tests for `ArchiveScanner`, on archives built in memory:
-  - [ ] 6.1.1 zip: license files found by name, any case and suffix (`LICENSE.txt`, `licence`, `COPYING.LESSER`, `NOTICE.md`);
-  - [ ] 6.1.2 tar.gz: the same;
-  - [ ] 6.1.3 a directory entry named `LICENSE/` is not a file;
-  - [ ] 6.1.4 an entry over 256 KB is skipped, also when the zip entry's size is unknown;
-  - [ ] 6.1.5 code headers: only code extensions, only the first 40 lines, statements cut at `all rights reserved` and the other endings, trailing ` ,` stripped, distinct per file;
-  - [ ] 6.1.6 code under `test/`, `tests/`, `testdata/`, `vendor/`, `third_party/`, `third-party/`, `node_modules/`, `example/`, `examples/` is skipped;
-  - [ ] 6.1.7 `codeFiles` counts read code files; `withHeader` those with a statement;
-  - [ ] 6.1.8 the tally keeps the 30 most common statements;
-  - [ ] 6.1.9 `codeHeaders = false` reads no code;
-  - [ ] 6.1.10 invalid UTF-8 is replaced, not an error;
-  - [ ] 6.1.11 a broken archive or a stream cut mid-body throws one typed exception the reader turns into a failed read.
-- [ ] 6.2 Implement `impl/reading/ArchiveScanner.kt` and its data classes.
-- [ ] 6.3 Confirm the tests pass.
+- [x] 6.1 Failing tests for `ArchiveScanner`, on archives built in memory:
+  - [x] 6.1.1 zip: license files found by name, any case and suffix (`LICENSE.txt`, `licence`, `COPYING.LESSER`, `NOTICE.md`);
+  - [x] 6.1.2 tar.gz: the same;
+  - [x] 6.1.3 a directory entry named `LICENSE/` is not a file;
+  - [x] 6.1.4 an entry over 256 KB is skipped, also when the zip entry's size is unknown;
+  - [x] 6.1.5 code headers: only code extensions, only the first 40 lines, statements cut at `all rights reserved` and the other endings, trailing ` ,` stripped, distinct per file;
+  - [x] 6.1.6 code under `test/`, `tests/`, `testdata/`, `vendor/`, `third_party/`, `third-party/`, `node_modules/`, `example/`, `examples/` is skipped;
+  - [x] 6.1.7 `codeFiles` counts read code files; `withHeader` those with a statement;
+  - [x] 6.1.8 the tally keeps the 30 most common statements;
+  - [x] 6.1.9 `codeHeaders = false` reads no code;
+  - [x] 6.1.10 invalid UTF-8 is replaced, not an error;
+  - [x] 6.1.11 a broken archive or a stream cut mid-body throws one typed exception the reader turns into a failed read.
+  - [x] 6.1.12 `src/License.java` is a license file, as in the prototype: its name rule allows any suffix after `.`. My first test expected otherwise; kept for parity, and pinned (added on review).
+  - [x] 6.1.13 a body with no zip entry is unreadable: `ZipInputStream` reads an HTML error page as an empty zip, which would have given `NO_SOURCES` (added on review).
+  - [x] 6.1.14 tally ties in alphabetical order, not the prototype's first-seen order, so entry order can't change the answer (added on review).
+- [x] 6.2 Implement `impl/reading/ArchiveScanner.kt` and its data classes (`ArchiveFormat`, `ArchiveUnreadable`).
+  - [x] 6.2.1 tar is read with `commons-compress` 1.28.0 (`commons-compress.version` in `gradle.properties`); zip and gzip stay on the JDK. Decision 6 and the proposal's affected areas updated (added on review).
+  - [x] 6.2.2 `CopyrightLines.lines` splits as Python's `splitlines()`, shared by the statements and the 40-line head (added on review).
+- [x] 6.3 Confirm the tests pass. `ArchiveScannerTest` 17 (zip and tar.gz for each rule), green; `:license-notices:check` green (103 tests in the module).
 
 ## 7. Locating and reading a package (Decisions 7, 9)
 

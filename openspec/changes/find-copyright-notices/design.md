@@ -98,6 +98,7 @@ internal object NoticeDecider { fun decide(reading: PackageReading): CopyrightNo
 
 // impl/reading/ (pure over a stream)
 internal enum class ArchiveFormat { ZIP, TAR_GZ }
+internal class ArchiveUnreadable(cause: Exception) : IOException
 internal object ArchiveScanner { fun scan(stream: InputStream, format: ArchiveFormat, codeHeaders: Boolean): ArchiveContents }
 internal data class TextFile(val path: String, val text: String)
 internal data class ArchiveContents(val licenseFiles: List<TextFile>, val headers: HeaderTally?)
@@ -191,6 +192,10 @@ Shared by both layers (`CopyrightLines`, `HolderWords`):
     - only the tally of statements is kept, never the lines themselves.
 - **256 KB cap per file:** an entry is read up to 256 KB + 1 byte and skipped when larger. A zip stream often doesn't know an entry's size before reading it. Code files are counted only when read.
 - Text is decoded as UTF-8, with replacement characters.
+- **Tar through `commons-compress`**, the module's one library: the JDK reads zip and gzip but not tar, and the tars of npm, pub and sdist use pax and GNU long names, which a hand-written reader would have to cover.
+- The tally keeps the 30 most common statements, ties in alphabetical order (the prototype kept the first seen), so the answer doesn't depend on entry order.
+- Any I/O error while walking the body becomes one `ArchiveUnreadable`. A body with no zip entry at all counts too: `ZipInputStream` reads a body that isn't a zip as an empty one.
+- The name rule is the prototype's, quirks included: `src/License.java` is a license file.
 - **No HTTP Range.** The prototype read jars by Range (central directory, then the license entries). A stream needs no seeking and no Go workaround (Go remotes ignore Range), at the cost of downloading whole jars. Range reads are deferred to a `TD-NNN` record, to pick up if the parity run's bytes hurt.
 - Memory per read: the kept texts (license files ≤ 256 KB each, usually a few KB) and the tally. Nothing is held per archive byte.
 

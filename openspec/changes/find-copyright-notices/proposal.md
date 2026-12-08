@@ -102,7 +102,7 @@ This change makes the service find them and ship them with the license files.
 ## Affected areas
 
 - **New module `engine/notices` (`:license-notices`):**
-  - depends on `:license-evaluation` (its model, and through it the inventory's and the policy's);
+  - depends on `:license-evaluation` (its model, and through it the inventory's and the policy's), and on `commons-compress` to read tar;
   - never on `core`, `server`, Spring or `:license-files`.
 - **`:license-policy-registry`:** reads `licenses-copyright.txt` and `licenses-notice-file.txt` into `LicensePolicy`, which answers whether a license requires its holders, its NOTICE file, or neither.
 - **`:license-files`:**

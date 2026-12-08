@@ -37,13 +37,15 @@ internal object CopyrightLines {
      */
     fun of(text: String): List<String> {
         val gnu = GNU_TEXT.containsMatchIn(text)
-        return text
-            .split(LINE_BREAK)
+        return lines(text)
             .mapNotNull { LINE.matchEntire(it)?.groupValues?.get(1) }
             .map { it.replace(WHITESPACE, " ").trim() }
             .filter { namesSomeone(it) && !(gnu && FOUNDATION.containsMatchIn(it)) }
             .distinct()
     }
+
+    /** The lines of [text] as Python's `str.splitlines()` gives them: no empty line after a last line break. */
+    fun lines(text: String): List<String> = text.split(LINE_BREAK).let { if (it.last().isEmpty()) it.dropLast(1) else it }
 
     /** Not a template, a sentence of the license's own wording, or a copyright sign with years alone. */
     fun namesSomeone(statement: String): Boolean =
