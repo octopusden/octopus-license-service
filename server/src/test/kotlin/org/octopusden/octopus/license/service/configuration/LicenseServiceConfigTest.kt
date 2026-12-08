@@ -43,6 +43,11 @@ class LicenseServiceConfigTest {
             "license-service.license-registry.project",
             "license-service.license-registry.repository",
             "license-service.ownership.internal-groups",
+            "license-service.notices.repositories.maven",
+            "license-service.notices.repositories.npm",
+            "license-service.notices.repositories.golang",
+            "license-service.notices.repositories.pypi",
+            "license-service.notices.repositories.pub",
         ],
     )
     @DisplayName("without a required setting the service does not start, and says which property is missing")
@@ -260,7 +265,12 @@ class LicenseServiceConfigTest {
         withAllSettings().run { context ->
             assertEquals(1, context.getBeansOfType(CopyrightNoticeFinder::class.java).size)
             assertEquals(
-                NoticesProperties(readThreads = 16, cacheSize = 20_000, readTimeout = Duration.ofMinutes(2)),
+                NoticesProperties(
+                    readThreads = 16,
+                    cacheSize = 20_000,
+                    readTimeout = Duration.ofMinutes(2),
+                    repositories = SAMPLE_REPOSITORIES,
+                ),
                 context.getBean(LicenseServiceProperties::class.java).notices,
             )
         }
@@ -276,7 +286,7 @@ class LicenseServiceConfigTest {
                 "license-service.notices.read-timeout=PT30S",
             ).run { context ->
                 assertEquals(
-                    NoticesProperties(4, 100, Duration.ofSeconds(30)),
+                    NoticesProperties(4, 100, Duration.ofSeconds(30), SAMPLE_REPOSITORIES),
                     context.getBean(LicenseServiceProperties::class.java).notices,
                 )
             }
@@ -303,6 +313,8 @@ class LicenseServiceConfigTest {
     class PropertiesConfig
 
     private companion object {
+        val SAMPLE_REPOSITORIES = NoticesRepositoriesProperties("maven-sample", "npm-sample", "go-sample", "pypi-sample", "pub-sample")
+
         val REQUIRED =
             arrayOf(
                 "components-registry-service.url=http://localhost:1",
@@ -314,6 +326,11 @@ class LicenseServiceConfigTest {
                 "license-service.license-registry.repository=sample-license-registry",
                 "license-service.ownership.internal-groups=org.example",
                 "license-service.ownership.own-repository-prefixes=rnd-",
+                "license-service.notices.repositories.maven=maven-sample",
+                "license-service.notices.repositories.npm=npm-sample",
+                "license-service.notices.repositories.golang=go-sample",
+                "license-service.notices.repositories.pypi=pypi-sample",
+                "license-service.notices.repositories.pub=pub-sample",
             )
     }
 }

@@ -220,6 +220,7 @@
 - [x] 11.2 Implement: `LicenseServiceProperties.notices` (`NoticesProperties`, also in `application.yaml`), the finder bean, the generator change.
   - [x] 11.2.1 the finder and its read pool live in their own `NoticesConfig`, as `OwnershipConfig` and `AssessmentConfig` do: in `LicenseServiceConfig` they put it over detekt's function limit (added on review).
   - [x] 11.2.2 `NoticeLookupMetrics` counts `license.notices.lookups{outcome}` and logs each failed read once with its problem, settling Decision 9's log line (9.1.8) (added on review).
+  - [x] 11.2.3 the repository of each package type is `license-service.notices.repositories.<type>`, required from Spring Cloud Config, not hard-coded; `ArchiveLocator` takes them as `PackageRepositories`; the service doesn't start without one, naming it (added on review).
 - [x] 11.3 Confirm `./gradlew build` passes. Server: `EvaluatingLicenseReportGeneratorTest` +2, `LicenseServiceConfigTest` +2, `NoticeLookupMetricsTest` 1; `:license-service:check` green (137 tests); `./gradlew build` successful.
 
 ## 12. Parity with the prototype (Decision 14)

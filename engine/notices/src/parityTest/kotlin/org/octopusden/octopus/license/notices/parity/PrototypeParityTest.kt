@@ -14,6 +14,7 @@ import org.octopusden.octopus.license.notices.impl.rules.HolderWords
 import org.octopusden.octopus.license.notices.model.CopyrightNotice
 import org.octopusden.octopus.license.notices.model.Lookup
 import org.octopusden.octopus.license.notices.model.NoticeOutcome
+import org.octopusden.octopus.license.notices.model.PackageRepositories
 import java.io.File
 import java.io.FilterInputStream
 import java.io.InputStream
@@ -47,7 +48,8 @@ class PrototypeParityTest {
         val started = System.nanoTime()
         val found =
             try {
-                CachingCopyrightNoticeFinder(PackageReader(ArchiveLocator(archives), archives)::read, sample.size, pool) { lookups += it }
+                val read = PackageReader(ArchiveLocator(archives, PROTOTYPE_REPOSITORIES), archives)::read
+                CachingCopyrightNoticeFinder(read, sample.size, pool) { lookups += it }
                     .find(sample.map { PackageId.parse(it.getValue("purl")) as PackageId.Purl }.toSet())
             } finally {
                 pool.shutdownNow()
@@ -209,6 +211,9 @@ class PrototypeParityTest {
     private companion object {
         const val SEED = 3248
         const val READ_THREADS = 16
+
+        // The repositories the prototype read, so its answers are comparable.
+        val PROTOTYPE_REPOSITORIES = PackageRepositories("maven-virtual", "npm", "go-virtual", "pypi", "pub-virtual")
         const val MEGABYTE = 1024 * 1024
         val READ_TIMEOUT: Duration = Duration.ofMinutes(2)
         val TYPES = setOf("maven", "npm", "golang", "pypi", "pub")

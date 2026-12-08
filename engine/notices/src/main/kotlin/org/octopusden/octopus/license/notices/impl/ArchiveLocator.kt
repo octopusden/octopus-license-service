@@ -3,6 +3,7 @@ package org.octopusden.octopus.license.notices.impl
 import org.octopusden.octopus.license.inventory.model.PackageId
 import org.octopusden.octopus.license.notices.impl.port.PackageArchives
 import org.octopusden.octopus.license.notices.impl.reading.ArchiveFormat
+import org.octopusden.octopus.license.notices.model.PackageRepositories
 
 /** An archive by its path from the Artifactory root URL. */
 internal data class ArchivePath(
@@ -23,13 +24,17 @@ internal data class Located(
 )
 
 /**
- * Where each package type lives in Artifactory (design, Decision 7). PyPI and pub list their files in an
- * index, read here; every other path is built from the purl alone. Never answers a path off the Artifactory
- * API, so the token can't be sent elsewhere by an index's link.
+ * Where each package type lives in Artifactory, in its configured repository (design, Decision 7). PyPI and
+ * pub list their files in an index, read here; every other path is built from the purl alone. Never answers
+ * a path off the Artifactory API, so the token can't be sent elsewhere by an index's link.
  */
 internal class ArchiveLocator(
     private val archives: PackageArchives,
+    private val repositories: PackageRepositories,
 ) {
+    private val pypiApi = "api/pypi/${repositories.pypi}/"
+    private val pubApi = "api/pub/${repositories.pub}/"
+
     /**
      * Null when Artifactory doesn't hold the type, or its index doesn't list the version.
      *
@@ -40,7 +45,7 @@ internal class ArchiveLocator(
         val version = PercentDecoding.decode(purl.version)
         return when (purl.type) {
             PackageId.MAVEN -> maven(name, version)
-            "npm" -> Located(listOf(ArchivePath("api/npm/npm/$name/-/${name.substringAfterLast('/')}-$version.tgz", ArchiveFormat.TAR_GZ)))
+            "npm" -> npm(name, version)
             "golang" -> golang(name, version)
             "pypi" -> pypi(name, version)
             "pub" -> pub(name, version)
@@ -54,11 +59,19 @@ internal class ArchiveLocator(
     ): Located {
         val group = name.substringBefore('/')
         val artifact = name.substringAfter('/')
-        val base = "maven-virtual/${group.replace('.', '/')}/$artifact/$version/$artifact-$version"
+        val base = "${repositories.maven}/${group.replace('.', '/')}/$artifact/$version/$artifact-$version"
         return Located(
             listOf(ArchivePath("$base.jar", ArchiveFormat.ZIP), ArchivePath("$base.aar", ArchiveFormat.ZIP)),
             ArchivePath("$base-sources.jar", ArchiveFormat.ZIP),
         )
+    }
+
+    private fun npm(
+        name: String,
+        version: String,
+    ): Located {
+        val tarball = "${name.substringAfterLast('/')}-$version.tgz"
+        return Located(listOf(ArchivePath("api/npm/${repositories.npm}/$name/-/$tarball", ArchiveFormat.TAR_GZ)))
     }
 
     private fun golang(
@@ -66,14 +79,15 @@ internal class ArchiveLocator(
         version: String,
     ): Located {
         val tagged = if (version.startsWith("v")) version else "v$version"
-        return Located(listOf(ArchivePath("api/go/go-virtual/${goEscape(module)}/@v/${goEscape(tagged)}.zip", ArchiveFormat.ZIP)))
+        val path = "api/go/${repositories.golang}/${goEscape(module)}/@v/${goEscape(tagged)}.zip"
+        return Located(listOf(ArchivePath(path, ArchiveFormat.ZIP)))
     }
 
     private fun pypi(
         name: String,
         version: String,
     ): Located? {
-        val index = "$PYPI_API" + "simple/${name.replace(PYPI_SEPARATORS, "-").lowercase()}/"
+        val index = pypiApi + "simple/${name.replace(PYPI_SEPARATORS, "-").lowercase()}/"
         val page = text(index) ?: return null
         val stem = name.split(PYPI_SEPARATORS).joinToString("[-_.]+") { Regex.escape(it) }
         val file = Regex("/$stem-${Regex.escape(version)}(-|\\.tar\\.gz|\\.zip)", RegexOption.IGNORE_CASE)
@@ -81,7 +95,7 @@ internal class ArchiveLocator(
             .findAll(page)
             .map { it.groupValues[1] }
             .filter { file.containsMatchIn(it) }
-            .mapNotNull { href -> rootRelative(href, index, PYPI_API)?.let { path -> format(path)?.let { ArchivePath(path, it) } } }
+            .mapNotNull { href -> rootRelative(href, index, pypiApi)?.let { path -> format(path)?.let { ArchivePath(path, it) } } }
             .sortedBy { !it.path.endsWith(".whl") }
             .firstOrNull()
             ?.let { Located(listOf(it)) }
@@ -91,21 +105,19 @@ internal class ArchiveLocator(
         name: String,
         version: String,
     ): Located? {
-        val json = text("${PUB_API}api/packages/$name") ?: return null
+        val json = text("${pubApi}api/packages/$name") ?: return null
         // The version's archive_url, by its Artifactory form `…/versions/<version>.tar.gz`, so no JSON parser is needed.
         return ARCHIVE_URL
             .findAll(json)
             .map { it.groupValues[1] }
             .firstOrNull { PercentDecoding.decode(it).endsWith("/versions/$version.tar.gz") }
-            ?.let { rootRelative(it, PUB_API, PUB_API) }
+            ?.let { rootRelative(it, pubApi, pubApi) }
             ?.let { Located(listOf(ArchivePath(it, ArchiveFormat.TAR_GZ))) }
     }
 
     private fun text(path: String) = archives.open(path)?.use { String(it.readBytes(), Charsets.UTF_8) }
 
     private companion object {
-        const val PYPI_API = "api/pypi/pypi/"
-        const val PUB_API = "api/pub/pub-virtual/"
         val PYPI_SEPARATORS = Regex("[-_.]+")
         val HREF = Regex("""href="([^"#]+)""")
         val ARCHIVE_URL = Regex(""""archive_url"\s*:\s*"([^"]+)"""")

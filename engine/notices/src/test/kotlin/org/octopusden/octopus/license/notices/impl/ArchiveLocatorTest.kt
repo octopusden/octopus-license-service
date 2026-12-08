@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.octopusden.octopus.license.inventory.model.PackageId
 import org.octopusden.octopus.license.notices.impl.reading.ArchiveFormat
+import org.octopusden.octopus.license.notices.model.PackageRepositories
 import java.io.IOException
 
 /** Expected paths are the prototype's `locate` answers, written root-relative (design, Decision 7). */
@@ -15,8 +16,34 @@ internal class ArchiveLocatorTest {
         purl: String,
         files: Map<String, String> = emptyMap(),
         failing: Set<String> = emptySet(),
-    ) = ArchiveLocator(InMemoryPackageArchives(files.mapValues { it.value.toByteArray() }, failing))
+        repositories: PackageRepositories = REPOSITORIES,
+    ) = ArchiveLocator(InMemoryPackageArchives(files.mapValues { it.value.toByteArray() }, failing), repositories)
         .locate(PackageId.parse(purl) as PackageId.Purl)
+
+    @Test
+    @DisplayName("each type is read from its configured repository")
+    fun configuredRepositories() {
+        val custom = PackageRepositories("m2", "npm-remote", "go-remote", "pypi-remote", "pub-remote")
+        val pypiIndex = """<a href="../../packages/aa/six-1.16.0-py2.py3-none-any.whl">x</a>"""
+        val pubJson = """{"versions":[{"archive_url":"https://host/artifactory/api/pub/pub-remote/packages/path/versions/1.3.0.tar.gz"}]}"""
+        val files = mapOf("api/pypi/pypi-remote/simple/six/" to pypiIndex, "api/pub/pub-remote/api/packages/path" to pubJson)
+        assertEquals(
+            listOf(
+                "m2/junit/junit/4.13/junit-4.13.jar",
+                "api/npm/npm-remote/is-number/-/is-number-7.0.0.tgz",
+                "api/go/go-remote/github.com/pkg/errors/@v/v0.9.1.zip",
+                "api/pypi/pypi-remote/packages/aa/six-1.16.0-py2.py3-none-any.whl",
+                "api/pub/pub-remote/packages/path/versions/1.3.0.tar.gz",
+            ),
+            listOf(
+                "pkg:maven/junit/junit@4.13",
+                "pkg:npm/is-number@7.0.0",
+                "pkg:golang/github.com/pkg/errors@v0.9.1",
+                "pkg:pypi/six@1.16.0",
+                "pkg:pub/path@1.3.0",
+            ).map { locate(it, files, repositories = custom)?.pkg?.first()?.path },
+        )
+    }
 
     @Test
     @DisplayName("maven: the jar, else the aar, and the sources jar beside them; nothing is opened to locate")

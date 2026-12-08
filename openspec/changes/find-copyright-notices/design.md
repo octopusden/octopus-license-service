@@ -202,20 +202,20 @@ Shared by both layers (`CopyrightLines`, `HolderWords`):
 
 ### 7. Where each package type is read from
 
-`ArchiveLocator`, through the Artifactory root URL:
+`ArchiveLocator`, through the Artifactory root URL. Each type's repository is a setting, `license-service.notices.repositories.<maven|npm|golang|pypi|pub>`, from Spring Cloud Config like `ownership`: the names are the company's Artifactory layout, so none is in the code, and the service doesn't start without all five. The table uses the prototype's (`maven-virtual`, `npm`, `go-virtual`, `pypi`, `pub-virtual`):
 
 | Type | Package | Sources |
 |---|---|---|
 | maven | `maven-virtual/<group as path>/<artifact>/<v>/<artifact>-<v>.jar`, else `.aar` (first that exists) | the same with `-sources.jar`; none if absent |
 | npm | `api/npm/npm/<name>/-/<last segment of name>-<v>.tgz` | the package |
 | golang | `api/go/go-virtual/<escaped module>/@v/<escaped v>.zip`; escape: each capital → `!` + lower-case; `v` prefixed if missing | the package |
-| pypi | `api/pypi/pypi/simple/<project normalised: [-_.]+ → -, lower>/` index; the files whose name matches `<name with - as [-_]>-<v>(-\|.tar.gz\|.zip)`, wheel first | the package |
+| pypi | `api/pypi/pypi/simple/<project normalised: [-_.]+ → -, lower>/` index; the files whose name matches `<name, each run of -_. as [-_.]+>-<v>(-\|.tar.gz\|.zip)`, wheel first | the package |
 | pub | `api/pub/pub-virtual/api/packages/<name>` JSON; `archive_url` of the version, its path | the package |
 
 - The name and version are URL-decoded from the purl first.
 - "Exists" for Maven is the open itself: the reader opens `.jar` and, on 404, `.aar`. There is no separate `HEAD`.
 - Any other type: `Located` is null, giving `UNKNOWN`. Docker image layers and OS packages are never counted (evaluation), so they never get here.
-- PyPI: the name's `-` matches `-` or `_` in a file name. The prototype's pattern escaped `-` before swapping it, so it never matched a hyphenated name (`dbus-python`, `gyp-next` were "version not in the index"); the port matches them.
+- PyPI: `-`, `_` and `.` in the name match one another in a file name, as PEP 503 normalises them (`zope.interface` → `zope_interface-7.0-….whl`). The prototype's pattern escaped `-` before swapping it, so it never matched a hyphenated name (`dbus-python`, `gyp-next` were "version not in the index"); the port matches them.
 - PyPI files other than `.whl`, `.zip` and `.tar.gz` are not read.
 - pub: the version's `archive_url` is the one ending `/versions/<version>.tar.gz`, Artifactory's form, found with a regex: the module has no JSON parser.
 - A link off the Artifactory API (another host, or outside the type's API path) is never followed, so the token can't be sent elsewhere.
@@ -311,7 +311,7 @@ writer.write(assessment, policy, downloader.download(writer.textsToDownload(asse
 ```
 
 - `CHECK` is unchanged.
-- The finder is built in its own `NoticesConfig` from the main Artifactory's URL and token and the new `license-service.notices.*` settings (`read-threads` 16, `cache-size` 20000, `read-timeout` PT2M), with its read pool, shut down with the context.
+- The finder is built in its own `NoticesConfig` from the main Artifactory's URL and token and the new `license-service.notices.*` settings (`read-threads` 16, `cache-size` 20000, `read-timeout` PT2M; `repositories.*` required, Decision 7), with its read pool, shut down with the context.
 
 ### 14. Parity with the prototype
 

@@ -26,7 +26,7 @@ internal class PackageReaderTest {
         failing: Set<String> = emptySet(),
     ): Pair<PackageReading, List<String>> {
         val archives = InMemoryPackageArchives(files, failing)
-        val reading = PackageReader(ArchiveLocator(archives), archives).read(PackageId.parse(purl) as PackageId.Purl)
+        val reading = PackageReader(ArchiveLocator(archives, REPOSITORIES), archives).read(PackageId.parse(purl) as PackageId.Purl)
         return reading to archives.opened
     }
 

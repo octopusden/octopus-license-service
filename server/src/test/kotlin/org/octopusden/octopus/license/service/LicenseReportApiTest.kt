@@ -79,6 +79,11 @@ import java.util.zip.ZipInputStream
         "license-service.license-registry.project=SAMPLE",
         "license-service.license-registry.repository=sample-license-registry",
         "license-service.ownership.internal-groups=org.example",
+        "license-service.notices.repositories.maven=maven-sample",
+        "license-service.notices.repositories.npm=npm-sample",
+        "license-service.notices.repositories.golang=golang-sample",
+        "license-service.notices.repositories.pypi=pypi-sample",
+        "license-service.notices.repositories.pub=pub-sample",
         "license-service.ownership.own-repository-prefixes=rnd-",
     ],
 )

@@ -161,3 +161,17 @@ The service SHALL keep the notice of a library version it has read and reuse it 
 
 - **WHEN** two reports one after the other both need `pkg:maven/org.slf4j/slf4j-api@2.0.9`
 - **THEN** its package is read once
+
+### Requirement: Each package type is read from its configured repository
+
+The service SHALL read each package type's archives from the Artifactory repository set for it in `license-service.notices.repositories` (`maven`, `npm`, `golang`, `pypi`, `pub`), and SHALL NOT start without any of the five; the startup error SHALL name the missing setting.
+
+#### Scenario: A Maven library
+
+- **WHEN** `license-service.notices.repositories.maven` is `maven-virtual` and `pkg:maven/junit/junit@4.13` is looked up
+- **THEN** its jar is read from `maven-virtual/junit/junit/4.13/junit-4.13.jar`
+
+#### Scenario: A repository not set
+
+- **WHEN** `license-service.notices.repositories.pub` is empty
+- **THEN** the service does not start, and its error names `license-service.notices.repositories.pub`

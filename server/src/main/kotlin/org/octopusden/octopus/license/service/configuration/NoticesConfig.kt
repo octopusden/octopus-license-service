@@ -4,6 +4,7 @@ import io.micrometer.core.instrument.MeterRegistry
 import org.octopusden.octopus.license.inventory.model.ArtifactoryAccess
 import org.octopusden.octopus.license.notices.CopyrightNoticeFinder
 import org.octopusden.octopus.license.notices.impl.CachingCopyrightNoticeFinder
+import org.octopusden.octopus.license.notices.model.PackageRepositories
 import org.octopusden.octopus.license.service.service.impl.NoticeLookupMetrics
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -39,9 +40,24 @@ class NoticesConfig(
                 requireNotNull(artifactory.url?.takeIf { it.isNotBlank() }) { "artifactory.url is not set" },
                 requireNotNull(artifactory.token?.takeIf { it.isNotBlank() }) { "artifactory.token is not set" },
             ),
+            repositories(properties.notices.repositories),
             properties.notices.readTimeout,
             properties.notices.cacheSize,
             noticeReadPool,
             NoticeLookupMetrics(meterRegistry)::record,
         )
+
+    private fun repositories(settings: NoticesRepositoriesProperties) =
+        PackageRepositories(
+            required(settings.maven, "maven"),
+            required(settings.npm, "npm"),
+            required(settings.golang, "golang"),
+            required(settings.pypi, "pypi"),
+            required(settings.pub, "pub"),
+        )
+
+    private fun required(
+        value: String?,
+        type: String,
+    ) = requireNotNull(value?.trim()?.takeIf { it.isNotEmpty() }) { "license-service.notices.repositories.$type is not set" }
 }

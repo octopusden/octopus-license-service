@@ -50,11 +50,26 @@ data class LicenseServiceProperties(
  * Artifactory whatever the number of generation threads.
  * @param cacheSize how many library versions' notices are kept; a released version's never change.
  * @param readTimeout how long one archive's read may take, its body included; past it, the version is `UNKNOWN`.
+ * @param repositories the Artifactory repositories each package type is read from.
  */
 data class NoticesProperties(
     val readThreads: Int = 16,
     val cacheSize: Int = 20_000,
     val readTimeout: Duration = Duration.ofMinutes(2),
+    val repositories: NoticesRepositoriesProperties = NoticesRepositoriesProperties(),
+)
+
+/**
+ * The Artifactory repository each package type is read from, by name: from Spring Cloud Config, since
+ * they are the company's Artifactory layout. Each is required; nullable only so its absence is reported
+ * by name at startup.
+ */
+data class NoticesRepositoriesProperties(
+    val maven: String? = null,
+    val npm: String? = null,
+    val golang: String? = null,
+    val pypi: String? = null,
+    val pub: String? = null,
 )
 
 /**

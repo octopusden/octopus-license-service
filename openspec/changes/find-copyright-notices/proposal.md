@@ -113,7 +113,7 @@ This change makes the service find them and ship them with the license files.
   - depends on `:license-notices` (its model only).
 - **`server`:**
   - `EvaluatingLicenseReportGenerator` finds the notices between the evaluation and the files, for `FULL` only;
-  - wiring and settings for the lookup (parallel reads, cache size);
+  - wiring and settings for the lookup (parallel reads, cache size, and the Artifactory repository of each package type, required from Spring Cloud Config);
   - new metric `license.notices.lookups{outcome}`.
 - **`docs/architecture.md`:** the new module, its row and rules, the request flow, the metric.
 - **Behaviour change for callers:**
@@ -136,6 +136,7 @@ This change makes the service find them and ship them with the license files.
 ## Rollout note
 
 - The feature is off until the license registry has the two lists. Deploying the service changes nothing before that but `licenses.xml`'s `<url>`.
+- **Spring Cloud Config's `license-service.yml` gets `license-service.notices.repositories` first** (`maven`, `npm`, `golang`, `pypi`, `pub`: today `maven-virtual`, `npm`, `go-virtual`, `pypi`, `pub-virtual`). Without them the service doesn't start.
 - **Deploy the service before the registry change.** A service without this change would ship the `${COPYRIGHT}` line as it is.
 - The license registry change, in its own repository:
   - adds `licenses-copyright.txt` (the prototype's notice and intact groups) and `licenses-notice-file.txt` (its apache group: Apache-2.0, GWT);

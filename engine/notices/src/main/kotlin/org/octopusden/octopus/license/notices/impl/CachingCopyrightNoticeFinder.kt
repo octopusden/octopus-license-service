@@ -9,6 +9,7 @@ import org.octopusden.octopus.license.notices.impl.rules.NoticeDecider
 import org.octopusden.octopus.license.notices.model.CopyrightNotice
 import org.octopusden.octopus.license.notices.model.Lookup
 import org.octopusden.octopus.license.notices.model.LookupOutcome
+import org.octopusden.octopus.license.notices.model.PackageRepositories
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
@@ -35,12 +36,15 @@ class CachingCopyrightNoticeFinder internal constructor(
 
     constructor(
         access: ArtifactoryAccess,
+        repositories: PackageRepositories,
         readTimeout: Duration,
         cacheSize: Int,
         pool: ExecutorService,
         listener: (Lookup) -> Unit,
     ) : this(
-        ArtifactoryPackageArchives(access, readTimeout).let { archives -> PackageReader(ArchiveLocator(archives), archives)::read },
+        ArtifactoryPackageArchives(access, readTimeout).let { archives ->
+            PackageReader(ArchiveLocator(archives, repositories), archives)::read
+        },
         cacheSize,
         pool,
         listener,
