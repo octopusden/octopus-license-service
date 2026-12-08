@@ -63,23 +63,25 @@
 
 ## 5. Own license files and the decision (Decisions 3, 5)
 
-- [ ] 5.1 Failing tests for `OwnLicenseFiles` and `NoticeDecider`:
-  - [ ] 5.1.1 own files: depth ≤ shallowest + 1; a root `LICENSE` with `META-INF/LICENSE` keeps both; a `third_party/x/y/LICENSE` is dropped;
-  - [ ] 5.1.2 license files name a holder → `LICENSE_FILES`, holders in file order, distinct;
-  - [ ] 5.1.3 cross-check adds an uncovered header holder at ≥ 1/5 of all code files;
-  - [ ] 5.1.4 cross-check doesn't add one under 1/5 of all code files, even at ≥ 1/5 of those with a header;
-  - [ ] 5.1.5 cross-check doesn't add a covered holder;
-  - [ ] 5.1.6 the sum counts covered statements, not files (two statements in one file count twice);
-  - [ ] 5.1.7 `addedFromHeaders` holds exactly the added ones, after the license-file holders;
-  - [ ] 5.1.8 no license-file holder, header holders → `SOURCE_HEADERS`;
-  - [ ] 5.1.9 neither, sources with code files → `NONE_IN_SOURCES`;
-  - [ ] 5.1.10 neither, package read, no sources or no code file → `NO_SOURCES`;
-  - [ ] 5.1.11 package not read → `UNKNOWN`;
-  - [ ] 5.1.12 failed read with license-file holders: `LICENSE_FILES`, no cross-check;
-  - [ ] 5.1.13 failed read, nothing found → `UNKNOWN`, even when the package was read;
-  - [ ] 5.1.14 `NOTICE` files kept for every outcome, labels included; a deep `NOTICE` is not.
-- [ ] 5.2 Implement `impl/rules/OwnLicenseFiles.kt`, `impl/rules/NoticeDecider.kt`.
-- [ ] 5.3 Confirm the tests pass.
+- [x] 5.1 Failing tests for `OwnLicenseFiles` and `NoticeDecider`:
+  - [x] 5.1.1 own files: depth ≤ shallowest + 1; a root `LICENSE` with `META-INF/LICENSE` keeps both; a `third_party/x/y/LICENSE` is dropped;
+  - [x] 5.1.2 license files name a holder → `LICENSE_FILES`, holders in file order, distinct;
+  - [x] 5.1.3 cross-check adds an uncovered header holder at ≥ 1/5 of all code files;
+  - [x] 5.1.4 cross-check doesn't add one under 1/5 of all code files, even at ≥ 1/5 of those with a header;
+  - [x] 5.1.5 cross-check doesn't add a covered holder;
+  - [x] 5.1.6 the sum counts covered statements, not files (two statements in one file count twice);
+  - [x] 5.1.7 `addedFromHeaders` holds exactly the added ones, after the license-file holders;
+  - [x] 5.1.8 no license-file holder, header holders → `SOURCE_HEADERS`;
+  - [x] 5.1.9 neither, sources with code files → `NONE_IN_SOURCES`;
+  - [x] 5.1.10 neither, package read, no sources or no code file → `NO_SOURCES`;
+  - [x] 5.1.11 package not read → `UNKNOWN`;
+  - [x] 5.1.12 failed read with license-file holders: `LICENSE_FILES`, no cross-check;
+  - [x] 5.1.13 failed read, nothing found → `UNKNOWN`, even when the package was read;
+  - [x] 5.1.14 `NOTICE` files kept for every outcome, labels included; a deep `NOTICE` is not. Unlike the prototype, which counted every `NOTICE` file of the package, copied code's included.
+  - [x] 5.1.15 a failed read is `UNKNOWN` even beside code read that names nobody: the spec gives "a read failed" to `UNKNOWN`, and "none in the sources" claims every read answered. Pinned by its own test (added on review).
+  - [x] 5.1.16 worked example of `design.md` (spring-core) as a test, end to end through the decider (added on review).
+- [x] 5.2 Implement `impl/rules/OwnLicenseFiles.kt`, `impl/rules/NoticeDecider.kt`; `impl/reading/PackageReading.kt` (`TextFile`, `ArchiveContents`, `PackageReading`) added here, as their first user.
+- [x] 5.3 Confirm the tests pass. `OwnLicenseFilesTest` 4, `NoticeDeciderTest` 15, green; `:license-notices:check` green (86 tests in the module).
 
 ## 6. Reading an archive (Decision 6)
 
