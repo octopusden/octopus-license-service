@@ -22,10 +22,13 @@ internal data class ArchiveContents(
  * @param pkg null when the package was not found or not read.
  * @param sources the archive its code was read from: the `-sources.jar` of a Maven library, the
  * package itself for any other; null when there is none or it was not read.
- * @param failed a read failed, not for a 404: the notice is decided from what was read, never kept.
+ * @param problem why a read failed (not for a 404), naming its path; the notice is decided from what was
+ * read, and never kept.
  */
 internal data class PackageReading(
     val pkg: ArchiveContents?,
     val sources: ArchiveContents?,
-    val failed: Boolean = false,
-)
+    val problem: String? = null,
+) {
+    val failed get() = problem != null
+}

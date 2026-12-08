@@ -1,6 +1,7 @@
 package org.octopusden.octopus.license.notices.impl
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.octopusden.octopus.license.inventory.model.PackageId
@@ -27,6 +28,15 @@ internal class PackageReaderTest {
         val archives = InMemoryPackageArchives(files, failing)
         val reading = PackageReader(ArchiveLocator(archives), archives).read(PackageId.parse(purl) as PackageId.Purl)
         return reading to archives.opened
+    }
+
+    private fun assertFailed(
+        expected: PackageReading,
+        reading: PackageReading,
+    ) {
+        val problem = requireNotNull(reading.problem) { "a failed reading should carry its problem" }
+        assertEquals(expected, reading.copy(problem = null))
+        assertFalse(problem.isBlank())
     }
 
     @Test
@@ -70,7 +80,7 @@ internal class PackageReaderTest {
     fun jarFails() {
         val (reading, _) =
             read("pkg:maven/org.acme/acme-core@1.0", mapOf("$base-sources.jar" to sourcesJar), failing = setOf("$base.jar"))
-        assertEquals(PackageReading(null, headers, failed = true), reading)
+        assertFailed(PackageReading(null, headers), reading)
     }
 
     @Test
@@ -78,21 +88,28 @@ internal class PackageReaderTest {
     fun sourcesFail() {
         val (reading, _) =
             read("pkg:maven/org.acme/acme-core@1.0", mapOf("$base.jar" to jar), failing = setOf("$base-sources.jar"))
-        assertEquals(PackageReading(license, null, failed = true), reading)
+        assertFailed(PackageReading(license, null), reading)
     }
 
     @Test
     @DisplayName("a body that isn't the archive is a failed read")
     fun unreadable() {
         val (reading, _) = read("pkg:maven/org.acme/acme-core@1.0", mapOf("$base.jar" to "<html>502</html>".toByteArray()))
-        assertEquals(PackageReading(null, null, failed = true), reading)
+        assertFailed(PackageReading(null, null), reading)
+    }
+
+    @Test
+    @DisplayName("a failed read's problem names the path and Artifactory's answer")
+    fun problemNamesThePath() {
+        val (reading, _) = read("pkg:maven/org.acme/acme-core@1.0", mapOf("$base.jar" to jar), failing = setOf("$base-sources.jar"))
+        assertEquals("$base-sources.jar: HTTP 500 for $base-sources.jar", reading.problem)
     }
 
     @Test
     @DisplayName("a failed index read is a failed reading, with nothing read")
     fun locateFails() {
         val (reading, opened) = read("pkg:pub/args@2.7.0", emptyMap(), failing = setOf("api/pub/pub-virtual/api/packages/args"))
-        assertEquals(PackageReading(null, null, failed = true), reading)
+        assertFailed(PackageReading(null, null), reading)
         assertEquals(listOf("api/pub/pub-virtual/api/packages/args"), opened)
     }
 

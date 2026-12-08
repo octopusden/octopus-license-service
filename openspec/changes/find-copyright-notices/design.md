@@ -106,7 +106,7 @@ internal data class HeaderTally(val codeFiles: Int, val withHeader: Int, val lin
 internal data class PackageReading(
     val pkg: ArchiveContents?,      // null: the package was not found or not read
     val sources: ArchiveContents?,  // null: no source code was found or read
-    val failed: Boolean,            // a read failed (not a 404): decide, but never cache
+    val problem: String?,           // why a read failed (not a 404), naming the path: decide, but never cache; `failed` = problem != null
 )
 
 // impl/ (I/O, orchestration)
@@ -116,12 +116,13 @@ internal data class Located(val pkg: List<ArchivePath>, val sources: ArchivePath
 internal data class ArchivePath(val path: String, val format: ArchiveFormat)
 internal class PackageReader(locator: ArchiveLocator, archives: PackageArchives) { fun read(purl: PackageId.Purl): PackageReading }
 class CachingCopyrightNoticeFinder internal constructor(                             // cache, sharing, the read pool
-    reader: (PackageId.Purl) -> PackageReading, cacheSize: Int, pool: ExecutorService, listener: (LookupOutcome) -> Unit,
+    reader: (PackageId.Purl) -> PackageReading, cacheSize: Int, pool: ExecutorService, listener: (Lookup) -> Unit,
 ) : CopyrightNoticeFinder {
     // what the server calls: builds the reader over ArtifactoryPackageArchives
-    constructor(access: ArtifactoryAccess, readTimeout: Duration, cacheSize: Int, pool: ExecutorService, listener: (LookupOutcome) -> Unit)
+    constructor(access: ArtifactoryAccess, readTimeout: Duration, cacheSize: Int, pool: ExecutorService, listener: (Lookup) -> Unit)
 }
 enum class LookupOutcome { READ, CACHED, SHARED, FAILED }
+data class Lookup(val purl: PackageId.Purl, val outcome: LookupOutcome, val problem: String?)
 internal class ArtifactoryPackageArchives(access: ArtifactoryAccess, timeout: Duration) : PackageArchives
 ```
 
@@ -332,7 +333,7 @@ writer.write(assessment, policy, downloader.download(writer.textsToDownload(asse
   - `shared`: waited for another report's read;
   - `failed`: a read failed.
 - An alert watches `failed`, as the texts' downloads.
-- `:license-notices` knows nothing of Micrometer. The finder takes a listener `(LookupOutcome) -> Unit`, and the server counts it.
+- `:license-notices` knows nothing of Micrometer or logging. The finder takes a listener `(Lookup) -> Unit`: the version, its outcome and, for `failed`, the problem (the path read and Artifactory's answer). The server counts each and logs each problem once, which is Decision 9's log line.
 
 ### 16. The holders go into the license text, once per license per folder
 

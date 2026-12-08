@@ -26,5 +26,5 @@ internal fun reading(
 ) = PackageReading(
     pkg = ArchiveContents(licenseFiles),
     sources = headers?.let { ArchiveContents(emptyList(), it) },
-    failed = failed,
+    problem = if (failed) "META-INF/LICENSE: Artifactory answered 500" else null,
 )

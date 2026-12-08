@@ -9,7 +9,7 @@ import java.io.IOException
 
 /**
  * Reads a library version's archives once each (design, Decisions 7 and 9). A failure is never thrown: the
- * reading is `failed`, with whatever else was read.
+ * reading carries its problem, with whatever else was read.
  */
 internal class PackageReader(
     private val locator: ArchiveLocator,
@@ -19,18 +19,18 @@ internal class PackageReader(
         val located =
             try {
                 locator.locate(purl)
-            } catch (_: IOException) {
-                return PackageReading(null, null, failed = true)
+            } catch (e: IOException) {
+                return PackageReading(null, null, problem = "locating $purl: ${e.message}")
             } ?: return PackageReading(null, null)
         val attempt = Attempt()
         val pkg = attempt.first(located.pkg, codeHeaders = located.sources == null)
-        if (pkg == null && !attempt.failed) return PackageReading(null, null)
+        if (pkg == null && attempt.problems.isEmpty()) return PackageReading(null, null)
         val sources = if (located.sources == null) pkg else attempt.first(listOf(located.sources), codeHeaders = true)
-        return PackageReading(pkg, sources, attempt.failed)
+        return PackageReading(pkg, sources, attempt.problems.takeIf { it.isNotEmpty() }?.joinToString("; "))
     }
 
     private inner class Attempt {
-        var failed = false
+        val problems = mutableListOf<String>()
 
         /** The first of [paths] that exists, scanned; null when none does or a read failed. */
         fun first(
@@ -41,9 +41,9 @@ internal class PackageReader(
                 try {
                     val body = archives.open(path.path) ?: continue
                     return body.use { ArchiveScanner.scan(it, path.format, codeHeaders) }
-                } catch (_: IOException) {
+                } catch (e: IOException) {
                     // Another path may well exist, but this one's answer is unknown: an aar must not stand in for a jar.
-                    failed = true
+                    problems += "${path.path}: ${e.message}"
                     return null
                 }
             }

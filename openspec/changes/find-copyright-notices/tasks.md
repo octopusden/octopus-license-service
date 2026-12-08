@@ -124,7 +124,7 @@
   - [x] 7.2.1 `Located.pkg` is a list of candidates (jar, then aar): the design's single path couldn't say "else `.aar`" without opening it in the locator (added on review).
   - [x] 7.2.2 purl decoding by hand (`PercentDecoding`, in `ArchiveLocator.kt`): `java.net` is the adapter's only (`PackageDependencyTest`), and `URLDecoder` would turn `+` into a space (added on review).
   - [x] 7.2.3 pub's JSON is read by a regex on `archive_url`, not parsed: no JSON library in the module (added on review).
-  - [x] 7.2.4 open: Decision 9 says a failed read is "logged once with the path", but no engine module logs and no task owns it. To settle in section 9 or 11 (added on review).
+  - [x] 7.2.4 settled in 9.1.8. Was open: Decision 9 says a failed read is "logged once with the path", but no engine module logs and no task owns it. To settle in section 9 or 11 (added on review).
   - [x] 7.2.5 the scanner test's archive builders moved to `TestArchives`, shared with the reader test (added on review).
 - [x] 7.3 Confirm the tests pass. `ArchiveLocatorTest` 12, `PackageReaderTest` 9, green; `:license-notices:check` green (124 tests in the module).
 
@@ -146,23 +146,26 @@
 
 ## 9. The finder: cache, sharing, pool (Decisions 9, 10, 15)
 
-- [ ] 9.1 Failing tests for `CachingCopyrightNoticeFinder`, with a fake reader:
-  - [ ] 9.1.1 every asked purl gets a notice;
-  - [ ] 9.1.2 a second `find` for the same purl reads nothing and reports `cached`;
-  - [ ] 9.1.3 two concurrent `find`s for one purl read once; the waiter reports `shared`;
-  - [ ] 9.1.4 a failed reading is returned but not cached, and reports `failed`;
-  - [ ] 9.1.5 the cache evicts the least recently used past its size;
-  - [ ] 9.1.6 reads run on the given pool, at most its size at once;
-  - [ ] 9.1.7 an unexpected exception from one read gives that library `UNKNOWN` and doesn't stop the others.
-- [ ] 9.2 Failing tests for `NoticeScope.libraries`:
-  - [ ] 9.2.1 `ALLOWED` with a license on `licenses-copyright.txt` → in; on `licenses-notice-file.txt` → in;
-  - [ ] 9.2.2 dual-licensed with one listed → in;
-  - [ ] 9.2.3 `INTERNAL`, `NOT_ALLOWED`, `UNKNOWN`, `UNIDENTIFIED` → out;
-  - [ ] 9.2.4 a checksum-only or unrecognised id → out;
-  - [ ] 9.2.5 an override's licenses are the ones checked;
-  - [ ] 9.2.6 both lists empty → empty.
-- [ ] 9.3 Implement `CachingCopyrightNoticeFinder.kt`, `NoticeScope.kt`.
-- [ ] 9.4 Confirm the tests pass.
+- [x] 9.1 Failing tests for `CachingCopyrightNoticeFinder`, with a fake reader:
+  - [x] 9.1.1 every asked purl gets a notice;
+  - [x] 9.1.2 a second `find` for the same purl reads nothing and reports `cached`;
+  - [x] 9.1.3 two concurrent `find`s for one purl read once; the waiter reports `shared`;
+  - [x] 9.1.4 a failed reading is returned but not cached, and reports `failed`;
+  - [x] 9.1.5 the cache evicts the least recently used past its size;
+  - [x] 9.1.6 reads run on the given pool, at most its size at once;
+  - [x] 9.1.7 an unexpected exception from one read gives that library `UNKNOWN` and doesn't stop the others.
+  - [x] 9.1.8 a failed lookup carries its problem to the listener: `Lookup(purl, outcome, problem)` replaces the bare `LookupOutcome`, and `PackageReading.problem` replaces `failed`. Settles 7.2.4: the server logs it, the module neither logs nor counts (added on review).
+  - [x] 9.1.9 `shared` and `cached` are reported as soon as they are known, `read`/`failed` once read (added on review).
+- [x] 9.2 Failing tests for `NoticeScope.libraries`:
+  - [x] 9.2.1 `ALLOWED` with a license on `licenses-copyright.txt` → in; on `licenses-notice-file.txt` → in;
+  - [x] 9.2.2 dual-licensed with one listed → in;
+  - [x] 9.2.3 `INTERNAL`, `NOT_ALLOWED`, `UNKNOWN`, `UNIDENTIFIED` → out;
+  - [x] 9.2.4 a checksum-only or unrecognised id → out;
+  - [x] 9.2.5 an override's licenses are the ones checked;
+  - [x] 9.2.6 both lists empty → empty.
+- [x] 9.3 Implement `impl/CachingCopyrightNoticeFinder.kt` (public, as the inventory's `JfrogLicenseInventoryScanner`: the server's wiring builds it), `NoticeScope.kt`, `model/Lookup.kt`.
+  - [x] 9.3.1 `PackageReaderTest`: the problem names the path and Artifactory's answer (added on review).
+- [x] 9.4 Confirm the tests pass. `CachingCopyrightNoticeFinderTest` 7 (green five runs in a row), `NoticeScopeTest` 6, `PackageReaderTest` 10; `:license-notices:check` green (149 tests in the module).
 
 ## 10. Holders in the license texts, NOTICE files, `licenses.xml` (Decisions 12, 16, 17)
 
