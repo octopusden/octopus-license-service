@@ -1,7 +1,5 @@
 package org.octopusden.octopus.license.notices.impl.reading
 
-import org.apache.commons.compress.archivers.tar.TarArchiveEntry
-import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.DisplayName
@@ -9,12 +7,11 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.octopusden.octopus.license.notices.impl.reading.TestArchives.DIRECTORY
+import org.octopusden.octopus.license.notices.impl.reading.TestArchives.Stored
+import org.octopusden.octopus.license.notices.impl.reading.TestArchives.tarGz
+import org.octopusden.octopus.license.notices.impl.reading.TestArchives.zip
 import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.util.zip.CRC32
-import java.util.zip.GZIPOutputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 import kotlin.random.Random
 
 /** Expected statements are the prototype's `code_heads` answers on the same files (design, Decision 6). */
@@ -197,56 +194,6 @@ internal class ArchiveScannerTest {
         }
         assertThrows<ArchiveUnreadable> {
             ArchiveScanner.scan(ByteArrayInputStream(whole.copyOf(whole.size / 2)), format, true)
-        }
-    }
-
-    private class Stored(
-        val text: String,
-    )
-
-    private companion object {
-        val DIRECTORY = Any()
-
-        fun bytes(content: Any): ByteArray =
-            when (content) {
-                is ByteArray -> content
-                is Stored -> content.text.toByteArray()
-                else -> content.toString().toByteArray()
-            }
-
-        fun zip(vararg entries: Pair<String, Any>): ByteArray {
-            val out = ByteArrayOutputStream()
-            ZipOutputStream(out).use { zip ->
-                entries.forEach { (name, content) ->
-                    val entry = ZipEntry(name)
-                    val data = if (content === DIRECTORY) ByteArray(0) else bytes(content)
-                    if (content is Stored) {
-                        entry.method = ZipEntry.STORED
-                        entry.size = data.size.toLong()
-                        entry.crc = CRC32().apply { update(data) }.value
-                    }
-                    zip.putNextEntry(entry)
-                    zip.write(data)
-                    zip.closeEntry()
-                }
-            }
-            return out.toByteArray()
-        }
-
-        fun tarGz(vararg entries: Pair<String, Any>): ByteArray {
-            val out = ByteArrayOutputStream()
-            TarArchiveOutputStream(GZIPOutputStream(out)).use { tar ->
-                tar.setLongFileMode(TarArchiveOutputStream.LONGFILE_POSIX)
-                entries.forEach { (name, content) ->
-                    val entry = TarArchiveEntry(name)
-                    val data = if (content === DIRECTORY) ByteArray(0) else bytes(content)
-                    entry.size = data.size.toLong()
-                    tar.putArchiveEntry(entry)
-                    tar.write(data)
-                    tar.closeArchiveEntry()
-                }
-            }
-            return out.toByteArray()
         }
     }
 }

@@ -110,9 +110,9 @@ internal data class PackageReading(
 )
 
 // impl/ (I/O, orchestration)
-internal interface PackageArchives { fun open(path: String): InputStream? }   // null: 404
+internal interface PackageArchives { fun open(path: String): InputStream? }   // impl/port/; null: 404, IOException: failed
 internal class ArchiveLocator(archives: PackageArchives) { fun locate(purl: PackageId.Purl): Located? }
-internal data class Located(val pkg: ArchivePath, val sources: ArchivePath?)   // sources null: the package is its own source
+internal data class Located(val pkg: List<ArchivePath>, val sources: ArchivePath?)   // pkg: first that exists; sources null: the package is its own source
 internal data class ArchivePath(val path: String, val format: ArchiveFormat)
 internal class PackageReader(locator: ArchiveLocator, archives: PackageArchives) { fun read(purl: PackageId.Purl): PackageReading }
 class CachingCopyrightNoticeFinder internal constructor(                             // cache, sharing, the read pool
@@ -214,6 +214,11 @@ Shared by both layers (`CopyrightLines`, `HolderWords`):
 - The name and version are URL-decoded from the purl first.
 - "Exists" for Maven is the open itself: the reader opens `.jar` and, on 404, `.aar`. There is no separate `HEAD`.
 - Any other type: `Located` is null, giving `UNKNOWN`. Docker image layers and OS packages are never counted (evaluation), so they never get here.
+- PyPI: the name's `-` matches `-` or `_` in a file name. The prototype's pattern escaped `-` before swapping it, so it never matched a hyphenated name (`dbus-python`, `gyp-next` were "version not in the index"); the port matches them.
+- PyPI files other than `.whl`, `.zip` and `.tar.gz` are not read.
+- pub: the version's `archive_url` is the one ending `/versions/<version>.tar.gz`, Artifactory's form, found with a regex: the module has no JSON parser.
+- A link off the Artifactory API (another host, or outside the type's API path) is never followed, so the token can't be sent elsewhere.
+- Maven: when the jar's read fails (not a 404), the aar isn't tried: the jar's answer is unknown, not absent.
 
 ### 8. Plain HTTP to Artifactory, not the Artifactory client
 

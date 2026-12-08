@@ -107,18 +107,26 @@
 
 ## 7. Locating and reading a package (Decisions 7, 9)
 
-- [ ] 7.1 Failing tests for `ArchiveLocator` and `PackageReader`, against an in-memory `PackageArchives`:
-  - [ ] 7.1.1 maven: `.jar`; on 404 `.aar`; neither → null; sources `-sources.jar`, absent → no sources;
-  - [ ] 7.1.2 npm, plain and scoped (`@scope/name` → `…/@scope/name/-/name-1.0.0.tgz`);
-  - [ ] 7.1.3 golang: capitals escaped in module and version, `v` added when missing;
-  - [ ] 7.1.4 pypi: project normalised, wheel preferred over sdist, `-`/`_` in the file name both match, version missing → null;
-  - [ ] 7.1.5 pub: `archive_url`'s path; version missing → null;
-  - [ ] 7.1.6 another type → null;
-  - [ ] 7.1.7 purl parts are URL-decoded;
-  - [ ] 7.1.8 reader: package read once; for maven, the jar without code headers and the sources jar with them; for other types, one read with both;
-  - [ ] 7.1.9 reader: a failure (not 404) on either read, or a scan error, sets `failed`, keeps what was read.
-- [ ] 7.2 Implement `impl/ArchiveLocator.kt`, `impl/PackageReader.kt`, `impl/port/PackageArchives.kt`.
-- [ ] 7.3 Confirm the tests pass.
+- [x] 7.1 Failing tests for `ArchiveLocator` and `PackageReader`, against an in-memory `PackageArchives`:
+  - [x] 7.1.1 maven: `.jar`; on 404 `.aar`; neither → null; sources `-sources.jar`, absent → no sources;
+  - [x] 7.1.2 npm, plain and scoped (`@scope/name` → `…/@scope/name/-/name-1.0.0.tgz`);
+  - [x] 7.1.3 golang: capitals escaped in module and version, `v` added when missing;
+  - [x] 7.1.4 pypi: project normalised, wheel preferred over sdist, `-`/`_` in the file name both match, version missing → null;
+  - [x] 7.1.5 pub: `archive_url`'s path; version missing → null;
+  - [x] 7.1.6 another type → null;
+  - [x] 7.1.7 purl parts are URL-decoded;
+  - [x] 7.1.8 reader: package read once; for maven, the jar without code headers and the sources jar with them; for other types, one read with both;
+  - [x] 7.1.9 reader: a failure (not 404) on either read, or a scan error, sets `failed`, keeps what was read.
+  - [x] 7.1.10 pypi: a hyphenated name matches its underscored files. The prototype's pattern never matched one; port fixes it, so `dbus-python` and `gyp-next` will differ in the parity run (added on review).
+  - [x] 7.1.11 a pub `archive_url` or PyPI `href` off the Artifactory API is never followed: the adapter sends the token with every read (added on review).
+  - [x] 7.1.12 maven: a failed jar read doesn't fall back to the aar, and still reads the sources jar; a package not found reads no sources, as the prototype (added on review).
+- [x] 7.2 Implement `impl/ArchiveLocator.kt`, `impl/PackageReader.kt`, `impl/port/PackageArchives.kt`.
+  - [x] 7.2.1 `Located.pkg` is a list of candidates (jar, then aar): the design's single path couldn't say "else `.aar`" without opening it in the locator (added on review).
+  - [x] 7.2.2 purl decoding by hand (`PercentDecoding`, in `ArchiveLocator.kt`): `java.net` is the adapter's only (`PackageDependencyTest`), and `URLDecoder` would turn `+` into a space (added on review).
+  - [x] 7.2.3 pub's JSON is read by a regex on `archive_url`, not parsed: no JSON library in the module (added on review).
+  - [x] 7.2.4 open: Decision 9 says a failed read is "logged once with the path", but no engine module logs and no task owns it. To settle in section 9 or 11 (added on review).
+  - [x] 7.2.5 the scanner test's archive builders moved to `TestArchives`, shared with the reader test (added on review).
+- [x] 7.3 Confirm the tests pass. `ArchiveLocatorTest` 12, `PackageReaderTest` 9, green; `:license-notices:check` green (124 tests in the module).
 
 ## 8. The Artifactory adapter (Decision 8)
 
