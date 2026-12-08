@@ -122,8 +122,9 @@ internal class ArchiveLocator(
             }
 
         /**
-         * [ref] as a path from the Artifactory root: a relative link is resolved against [base]; an absolute one
-         * keeps its part from [api] on. Null when it leads anywhere but [api].
+         * [ref] as a decoded path from the Artifactory root, as [PackageArchives] takes it: a relative link
+         * is resolved against [base]; an absolute one keeps its part from [api] on. Null when it leads
+         * anywhere but [api].
          */
         fun rootRelative(
             ref: String,
@@ -133,7 +134,7 @@ internal class ArchiveLocator(
             val bare = ref.substringBefore('#').substringBefore('?')
             if ("://" in bare || bare.startsWith("/")) {
                 val at = bare.indexOf("/$api")
-                return if (at < 0) null else bare.substring(at + 1)
+                return if (at < 0) null else PercentDecoding.decode(bare.substring(at + 1))
             }
             val segments = base.split('/').dropLast(1).toMutableList()
             bare.split('/').forEach { segment ->
@@ -143,7 +144,7 @@ internal class ArchiveLocator(
                     else -> segments += segment
                 }
             }
-            return segments.joinToString("/").takeIf { it.startsWith(api) }
+            return segments.joinToString("/").takeIf { it.startsWith(api) }?.let(PercentDecoding::decode)
         }
     }
 }

@@ -130,16 +130,19 @@
 
 ## 8. The Artifactory adapter (Decision 8)
 
-- [ ] 8.1 Failing tests for `ArtifactoryPackageArchives`, against a local `com.sun.net.httpserver.HttpServer`:
-  - [ ] 8.1.1 sends `Authorization: Bearer <token>` to the access URL + path;
-  - [ ] 8.1.2 `200` → the body as a stream; `404` → null;
-  - [ ] 8.1.3 `500`, `503` and a connection dropped before the headers are retried 3 times, 1 s then 2 s apart (sleep injected), then throw the read-failed exception;
-  - [ ] 8.1.3a a connection dropped mid-body is not retried: reading the stream throws;
-  - [ ] 8.1.4 `401`/`403` are not retried;
-  - [ ] 8.1.5 a body that stalls past the read timeout fails the read;
-  - [ ] 8.1.6 no exception message or log line contains the token.
-- [ ] 8.2 Implement `impl/adapter/ArtifactoryPackageArchives.kt`.
-- [ ] 8.3 Confirm the tests pass.
+- [x] 8.1 Failing tests for `ArtifactoryPackageArchives`, against a local `com.sun.net.httpserver.HttpServer`:
+  - [x] 8.1.1 sends `Authorization: Bearer <token>` to the access URL + path;
+  - [x] 8.1.2 `200` → the body as a stream; `404` → null;
+  - [x] 8.1.3 `500`, `503` and a connection dropped before the headers are retried 3 times, 1 s then 2 s apart (sleep injected), then throw the read-failed exception;
+  - [x] 8.1.3a a connection dropped mid-body is not retried: reading the stream throws;
+  - [x] 8.1.4 `401`/`403` are not retried;
+  - [x] 8.1.5 a body that stalls past the read timeout fails the read;
+  - [x] 8.1.6 no exception message or log line contains the token.
+  - [x] 8.1.7 a redirect fails the read and isn't followed: the JDK would send the token on to its target (added on review).
+  - [x] 8.1.8 a decoded path is encoded once (space `%20`; `+` and `@` kept); the locator now decodes the links it resolves, so a pub `archive_url` with `%2B` isn't encoded twice (added on review).
+  - [x] 8.1.9 the JDK client retries a GET once itself when the connection drops before the headers; the test drops twice to reach ours (added on review).
+- [x] 8.2 Implement `impl/adapter/ArtifactoryPackageArchives.kt` (`ArchiveReadFailed`, a shared daemon watchdog closing a body past its deadline).
+- [x] 8.3 Confirm the tests pass. `ArtifactoryPackageArchivesTest` 10, green three runs in a row; `ArchiveLocatorTest` 13; `:license-notices:check` green (135 tests in the module).
 
 ## 9. The finder: cache, sharing, pool (Decisions 9, 10, 15)
 

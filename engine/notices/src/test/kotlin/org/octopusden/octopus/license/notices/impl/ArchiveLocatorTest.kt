@@ -131,6 +131,17 @@ internal class ArchiveLocatorTest {
     }
 
     @Test
+    @DisplayName("a link's escapes are decoded, as every path given to the archives is")
+    fun linkDecoded() {
+        val json =
+            """{"versions":[{"version":"1.0.0+1","archive_url":"https://a.example.com/artifactory/api/pub/pub-virtual/packages/x/versions/1.0.0%2B1.tar.gz"}]}"""
+        assertEquals(
+            Located(listOf(ArchivePath("api/pub/pub-virtual/packages/x/versions/1.0.0+1.tar.gz", ArchiveFormat.TAR_GZ))),
+            locate("pkg:pub/x@1.0.0%2B1", mapOf("api/pub/pub-virtual/api/packages/x" to json)),
+        )
+    }
+
+    @Test
     @DisplayName("an archive_url or href off the Artifactory API is never followed")
     fun neverAnotherHost() {
         val json = """{"versions":[{"version":"1.0.0","archive_url":"https://evil.example.com/x/1.0.0.tar.gz"}]}"""

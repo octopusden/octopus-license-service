@@ -234,6 +234,10 @@ Shared by both layers (`CopyrightLines`, `HolderWords`):
   - Once the body is streaming, the scanner has consumed part of it, so a break mid-body is not retried: the read failed (Decision 9).
 - **Timeouts:** connect 10 s. The whole read of one archive is bounded by `license-service.notices.read-timeout` (default 2 min): one slow archive can't hold a read thread.
 - **The token never leaves the adapter:** no log line, exception message or notice carries it.
+- **Redirects are not followed;** a redirect fails the read. The JDK client would resend the token to wherever it points.
+- `429` is retried like a server error, as the prototype did.
+- Paths arrive decoded (`PackageArchives`); the adapter encodes them once, so an index's escaped link isn't encoded twice.
+- The read timeout covers the body too: past it, a watchdog closes the stream under its reader, which wakes a read blocked on a stalled body.
 
 ### 9. A failed read never fails the report
 
@@ -387,6 +391,8 @@ writer.write(assessment, policy, downloader.download(writer.textsToDownload(asse
 - **The summary and the runner:** unchanged. The license texts and `THIRD-PARTY-NOTICES.txt` are the reviewer's view.
 
 ## Risks / Trade-offs
+
+- **Artifactory redirecting downloads** (to cloud storage, say) would fail every read, since redirects aren't followed. Accepted: the token must not follow a redirect, and the parity run (section 12) would show it at once as `UNKNOWN` everywhere. Following redirects without the token is the fix if it happens.
 
 - **First report of a component is slower.** About 7 requests and 450 KB per version in the prototype; with whole jars, more bytes. A typical component (~110 versions) should take 1–2 minutes with 16 reads in flight, a large one (~340) up to ~5. The runner waits 30 minutes. The parity run measures it; Range reads are the fix if needed.
 - **Whole jars are downloaded.** A shaded jar can be 100 MB and is streamed past only for its license files. Accepted for simplicity; the timeout bounds it, and a timed-out jar is `UNKNOWN`.
