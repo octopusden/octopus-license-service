@@ -100,6 +100,16 @@ internal class ArchiveLocatorTest {
     }
 
     @Test
+    @DisplayName("pypi: a dotted name matches its files with the dot normalised to an underscore")
+    fun pypiDotted() {
+        val index = """<a href="../../packages/packages/ff/zope_interface-7.0-py3-none-any.whl">x</a>"""
+        assertEquals(
+            Located(listOf(ArchivePath("api/pypi/pypi/packages/packages/ff/zope_interface-7.0-py3-none-any.whl", ArchiveFormat.ZIP))),
+            locate("pkg:pypi/zope.interface@7.0", mapOf("api/pypi/pypi/simple/zope-interface/" to index)),
+        )
+    }
+
+    @Test
     @DisplayName("pypi: no index, or the version not in it, is not found")
     fun pypiMissing() {
         assertNull(locate("pkg:pypi/requests@2.0.0"))

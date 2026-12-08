@@ -120,6 +120,7 @@
   - [x] 7.1.10 pypi: a hyphenated name matches its underscored files. The prototype's pattern never matched one; port fixes it, so `dbus-python` and `gyp-next` will differ in the parity run (added on review).
   - [x] 7.1.11 a pub `archive_url` or PyPI `href` off the Artifactory API is never followed: the adapter sends the token with every read (added on review).
   - [x] 7.1.12 maven: a failed jar read doesn't fall back to the aar, and still reads the sources jar; a package not found reads no sources, as the prototype (added on review).
+  - [x] 7.1.13 pypi: `-`, `_` and `.` in a name all match one another in its file names, as PEP 503 normalises them: `zope.interface` matches `zope_interface-7.0-….whl` (added on review).
 - [x] 7.2 Implement `impl/ArchiveLocator.kt`, `impl/PackageReader.kt`, `impl/port/PackageArchives.kt`.
   - [x] 7.2.1 `Located.pkg` is a list of candidates (jar, then aar): the design's single path couldn't say "else `.aar`" without opening it in the locator (added on review).
   - [x] 7.2.2 purl decoding by hand (`PercentDecoding`, in `ArchiveLocator.kt`): `java.net` is the adapter's only (`PackageDependencyTest`), and `URLDecoder` would turn `+` into a space (added on review).

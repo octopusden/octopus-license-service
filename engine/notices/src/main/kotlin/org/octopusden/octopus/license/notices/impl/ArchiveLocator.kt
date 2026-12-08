@@ -75,7 +75,7 @@ internal class ArchiveLocator(
     ): Located? {
         val index = "$PYPI_API" + "simple/${name.replace(PYPI_SEPARATORS, "-").lowercase()}/"
         val page = text(index) ?: return null
-        val stem = name.split('-').joinToString("[-_]") { Regex.escape(it) }
+        val stem = name.split(PYPI_SEPARATORS).joinToString("[-_.]+") { Regex.escape(it) }
         val file = Regex("/$stem-${Regex.escape(version)}(-|\\.tar\\.gz|\\.zip)", RegexOption.IGNORE_CASE)
         return HREF
             .findAll(page)
