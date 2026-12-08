@@ -311,7 +311,7 @@ writer.write(assessment, policy, downloader.download(writer.textsToDownload(asse
 ```
 
 - `CHECK` is unchanged.
-- The finder is built in `LicenseServiceConfig` from the existing Artifactory access and the new `license-service.notices.*` settings.
+- The finder is built in its own `NoticesConfig` from the main Artifactory's URL and token and the new `license-service.notices.*` settings (`read-threads` 16, `cache-size` 20000, `read-timeout` PT2M), with its read pool, shut down with the context.
 
 ### 14. Parity with the prototype
 

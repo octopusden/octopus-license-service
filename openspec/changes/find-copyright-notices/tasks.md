@@ -211,13 +211,15 @@
 
 ## 11. The server (Decisions 13, 15)
 
-- [ ] 11.1 Failing tests:
-  - [ ] 11.1.1 `EvaluatingLicenseReportGenerator`, `FULL`: the finder is asked for `NoticeScope`'s libraries, and the writer gets its answer;
-  - [ ] 11.1.2 `CHECK`: the finder is never called;
-  - [ ] 11.1.3 the lookup listener counts `license.notices.lookups{outcome}`;
-  - [ ] 11.1.4 properties: `license-service.notices.read-threads`, `cache-size`, `read-timeout` with their defaults.
-- [ ] 11.2 Implement: `LicenseServiceProperties.notices`, the finder bean in `LicenseServiceConfig` (Artifactory access, its own read pool, shut down with the context), the generator change.
-- [ ] 11.3 Confirm `./gradlew build` passes.
+- [x] 11.1 Failing tests:
+  - [x] 11.1.1 `EvaluatingLicenseReportGenerator`, `FULL`: the finder is asked for `NoticeScope`'s libraries, and the writer gets its answer;
+  - [x] 11.1.2 `CHECK`: the finder is never called;
+  - [x] 11.1.3 the lookup listener counts `license.notices.lookups{outcome}`;
+  - [x] 11.1.4 properties: `license-service.notices.read-threads`, `cache-size`, `read-timeout` with their defaults.
+- [x] 11.2 Implement: `LicenseServiceProperties.notices` (`NoticesProperties`, also in `application.yaml`), the finder bean, the generator change.
+  - [x] 11.2.1 the finder and its read pool live in their own `NoticesConfig`, as `OwnershipConfig` and `AssessmentConfig` do: in `LicenseServiceConfig` they put it over detekt's function limit (added on review).
+  - [x] 11.2.2 `NoticeLookupMetrics` counts `license.notices.lookups{outcome}` and logs each failed read once with its problem, settling Decision 9's log line (9.1.8) (added on review).
+- [x] 11.3 Confirm `./gradlew build` passes. Server: `EvaluatingLicenseReportGeneratorTest` +2, `LicenseServiceConfigTest` +2, `NoticeLookupMetricsTest` 1; `:license-service:check` green (137 tests); `./gradlew build` successful.
 
 ## 12. Parity with the prototype (Decision 14)
 

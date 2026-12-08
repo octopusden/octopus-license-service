@@ -23,6 +23,9 @@ import org.octopusden.octopus.license.inventory.model.LicenseInventory
 import org.octopusden.octopus.license.inventory.model.PackageId
 import org.octopusden.octopus.license.inventory.model.ReleasedFile
 import org.octopusden.octopus.license.inventory.model.SelectionReason
+import org.octopusden.octopus.license.notices.CopyrightNoticeFinder
+import org.octopusden.octopus.license.notices.model.CopyrightNotice
+import org.octopusden.octopus.license.notices.model.NoticeOutcome
 import org.octopusden.octopus.license.policy.impl.parser.LicenseRegistryParser
 import org.octopusden.octopus.license.service.configuration.LicenseServiceProperties
 import org.octopusden.octopus.license.service.configuration.XrayProperties
@@ -53,6 +56,15 @@ class EvaluatingLicenseReportGeneratorTest {
         )
 
     private val waits = mutableListOf<Duration>()
+    private val asked = mutableListOf<Set<PackageId.Purl>>()
+    private var found: Map<PackageId.Purl, CopyrightNotice> = emptyMap()
+    private val finder =
+        object : CopyrightNoticeFinder {
+            override fun find(libraries: Set<PackageId.Purl>): Map<PackageId.Purl, CopyrightNotice> {
+                asked += libraries
+                return found.filterKeys { it in libraries }
+            }
+        }
 
     private fun generator(scan: (LicenseTarget) -> LicenseInventory) =
         EvaluatingLicenseReportGenerator(
@@ -69,6 +81,7 @@ class EvaluatingLicenseReportGeneratorTest {
             TrustGrader(),
             LicenseFilesWriter(),
             LicenseTextDownloader(Duration.ofSeconds(1), Duration.ofMinutes(5), meterRegistry),
+            finder,
             LicenseServiceProperties(xray = XrayProperties(scanTimeout = FULL_WAIT)),
             Clock.fixed(now, ZoneOffset.UTC),
             BuildProperties(Properties().apply { setProperty("version", "1.0.0") }),
@@ -262,6 +275,64 @@ class EvaluatingLicenseReportGeneratorTest {
         assertEquals(null, generated.files)
         assertEquals(emptyList<MissingLicenseText>(), generated.summary.missingLicenseTexts)
         assertEquals(null, meterRegistry.find("license.texts.downloads").counter())
+    }
+
+    @Test
+    @DisplayName("FULL: the libraries in the notice scope are looked up, and their holders reach the license texts (D13)")
+    fun noticesInFull() {
+        val policy =
+            LicenseRegistryParser.parse(
+                mapOf(
+                    "licenses-whitelist.txt" to "MIT|Apache-2.0",
+                    "licenses-copyright.txt" to "MIT",
+                    "licenses.properties" to "MIT=licenses/MIT.txt",
+                    "licenses/MIT.txt" to "MIT License\n\n\${COPYRIGHT}\n\nPermission…\n",
+                ),
+                "a1b2c3d",
+            )
+        val react = PackageId.parse("pkg:npm/react@18.2.0") as PackageId.Purl
+        found = mapOf(react to CopyrightNotice(NoticeOutcome.LICENSE_FILES, listOf("Copyright (c) Meta Platforms, Inc.")))
+        val scanned =
+            LicenseInventory(
+                target.componentVersion,
+                emptyList(),
+                listOf(
+                    ReleasedFile(
+                        ZIP,
+                        FileKind.MAVEN,
+                        setOf(SelectionReason.DECLARED),
+                        status = FileStatus.READ,
+                        evidence = setOf(Evidence.BINARY_SCAN),
+                    ),
+                ),
+                listOf(library("pkg:npm/react@18.2.0", setOf("MIT")), library("pkg:npm/apache-thing@1.0.0", setOf("Apache-2.0"))),
+                emptyList(),
+            )
+
+        val generated = generator { scanned }.generate(target, LicenseReportMode.FULL, policy)
+
+        assertEquals(listOf(setOf(react)), asked)
+        val mit =
+            ZipInputStream(requireNotNull(generated.files).inputStream()).use { input ->
+                generateSequence { input.nextEntry }.first { it.name == "$FOLDER/mit - mit.txt" }
+                String(input.readBytes())
+            }
+        assertEquals(
+            "MIT License\n\nreact (pkg:npm/react@18.2.0):\n  Copyright (c) Meta Platforms, Inc.\n\nPermission…\n",
+            mit,
+        )
+    }
+
+    @Test
+    @DisplayName("CHECK: no notice is looked up (D13)")
+    fun noNoticesInCheck() {
+        val policy =
+            LicenseRegistryParser.parse(
+                mapOf("licenses-whitelist.txt" to "MIT", "licenses-copyright.txt" to "MIT"),
+                "a1b2c3d",
+            )
+        generator { inventory(library("pkg:npm/react@18.2.0", setOf("MIT"))) }.generate(target, LicenseReportMode.CHECK, policy)
+        assertEquals(emptyList<Set<PackageId.Purl>>(), asked)
     }
 
     private companion object {

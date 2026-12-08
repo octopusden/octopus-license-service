@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.octopusden.octopus.license.evaluation.LicenseEvaluator
 import org.octopusden.octopus.license.inventory.LicenseInventoryScanner
 import org.octopusden.octopus.license.inventory.model.OwnershipRules
+import org.octopusden.octopus.license.notices.CopyrightNoticeFinder
 import org.octopusden.octopus.license.policy.LicensePolicySource
 import org.octopusden.octopus.license.target.LicenseTargetResolver
 import org.octopusden.octopus.license.target.model.ConfiguredExclusion
@@ -26,6 +27,7 @@ class LicenseServiceConfigTest {
             LicenseServiceConfig::class.java,
             OwnershipConfig::class.java,
             AssessmentConfig::class.java,
+            NoticesConfig::class.java,
         ).withBean(MeterRegistry::class.java, { SimpleMeterRegistry() })
 
     private fun withAllSettings() = contextRunner.withPropertyValues(*REQUIRED)
@@ -250,6 +252,34 @@ class LicenseServiceConfigTest {
         withAllSettings().run { context ->
             assertEquals(emptyMap<String, List<String>>(), context.getBean(OwnershipRules::class.java).internalNames)
         }
+    }
+
+    @Test
+    @DisplayName("the copyright notice finder is wired, with the notices settings' defaults (D10)")
+    fun noticesDefaults() {
+        withAllSettings().run { context ->
+            assertEquals(1, context.getBeansOfType(CopyrightNoticeFinder::class.java).size)
+            assertEquals(
+                NoticesProperties(readThreads = 16, cacheSize = 20_000, readTimeout = Duration.ofMinutes(2)),
+                context.getBean(LicenseServiceProperties::class.java).notices,
+            )
+        }
+    }
+
+    @Test
+    @DisplayName("the notices settings bind from license-service.notices")
+    fun noticesBind() {
+        withAllSettings()
+            .withPropertyValues(
+                "license-service.notices.read-threads=4",
+                "license-service.notices.cache-size=100",
+                "license-service.notices.read-timeout=PT30S",
+            ).run { context ->
+                assertEquals(
+                    NoticesProperties(4, 100, Duration.ofSeconds(30)),
+                    context.getBean(LicenseServiceProperties::class.java).notices,
+                )
+            }
     }
 
     @Test

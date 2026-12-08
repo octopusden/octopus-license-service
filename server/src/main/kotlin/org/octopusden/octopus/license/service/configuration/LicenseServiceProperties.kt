@@ -24,6 +24,7 @@ import java.time.Duration
  * @param ownership what is ours, so the scan follows our archives and evaluation calls them internal.
  * @param licenseTexts how the license texts the registry gives only as a URL are downloaded.
  * @param coldArtifactory where old releases are archived, out of the main Artifactory.
+ * @param notices how the libraries' copyright notices are read from Artifactory.
  */
 @ConfigurationProperties("license-service")
 data class LicenseServiceProperties(
@@ -39,6 +40,21 @@ data class LicenseServiceProperties(
     val ownership: OwnershipProperties = OwnershipProperties(),
     val licenseTexts: LicenseTextsProperties = LicenseTextsProperties(),
     val coldArtifactory: ColdArtifactoryProperties = ColdArtifactoryProperties(),
+    val notices: NoticesProperties = NoticesProperties(),
+)
+
+/**
+ * The copyright notice lookup of a FULL report (notices design, Decisions 8 and 10).
+ *
+ * @param readThreads how many archives are read at once, for every report together: bounds the load on
+ * Artifactory whatever the number of generation threads.
+ * @param cacheSize how many library versions' notices are kept; a released version's never change.
+ * @param readTimeout how long one archive's read may take, its body included; past it, the version is `UNKNOWN`.
+ */
+data class NoticesProperties(
+    val readThreads: Int = 16,
+    val cacheSize: Int = 20_000,
+    val readTimeout: Duration = Duration.ofMinutes(2),
 )
 
 /**

@@ -52,3 +52,7 @@ license-service:
   license-texts:
     download-timeout: PT10S
     failure-retry-after: PT5M
+  notices:
+    read-threads: 16
+    cache-size: 20000
+    read-timeout: PT2M
