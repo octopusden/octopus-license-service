@@ -248,13 +248,17 @@
 
 ## 14. Finalisation
 
-- [ ] 14.1 `./gradlew build` and `./gradlew qualityCheck` are green.
-- [ ] 14.2 Out of scope holds:
+- [x] 14.1 `./gradlew build` and `./gradlew qualityCheck` are green.
+- [x] 14.2 Out of scope holds:
   - no ClearlyDefined or nearest-version code (grep);
   - `core`, `client` and `runner` are unchanged (diff);
   - `THIRD-PARTY.txt` is unchanged (10.5.6); `licenses.xml` changed only its `url` (10.4).
-- [ ] 14.3 The risks in `design.md` still hold, or say why they don't.
-- [ ] 14.4 No `TODO`; deferred work has a `TD-NNN`.
+  - Checked: `ClearlyDefined` and `NEAREST` appear only in the parity test, as the prototype's dropped sources; `core`, `client`, `runner` and `ThirdPartyText.kt` have no diff; `LicensesXml.kt` changed only how `url` is chosen.
+- [x] 14.3 The risks in `design.md` still hold, or say why they don't.
+  - [x] 14.3.1 all hold; the first-report cost now carries the measured numbers (13.3.1). New: the license plugins ship the same registry texts, so they show `${COPYRIGHT}` once the registry uses it (added on review).
+- [x] 14.4 No `TODO`; deferred work has a `TD-NNN`. Checked: no `TODO` or `FIXME` added; the one deferral, Range reads, is TD-008.
 - [ ] 14.5 The license registry change is prepared as its own PR in that repository and named in this PR's description:
   - `licenses-copyright.txt` with the notice and intact licenses; `licenses-notice-file.txt` with Apache-2.0 and GWT;
   - each text's own copyright placeholder line replaced by `${COPYRIGHT}` (MIT, MIT-0, 0BSD, BSD-2-Clause, BSD-3-Clause, UPL-1.0, and any other found at the top of a text).
+  - [x] 14.5.1 done as separate work after this PR; a draft is prepared, uncommitted, in a worktree of `LCTRL/license-registry` on branch `OCTOPUS-3248` from `master`: both lists; `${COPYRIGHT}` in MIT, MIT-0, BSD-2-Clause, BSD-3-Clause and OpenBSD (found at the top of its text), and in ICU and EDL-1.0 in place of the sample holder's paragraph, outside any `<p>` (added on review).
+  - [ ] 14.5.2 0BSD and UPL-1.0 exist only on the unmerged `LCTRL-222` branch: their placeholder lines (`Copyright (C) YEAR by AUTHOR EMAIL`, `Copyright (c) [year] [copyright holders]`) are replaced once it is merged. The lists already name UPL-1.0, Plexus, JDOM and Artistic-2.0 from it; a name nothing matches changes nothing (added on review).
