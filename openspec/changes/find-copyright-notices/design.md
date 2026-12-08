@@ -373,6 +373,8 @@ writer.write(assessment, policy, downloader.download(writer.textsToDownload(asse
 - `impl/CopyrightPlaceholder` (pure, in `:license-files`): `fill(text, block, html)` and `strip(text)`; `fill` answers null when an HTML text has neither the line nor `<body>`.
 - One text per license per folder stays one file. Two licenses that share a file name now compare their filled contents: two different holder lists under one name get `-2`, as two different texts already did.
 - Only registry texts are filled or stripped, and only when decoded as UTF-8. Downloaded texts (a PDF, a web page) are written as their bytes.
+  - The registry's client hands texts over decoded, so "not valid UTF-8" shows as a replacement character (`U+FFFD`): such a text is written as read, and its block goes to the companion file.
+- A text with several `${COPYRIGHT}` lines: the block replaces the first, the others are stripped, so none ships.
 - Size: one line or two per library, about 100 bytes each, so a folder with 300 MIT libraries adds about 30 KB to `mit - mit.txt`.
 
 ### 17. `licenses.xml` points at the text file in the folder

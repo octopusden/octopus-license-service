@@ -21,14 +21,16 @@ internal object LicensesXml {
     const val FILE_NAME = "licenses.xml"
     private const val GENERIC = "generic"
 
+    /** @param names license to its text file's name in the same folder, which a license's `url` points at (design, Decision 17). */
     fun render(
         libraries: List<AssessedLibrary>,
         policy: LicensePolicy,
+        names: Map<String, String>,
     ): ByteArray {
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument()
         val dependencies = document.element("dependencies")
         document.appendChild(document.element("licenseSummary").also { it.appendChild(dependencies) })
-        libraries.forEach { dependencies.appendChild(document.dependency(it, policy)) }
+        libraries.forEach { dependencies.appendChild(document.dependency(it, policy, names)) }
         return ByteArrayOutputStream()
             .also { out ->
                 TransformerFactory
@@ -45,6 +47,7 @@ internal object LicensesXml {
     private fun Document.dependency(
         library: AssessedLibrary,
         policy: LicensePolicy,
+        names: Map<String, String>,
     ): Element {
         val (groupId, artifactId, version) = coordinates(library.library.id)
         val dependency = element("dependency")
@@ -58,7 +61,7 @@ internal object LicensesXml {
         library.licenses.forEach { name ->
             val license = element("license")
             license.appendChild(element("name", name))
-            location(policy.text(name))?.let { license.appendChild(element("url", it)) }
+            (names[name] ?: (policy.text(name) as? LicenseText.AtUrl)?.url)?.let { license.appendChild(element("url", it)) }
             licenses.appendChild(license)
         }
         dependency.appendChild(licenses)
@@ -71,13 +74,6 @@ internal object LicensesXml {
                 id.mavenCoordinates()?.let { Triple(it.groupId, it.artifactId, it.version) } ?: Triple(id.type, id.name, id.version)
             is PackageId.ChecksumOnly -> Triple(GENERIC, id.fileName, null)
             is PackageId.Unrecognized -> Triple(id.type, id.raw, null)
-        }
-
-    private fun location(text: LicenseText?) =
-        when (text) {
-            is LicenseText.InRegistry -> text.path
-            is LicenseText.AtUrl -> text.url
-            null -> null
         }
 
     private fun Document.element(

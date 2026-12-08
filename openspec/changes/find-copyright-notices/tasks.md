@@ -169,42 +169,45 @@
 
 ## 10. Holders in the license texts, NOTICE files, `licenses.xml` (Decisions 12, 16, 17)
 
-- [ ] 10.1 `:license-files` build: `api(project(":license-notices"))`; `PackageDependencyTest` still forbids I/O and `java.net` in `:license-files`.
-- [ ] 10.2 Failing tests for `CopyrightPlaceholder`:
-  - [ ] 10.2.1 `fill`: the `${COPYRIGHT}` line is replaced by the block;
-  - [ ] 10.2.2 `fill` on a text without the line: the block, a blank line, then the text unchanged;
-  - [ ] 10.2.3 the line matches with surrounding whitespace; `${COPYRIGHT}` inside other text doesn't match;
-  - [ ] 10.2.4 `strip` removes the line and one blank line after it, keeps the rest byte for byte;
-  - [ ] 10.2.5 `strip` of a text without the line returns it unchanged;
-  - [ ] 10.2.6 a text that isn't valid UTF-8 is never touched;
-  - [ ] 10.2.7 HTML: the block is escaped (`<`, `>`, `&`) in `<pre>`, replacing the line;
-  - [ ] 10.2.8 HTML without the line: right after `<body…>`, attributes kept; neither: `fill` answers null.
-- [ ] 10.3 Failing tests for the holders block and `LicenseTextFiles`:
-  - [ ] 10.3.1 the block, byte for byte as Decision 16: name line with `:`, holders indented by two spaces, label sentences;
-  - [ ] 10.3.2 two MIT libraries: one `mit - mit.txt`, both named, the MIT text once;
-  - [ ] 10.3.3 libraries in the folder's order; only those in the notices map with that license;
-  - [ ] 10.3.4 a dual-licensed library is in each listed license's text;
-  - [ ] 10.3.5 a license not on `licenses-copyright.txt`: no block, placeholder stripped;
-  - [ ] 10.3.6 a listed license with no looked-up library in the folder: no block, placeholder stripped;
-  - [ ] 10.3.7 two licenses with one file name and different blocks: the second gets `-2`;
-  - [ ] 10.3.8 `texts` returns each license's file name, after deduplication;
-  - [ ] 10.3.9 a downloaded text is written as it came, its block in `<license> - copyright.txt`;
-  - [ ] 10.3.10 a listed license with no registry entry, or a failed download: the block in `<license> - copyright.txt`;
-  - [ ] 10.3.11 an HTML text without the line or `<body>`: the companion file;
-  - [ ] 10.3.12 `licenses.xml` never points at a companion file.
-- [ ] 10.4 Failing tests for `LicensesXml`:
-  - [ ] 10.4.1 `url` is the file name for a registry text and a downloaded one;
-  - [ ] 10.4.2 a failed download keeps its URL; no registry entry has no `url`.
-- [ ] 10.5 Failing tests for `NoticeFilesText` and `LicenseFilesWriter`:
-  - [ ] 10.5.1 the whole file for two Apache libraries, byte for byte as Decision 12's layout, each with only its own NOTICE;
-  - [ ] 10.5.2 an Apache library without a NOTICE has no section;
-  - [ ] 10.5.3 an MIT library with a NOTICE, MIT not on `licenses-notice-file.txt`: no section;
-  - [ ] 10.5.4 a folder with none: the one-line file;
-  - [ ] 10.5.5 `noticeFileRequired` false: no file in any folder;
-  - [ ] 10.5.6 `THIRD-PARTY.txt` is byte-identical with and without notices.
-- [ ] 10.6 Implement `impl/CopyrightPlaceholder.kt`, `impl/HoldersBlock.kt`, `impl/NoticeFilesText.kt`; `LicenseTextFiles` fills or strips and returns names; `LicensesXml` uses the names; `LicenseFilesWriter.write` takes `notices`.
-- [ ] 10.7 Update the write-license-files tests whose expected `url` was the registry path.
-- [ ] 10.8 Confirm the tests pass.
+- [x] 10.1 `:license-files` build: `api(project(":license-notices"))`; `PackageDependencyTest` still forbids I/O and `java.net` in `:license-files`.
+- [x] 10.2 Failing tests for `CopyrightPlaceholder`:
+  - [x] 10.2.1 `fill`: the `${COPYRIGHT}` line is replaced by the block;
+  - [x] 10.2.2 `fill` on a text without the line: the block, a blank line, then the text unchanged;
+  - [x] 10.2.3 the line matches with surrounding whitespace; `${COPYRIGHT}` inside other text doesn't match;
+  - [x] 10.2.4 `strip` removes the line and one blank line after it, keeps the rest byte for byte;
+  - [x] 10.2.5 `strip` of a text without the line returns it unchanged;
+  - [x] 10.2.6 a text that isn't valid UTF-8 is never touched. Texts arrive decoded, so this is a text holding `U+FFFD`: `fill` answers null (companion file), `strip` returns it as is;
+  - [x] 10.2.7 HTML: the block is escaped (`<`, `>`, `&`) in `<pre>`, replacing the line;
+  - [x] 10.2.8 HTML without the line: right after `<body…>`, attributes kept; neither: `fill` answers null.
+  - [x] 10.2.9 several placeholder lines: `strip` removes each, as the spec says; `fill` replaces the first and strips the rest. The first pass stripped only one (added on review).
+- [x] 10.3 Failing tests for the holders block and `LicenseTextFiles`:
+  - [x] 10.3.1 the block, byte for byte as Decision 16: name line with `:`, holders indented by two spaces, label sentences;
+  - [x] 10.3.2 two MIT libraries: one `mit - mit.txt`, both named, the MIT text once;
+  - [x] 10.3.3 libraries in the folder's order; only those in the notices map with that license;
+  - [x] 10.3.4 a dual-licensed library is in each listed license's text;
+  - [x] 10.3.5 a license not on `licenses-copyright.txt`: no block, placeholder stripped;
+  - [x] 10.3.6 a listed license with no looked-up library in the folder: no block, placeholder stripped;
+  - [x] 10.3.7 two licenses with one file name and different blocks: the second gets `-2`;
+  - [x] 10.3.8 `texts` returns each license's file name, after deduplication;
+  - [x] 10.3.9 a downloaded text is written as it came, its block in `<license> - copyright.txt`;
+  - [x] 10.3.10 a listed license with no registry entry, or a failed download: the block in `<license> - copyright.txt`;
+  - [x] 10.3.11 an HTML text without the line or `<body>`: the companion file;
+  - [x] 10.3.12 `licenses.xml` never points at a companion file.
+- [x] 10.4 Failing tests for `LicensesXml`:
+  - [x] 10.4.1 `url` is the file name for a registry text and a downloaded one;
+  - [x] 10.4.2 a failed download keeps its URL; no registry entry has no `url`.
+- [x] 10.5 Failing tests for `NoticeFilesText` and `LicenseFilesWriter`:
+  - [x] 10.5.1 the whole file for two Apache libraries, byte for byte as Decision 12's layout, each with only its own NOTICE;
+  - [x] 10.5.2 an Apache library without a NOTICE has no section;
+  - [x] 10.5.3 an MIT library with a NOTICE, MIT not on `licenses-notice-file.txt`: no section;
+  - [x] 10.5.4 a folder with none: the one-line file;
+  - [x] 10.5.5 `noticeFileRequired` false: no file in any folder;
+  - [x] 10.5.6 `THIRD-PARTY.txt` is byte-identical with and without notices.
+- [x] 10.6 Implement `impl/CopyrightPlaceholder.kt`, `impl/HoldersBlock.kt`, `impl/NoticeFilesText.kt`; `LicenseTextFiles` fills or strips and returns names; `LicensesXml` uses the names; `LicenseFilesWriter.write` takes `notices`.
+- [x] 10.7 Update the write-license-files tests whose expected `url` was the registry path: `LicensesXmlTest.url` only; no server or runner test checked it.
+  - [x] 10.7.1 `LicenseFilesWriter.write` takes `notices` with an empty default, so the server builds unchanged until section 11 passes them (added on review).
+  - [x] 10.7.2 `LicenseTextFiles.texts` takes `blocks` (license → block) and returns `names`; the writer decides which libraries go in each block, so `LicenseTextFiles` stays about files (added on review).
+- [x] 10.8 Confirm the tests pass. `CopyrightPlaceholderTest` 12, `HoldersBlockTest` 1, `LicenseTextFilesTest` +5, `LicensesXmlTest` +1, `LicenseFilesWriterNoticesTest` 10; `:license-files:check` green (86 tests), `:license-notices:check` green, server `EvaluatingLicenseReportGeneratorTest` 7 green.
 
 ## 11. The server (Decisions 13, 15)
 
