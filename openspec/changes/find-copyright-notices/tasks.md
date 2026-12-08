@@ -223,9 +223,15 @@
 
 ## 12. Parity with the prototype (Decision 14)
 
-- [ ] 12.1 `parityTest` source set and task in `:license-notices`, as in `:license-inventory` (never in `check`, excluded from Kover).
-- [ ] 12.2 `PrototypeParityTest`: 300 versions sampled from `notices/libraries.csv` of `2026-12-07-fresh`, seed fixed, proportional per source; compare outcome and holders; list the expected differences of Decision 14 apart from the unexpected.
-- [ ] 12.3 Run it. Record here: agreed, expected differences, unexpected differences and their cause, requests, bytes, time.
+- [x] 12.1 `parityTest` source set and task in `:license-notices`, as in `:license-inventory` (never in `check`, excluded from Kover).
+- [x] 12.2 `PrototypeParityTest`: 300 versions sampled from `notices/libraries.csv` of `2026-12-07-fresh`, seed fixed, proportional per source; compare outcome and holders; list the expected differences of Decision 14 apart from the unexpected.
+  - [x] 12.2.1 the `parityTest` compilation is associated with `main`, so it reads through the module's internal reader and counts requests and bytes with a wrapping `PackageArchives` (added on review).
+  - [x] 12.2.2 the expected differences also cover the PyPI hyphen fix (7.1.10); every other difference fails the test and is listed in `build/parity/report.md` (added on review).
+- [x] 12.3 Run it. Record here: agreed, expected differences, unexpected differences and their cause, requests, bytes, time.
+  - 298 versions (the per-source rounding of 300), seed 3248: 282 same, 16 expected differences, 0 unexpected; every lookup `READ`.
+  - Expected: 12 `CLEARLYDEFINED`/`NEAREST` rows became a label; 1 `(c) <year>` holder added; 1 tie with another statement; 2 tied holders reordered.
+  - Cost: 543 requests, 260 MB, 87 s at 16 reads. Versus the prototype's ~7 requests and ~450 KB per version: ~1.8 requests and ~870 KB, since whole jars are streamed (13.3).
+  - [x] 12.3.1 the first run had 2 unexpected differences (`vertx-web-common` 4.5.20, `cache-ri-impl` 1.1.1): the same holders in another order. Each pair heads equally many files; Decision 4 orders them alphabetically, the prototype by read order. Added to Decision 14's expected differences and to the test (added on review).
 
 ## 13. Docs
 

@@ -322,6 +322,7 @@ writer.write(assessment, policy, downloader.download(writer.textsToDownload(asse
   - rows the prototype filled from `CLEARLYDEFINED` or `NEAREST` become one of the labels. Over the whole run that gives: license files 3,093, source headers 2,693, `NONE_IN_SOURCES` 803, `NO_SOURCES` 311, `UNKNOWN` 74;
   - archives over 30 MB, which the prototype didn't read, are now read: `UNKNOWN`/`NO_SOURCES` may become a holder;
   - a tie between equally frequent statements may pick another representative (Decision 4);
+  - holders heading equally many files come in alphabetical order, where the prototype kept read order (Decision 4);
   - a holder written `(c) <year> <name>` is now found (Decision 4).
 - Anything else is a difference to explain before merging.
 
