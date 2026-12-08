@@ -144,7 +144,8 @@ internal class ArtifactoryPackageArchives(access: ArtifactoryAccess, timeout: Du
 
 Shared by both layers (`CopyrightLines`, `HolderWords`):
 
-- **A line:** `^[\s#*/;!-]*((?:copyright|\(c\)|©)\b.*|©.*)$`, case-insensitive. The statement is group 1 with whitespace collapsed and trimmed.
+- **A line:** `^[\s#*/;!-]*((?:copyright|\(c\))\b.*|\(c\)(?=\s*\d).*|©.*)$`, case-insensitive. The statement is group 1 with whitespace collapsed and trimmed.
+  - One difference from the prototype, whose `(?:copyright|\(c\)|©)\b` dropped `(c) 2020 Acme`: `\b` after `)` needs a letter or digit next. Here `(c)` then a space counts when a year follows. Any `(c)` then a space would match the clauses license texts number `(c)`: 10 such lines in the registry's texts (MPL, CDDL, Artistic), none with the year rule.
 - **`namesSomeone(s)`:**
   - ≤ 200 characters;
   - no template: `\[yyyy\]|<year>|\{yyyy\}|\byyyy\b|<copyright holders?>|\[name of copyright owner\]|<owner>|<(name of )?author>|\{name of copyright owner\}|\[fullname\]`;
@@ -305,7 +306,8 @@ writer.write(assessment, policy, downloader.download(writer.textsToDownload(asse
 - **Expected differences, not failures:**
   - rows the prototype filled from `CLEARLYDEFINED` or `NEAREST` become one of the labels. Over the whole run that gives: license files 3,093, source headers 2,693, `NONE_IN_SOURCES` 803, `NO_SOURCES` 311, `UNKNOWN` 74;
   - archives over 30 MB, which the prototype didn't read, are now read: `UNKNOWN`/`NO_SOURCES` may become a holder;
-  - a tie between equally frequent statements may pick another representative (Decision 4).
+  - a tie between equally frequent statements may pick another representative (Decision 4);
+  - a holder written `(c) <year> <name>` is now found (Decision 4).
 - Anything else is a difference to explain before merging.
 
 ### 15. Counted in `server`, as every per-request dependency

@@ -32,19 +32,21 @@
 
 ## 3. Copyright lines and holder words (Decision 4)
 
-- [ ] 3.1 Failing tests for `CopyrightLines` and `HolderWords`:
-  - [ ] 3.1.1 matches `Copyright`, `(c)`, `©` after comment marks `#`, `*`, `/`, `;`, `!`, `-` and whitespace; ignores `copyrighted` mid-sentence;
-  - [ ] 3.1.2 collapses whitespace;
-  - [ ] 3.1.3 rejects each template form (one case per alternative of the regex);
-  - [ ] 3.1.4 rejects license wording: `Copyright notice`, `copyright holders`, `copyright rights in its Contribution`, `Copyright--then`, `Copyright (C) <year>`;
-  - [ ] 3.1.5 rejects years only: `Copyright 2004`, `(c) 2001, 2002 -`;
-  - [ ] 3.1.6 rejects over 200 characters;
-  - [ ] 3.1.7 drops `Free Software Foundation` inside a GNU text, keeps it elsewhere;
-  - [ ] 3.1.8 statements are distinct, in order of appearance;
-  - [ ] 3.1.9 `HolderWords`: lower-cases, removes `(c)`, drops words of 2 letters or fewer and every noise word;
-  - [ ] 3.1.10 `covers`: shared word → true; disjoint → false; both empty → true; one empty → false.
-- [ ] 3.2 Implement `impl/rules/CopyrightLines.kt`, `impl/rules/HolderWords.kt`.
-- [ ] 3.3 Confirm the tests pass.
+- [x] 3.1 Failing tests for `CopyrightLines` and `HolderWords`:
+  - [x] 3.1.1 matches `Copyright`, `(c)`, `©` after comment marks `#`, `*`, `/`, `;`, `!`, `-` and whitespace; ignores `copyrighted` mid-sentence;
+  - [x] 3.1.2 collapses whitespace;
+  - [x] 3.1.3 rejects each template form (one case per alternative of the regex);
+  - [x] 3.1.4 rejects license wording: `Copyright notice`, `copyright holders`, `copyright rights in its Contribution`, `Copyright--then`, `Copyright (C) <year>`;
+  - [x] 3.1.5 rejects years only: `Copyright 2004`, `(c) 2001, 2002 -`;
+  - [x] 3.1.6 rejects over 200 characters;
+  - [x] 3.1.7 drops `Free Software Foundation` inside a GNU text, keeps it elsewhere;
+  - [x] 3.1.8 statements are distinct, in order of appearance;
+  - [x] 3.1.9 `HolderWords`: lower-cases, removes `(c)`, drops words of 2 letters or fewer and every noise word;
+  - [x] 3.1.10 `covers`: shared word → true; disjoint → false; both empty → true; one empty → false.
+  - [x] 3.1.11 every expected value is the prototype's own answer (`copyright_lines`, `names_someone`, `holder_words`, `covers` run on the same input), not derived from the port (added on review).
+  - [x] 3.1.12 a line starting `(c)` then a space and a year (`(c) 2020 Acme`) is a statement. Found on review: the prototype's `\b` after `\(c\)` needs a letter or digit next, so it dropped these. Matching any `(c)` then a space would take the clauses license texts number `(c)` (10 lines in the registry: MPL, CDDL, Artistic), so a year must follow; that adds none. A parity difference, listed in Decision 14 (added on review).
+- [x] 3.2 Implement `impl/rules/CopyrightLines.kt`, `impl/rules/HolderWords.kt`.
+- [x] 3.3 Confirm the tests pass. `CopyrightLinesTest` 47, `HolderWordsTest` 9, green; `:license-notices:check` (detekt, ktlint) green.
 
 ## 4. Header holders (Decision 4)
 
