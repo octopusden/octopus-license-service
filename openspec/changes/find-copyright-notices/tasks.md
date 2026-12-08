@@ -17,16 +17,18 @@
 
 ## 2. The `license-notices` module and its model (Decisions 1, 2)
 
-- [ ] 2.1 Set up the module:
+- [x] 2.1 Set up the module:
   - `settings.gradle.kts`: `:license-notices` at `engine/notices`;
   - build file: `api(project(":license-evaluation"))` and JUnit.
 
-  Confirm with `dependencies` that no Spring, `:core`, `:license-files`, `:license-trust` or Artifactory/Xray client is on the compile classpath.
-- [ ] 2.2 Model: `model/CopyrightNotice.kt` (`CopyrightNotice`, `NoticeOutcome`, `NoticeFile`), `CopyrightNoticeFinder`, `LookupOutcome`.
-- [ ] 2.3 `PackageDependencyTest`:
+  Confirm with `dependencies` that no Spring, `:core`, `:license-files`, `:license-trust` or Artifactory/Xray client is on the compile classpath. Confirmed: `:license-evaluation`, `:license-inventory`, `:license-target-registry`, `:license-policy-registry` and the Kotlin stdlib only.
+- [x] 2.2 Model: `model/CopyrightNotice.kt` (`CopyrightNotice`, `NoticeOutcome`, `NoticeFile`), `CopyrightNoticeFinder`, `LookupOutcome`.
+- [x] 2.3 `PackageDependencyTest`:
   - the model imports no `impl`;
   - nothing outside `impl/adapter/` imports `java.net`;
   - no `core`, Spring, client or Micrometer import anywhere.
+
+  Green: 3 tests, with `:license-notices:check` (detekt, ktlint).
 
 ## 3. Copyright lines and holder words (Decision 4)
 
