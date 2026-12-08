@@ -235,13 +235,16 @@
 
 ## 13. Docs
 
-- [ ] 13.1 `docs/architecture.md`:
+- [x] 13.1 `docs/architecture.md`:
   - the module in the diagram and the table (owns / may depend on / must never depend on);
   - its rule ("reads Artifactory only, never judges, a failed read is a label");
   - the request flow (`FULL`: notices between evaluation and files);
   - the metric under Health and metrics.
-- [ ] 13.2 `CLAUDE.md`: `notices` in the `engine/` list.
-- [ ] 13.3 `docs/tech-debt/008-read-jars-by-range.md`: whole jars are streamed; when and how to switch to Range reads (acceptance: parity bytes, Go remotes that ignore Range).
+  - [x] 13.1.1 also: `license-files` may depend on `license-notices` (its model only); the generator's lines under Inside the server and Boundaries name the lookup (added on review).
+- [x] 13.2 `CLAUDE.md`: `notices` in the `engine/` list.
+  - [x] 13.2.1 `CLAUDE.md` also names `:license-notices:parityTest` (added on review).
+- [x] 13.3 `docs/tech-debt/008-read-jars-by-range.md`: whole jars are streamed; when and how to switch to Range reads (acceptance: parity bytes, Go remotes that ignore Range).
+  - [x] 13.3.1 listed in `docs/tech-debt/README.md`; `design.md` Decision 6, Out of Scope and the first-report risk cite it, the risk with the measured cost (added on review).
 
 ## 14. Finalisation
 

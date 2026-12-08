@@ -197,7 +197,7 @@ Shared by both layers (`CopyrightLines`, `HolderWords`):
 - The tally keeps the 30 most common statements, ties in alphabetical order (the prototype kept the first seen), so the answer doesn't depend on entry order.
 - Any I/O error while walking the body becomes one `ArchiveUnreadable`. A body with no zip entry at all counts too: `ZipInputStream` reads a body that isn't a zip as an empty one.
 - The name rule is the prototype's, quirks included: `src/License.java` is a license file.
-- **No HTTP Range.** The prototype read jars by Range (central directory, then the license entries). A stream needs no seeking and no Go workaround (Go remotes ignore Range), at the cost of downloading whole jars. Range reads are deferred to a `TD-NNN` record, to pick up if the parity run's bytes hurt.
+- **No HTTP Range.** The prototype read jars by Range (central directory, then the license entries). A stream needs no seeking and no Go workaround (Go remotes ignore Range), at the cost of downloading whole jars. Range reads are deferred to [TD-008](../../../docs/tech-debt/008-read-jars-by-range.md), to pick up if the bytes hurt.
 - Memory per read: the kept texts (license files ≤ 256 KB each, usually a few KB) and the tally. Nothing is held per archive byte.
 
 ### 7. Where each package type is read from
@@ -390,7 +390,7 @@ writer.write(assessment, policy, downloader.download(writer.textsToDownload(asse
 ## Out of Scope
 
 - **ClearlyDefined and nearest version:** see the proposal. Each could be added as another step in `NoticeDecider` without reshaping the module: ClearlyDefined as one more pushed input, nearest version as a pass over the decided map.
-- **HTTP Range reads:** Decision 6. A `TD-NNN` record is written with this change.
+- **HTTP Range reads:** Decision 6, [TD-008](../../../docs/tech-debt/008-read-jars-by-range.md).
 - **Holders entered by hand:** there is nowhere to keep them. A later precompute into the license registry would allow them.
 - **The summary and the runner:** unchanged. The license texts and `THIRD-PARTY-NOTICES.txt` are the reviewer's view.
 
@@ -398,7 +398,7 @@ writer.write(assessment, policy, downloader.download(writer.textsToDownload(asse
 
 - **Artifactory redirecting downloads** (to cloud storage, say) would fail every read, since redirects aren't followed. Accepted: the token must not follow a redirect, and the parity run (section 12) would show it at once as `UNKNOWN` everywhere. Following redirects without the token is the fix if it happens.
 
-- **First report of a component is slower.** About 7 requests and 450 KB per version in the prototype; with whole jars, more bytes. A typical component (~110 versions) should take 1–2 minutes with 16 reads in flight, a large one (~340) up to ~5. The runner waits 30 minutes. The parity run measures it; Range reads are the fix if needed.
+- **First report of a component is slower.** About 7 requests and 450 KB per version in the prototype; with whole jars, more bytes. A typical component (~110 versions) should take 1–2 minutes with 16 reads in flight, a large one (~340) up to ~5. The runner waits 30 minutes. Measured by the parity run (`tasks.md` 12.3): ~1.8 requests and ~870 KB per version, 298 versions in 87 s, so ~30 s for a typical component and under 2 minutes for a large one. Range reads are the fix if needed ([TD-008](../../../docs/tech-debt/008-read-jars-by-range.md)).
 - **Whole jars are downloaded.** A shaded jar can be 100 MB and is streamed past only for its license files. Accepted for simplicity; the timeout bounds it, and a timed-out jar is `UNKNOWN`.
 - **Over-attribution.** Holders of bundled code may be listed (W3C in Batik, Jaeger in OpenTelemetry samplers). This is legally safe, and was accepted in the prototype's spot check (26 of 30 additions were the library's own).
 - **The cache is per pod and lost on restart.** Two pods read the same version twice. Accepted: answers are identical, and the cost is time, not correctness.

@@ -11,3 +11,4 @@ Deferred work, one file per item, numbered `TD-NNN`. Code points at an item by i
 | [TD-005](005-judge-jdk-files-per-image-layer.md) | Tie a JDK file to a JDK package in the same image layer | Open, should do |
 | [TD-006](006-tell-a-nested-aar-from-our-own.md) | Tell a dependency's `classes.jar` from our own `.aar`'s | Open, could do |
 | [TD-007](007-name-stored-copies-by-repository-type.md) | Take a Maven name from a stored copy only in a Maven repository | Open, should do |
+| [TD-008](008-read-jars-by-range.md) | Read a jar's license files by HTTP Range instead of streaming it whole | Open, could do |
