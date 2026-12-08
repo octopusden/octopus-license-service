@@ -1,0 +1,213 @@
+## 1. The two lists in the policy (Decision 11)
+
+- [ ] 1.1 Failing tests for `LicenseRegistryParser` and `LicensePolicy`:
+  - [ ] 1.1.1 a license on `licenses-copyright.txt` requires its holders, not its NOTICE file;
+  - [ ] 1.1.2 a license on `licenses-notice-file.txt` requires its NOTICE file, not its holders; one on both requires both;
+  - [ ] 1.1.3 a synonym merged into a listed license matches;
+  - [ ] 1.1.4 a name listed in another case matches the whitelisted spelling;
+  - [ ] 1.1.5 an unlisted license requires neither;
+  - [ ] 1.1.6 blank and `#` lines are ignored;
+  - [ ] 1.1.7 absent files: nothing required, `copyrightRequired` and `noticeFileRequired` false, `problems` names neither file;
+  - [ ] 1.1.8 a file with only comments lists nothing.
+- [ ] 1.2 Implement:
+  - [ ] 1.2.1 `LicenseRegistryParser`: read both files optionally, outside `OPTIONAL_FILES`;
+  - [ ] 1.2.2 `LicensePolicy.requiresCopyright`, `requiresNoticeFile`, `copyrightRequired`, `noticeFileRequired`;
+  - [ ] 1.2.3 `BitbucketLicensePolicySource.ROOT_FILES` gains both files.
+- [ ] 1.3 Confirm the tests pass.
+
+## 2. The `license-notices` module and its model (Decisions 1, 2)
+
+- [ ] 2.1 Set up the module:
+  - `settings.gradle.kts`: `:license-notices` at `engine/notices`;
+  - build file: `api(project(":license-evaluation"))` and JUnit.
+
+  Confirm with `dependencies` that no Spring, `:core`, `:license-files`, `:license-trust` or Artifactory/Xray client is on the compile classpath.
+- [ ] 2.2 Model: `model/CopyrightNotice.kt` (`CopyrightNotice`, `NoticeOutcome`, `NoticeFile`), `CopyrightNoticeFinder`, `LookupOutcome`.
+- [ ] 2.3 `PackageDependencyTest`:
+  - the model imports no `impl`;
+  - nothing outside `impl/adapter/` imports `java.net`;
+  - no `core`, Spring, client or Micrometer import anywhere.
+
+## 3. Copyright lines and holder words (Decision 4)
+
+- [ ] 3.1 Failing tests for `CopyrightLines` and `HolderWords`:
+  - [ ] 3.1.1 matches `Copyright`, `(c)`, `©` after comment marks `#`, `*`, `/`, `;`, `!`, `-` and whitespace; ignores `copyrighted` mid-sentence;
+  - [ ] 3.1.2 collapses whitespace;
+  - [ ] 3.1.3 rejects each template form (one case per alternative of the regex);
+  - [ ] 3.1.4 rejects license wording: `Copyright notice`, `copyright holders`, `copyright rights in its Contribution`, `Copyright--then`, `Copyright (C) <year>`;
+  - [ ] 3.1.5 rejects years only: `Copyright 2004`, `(c) 2001, 2002 -`;
+  - [ ] 3.1.6 rejects over 200 characters;
+  - [ ] 3.1.7 drops `Free Software Foundation` inside a GNU text, keeps it elsewhere;
+  - [ ] 3.1.8 statements are distinct, in order of appearance;
+  - [ ] 3.1.9 `HolderWords`: lower-cases, removes `(c)`, drops words of 2 letters or fewer and every noise word;
+  - [ ] 3.1.10 `covers`: shared word → true; disjoint → false; both empty → true; one empty → false.
+- [ ] 3.2 Implement `impl/rules/CopyrightLines.kt`, `impl/rules/HolderWords.kt`.
+- [ ] 3.3 Confirm the tests pass.
+
+## 4. Header holders (Decision 4)
+
+- [ ] 4.1 Failing tests for `HeaderHolders.select`:
+  - [ ] 4.1.1 statements without holder words form one `<unnamed>` group;
+  - [ ] 4.1.2 a group at exactly 1/5 of `withHeader` is kept; just under is not;
+  - [ ] 4.1.3 none reaches 1/5: the top group alone;
+  - [ ] 4.1.4 at most 5 groups, by total, descending;
+  - [ ] 4.1.5 each group is shown by its most frequent statement; a tie goes to the alphabetically first;
+  - [ ] 4.1.6 an empty tally gives no holder.
+- [ ] 4.2 Implement `impl/rules/HeaderHolders.kt`.
+- [ ] 4.3 Confirm the tests pass.
+
+## 5. Own license files and the decision (Decisions 3, 5)
+
+- [ ] 5.1 Failing tests for `OwnLicenseFiles` and `NoticeDecider`:
+  - [ ] 5.1.1 own files: depth ≤ shallowest + 1; a root `LICENSE` with `META-INF/LICENSE` keeps both; a `third_party/x/y/LICENSE` is dropped;
+  - [ ] 5.1.2 license files name a holder → `LICENSE_FILES`, holders in file order, distinct;
+  - [ ] 5.1.3 cross-check adds an uncovered header holder at ≥ 1/5 of all code files;
+  - [ ] 5.1.4 cross-check doesn't add one under 1/5 of all code files, even at ≥ 1/5 of those with a header;
+  - [ ] 5.1.5 cross-check doesn't add a covered holder;
+  - [ ] 5.1.6 the sum counts covered statements, not files (two statements in one file count twice);
+  - [ ] 5.1.7 `addedFromHeaders` holds exactly the added ones, after the license-file holders;
+  - [ ] 5.1.8 no license-file holder, header holders → `SOURCE_HEADERS`;
+  - [ ] 5.1.9 neither, sources with code files → `NONE_IN_SOURCES`;
+  - [ ] 5.1.10 neither, package read, no sources or no code file → `NO_SOURCES`;
+  - [ ] 5.1.11 package not read → `UNKNOWN`;
+  - [ ] 5.1.12 failed read with license-file holders: `LICENSE_FILES`, no cross-check;
+  - [ ] 5.1.13 failed read, nothing found → `UNKNOWN`, even when the package was read;
+  - [ ] 5.1.14 `NOTICE` files kept for every outcome, labels included; a deep `NOTICE` is not.
+- [ ] 5.2 Implement `impl/rules/OwnLicenseFiles.kt`, `impl/rules/NoticeDecider.kt`.
+- [ ] 5.3 Confirm the tests pass.
+
+## 6. Reading an archive (Decision 6)
+
+- [ ] 6.1 Failing tests for `ArchiveScanner`, on archives built in memory:
+  - [ ] 6.1.1 zip: license files found by name, any case and suffix (`LICENSE.txt`, `licence`, `COPYING.LESSER`, `NOTICE.md`);
+  - [ ] 6.1.2 tar.gz: the same;
+  - [ ] 6.1.3 a directory entry named `LICENSE/` is not a file;
+  - [ ] 6.1.4 an entry over 256 KB is skipped, also when the zip entry's size is unknown;
+  - [ ] 6.1.5 code headers: only code extensions, only the first 40 lines, statements cut at `all rights reserved` and the other endings, trailing ` ,` stripped, distinct per file;
+  - [ ] 6.1.6 code under `test/`, `tests/`, `testdata/`, `vendor/`, `third_party/`, `third-party/`, `node_modules/`, `example/`, `examples/` is skipped;
+  - [ ] 6.1.7 `codeFiles` counts read code files; `withHeader` those with a statement;
+  - [ ] 6.1.8 the tally keeps the 30 most common statements;
+  - [ ] 6.1.9 `codeHeaders = false` reads no code;
+  - [ ] 6.1.10 invalid UTF-8 is replaced, not an error;
+  - [ ] 6.1.11 a broken archive throws one typed exception the reader turns into "not read".
+- [ ] 6.2 Implement `impl/reading/ArchiveScanner.kt` and its data classes.
+- [ ] 6.3 Confirm the tests pass.
+
+## 7. Locating and reading a package (Decisions 7, 9)
+
+- [ ] 7.1 Failing tests for `ArchiveLocator` and `PackageReader`, against an in-memory `PackageArchives`:
+  - [ ] 7.1.1 maven: `.jar`; on 404 `.aar`; neither → null; sources `-sources.jar`, absent → no sources;
+  - [ ] 7.1.2 npm, plain and scoped (`@scope/name` → `…/@scope/name/-/name-1.0.0.tgz`);
+  - [ ] 7.1.3 golang: capitals escaped in module and version, `v` added when missing;
+  - [ ] 7.1.4 pypi: project normalised, wheel preferred over sdist, `-`/`_` in the file name both match, version missing → null;
+  - [ ] 7.1.5 pub: `archive_url`'s path; version missing → null;
+  - [ ] 7.1.6 another type → null;
+  - [ ] 7.1.7 purl parts are URL-decoded;
+  - [ ] 7.1.8 reader: package read once; for maven, the jar without code headers and the sources jar with them; for other types, one read with both;
+  - [ ] 7.1.9 reader: a failure (not 404) on either read sets `failed`, keeps what was read.
+- [ ] 7.2 Implement `impl/ArchiveLocator.kt`, `impl/PackageReader.kt`, `impl/port/PackageArchives.kt`.
+- [ ] 7.3 Confirm the tests pass.
+
+## 8. The Artifactory adapter (Decision 8)
+
+- [ ] 8.1 Failing tests for `ArtifactoryPackageArchives`, against a local `com.sun.net.httpserver.HttpServer`:
+  - [ ] 8.1.1 sends `Authorization: Bearer <token>` to the access URL + path;
+  - [ ] 8.1.2 `200` → the body as a stream; `404` → null;
+  - [ ] 8.1.3 `500`, `503` and a dropped connection are retried 3 times, 1 s then 2 s apart (sleep injected), then throw the read-failed exception;
+  - [ ] 8.1.4 `401`/`403` are not retried;
+  - [ ] 8.1.5 a body that stalls past the read timeout fails the read;
+  - [ ] 8.1.6 no exception message or log line contains the token.
+- [ ] 8.2 Implement `impl/adapter/ArtifactoryPackageArchives.kt`.
+- [ ] 8.3 Confirm the tests pass.
+
+## 9. The finder: cache, sharing, pool (Decisions 9, 10, 15)
+
+- [ ] 9.1 Failing tests for `CachingCopyrightNoticeFinder`, with a fake reader:
+  - [ ] 9.1.1 every asked purl gets a notice;
+  - [ ] 9.1.2 a second `find` for the same purl reads nothing and reports `cached`;
+  - [ ] 9.1.3 two concurrent `find`s for one purl read once; the waiter reports `shared`;
+  - [ ] 9.1.4 a failed reading is returned but not cached, and reports `failed`;
+  - [ ] 9.1.5 the cache evicts the least recently used past its size;
+  - [ ] 9.1.6 reads run on the given pool, at most its size at once;
+  - [ ] 9.1.7 an unexpected exception from one read gives that library `UNKNOWN` and doesn't stop the others.
+- [ ] 9.2 Failing tests for `NoticeScope.libraries`:
+  - [ ] 9.2.1 `ALLOWED` with a license on `licenses-copyright.txt` → in; on `licenses-notice-file.txt` → in;
+  - [ ] 9.2.2 dual-licensed with one listed → in;
+  - [ ] 9.2.3 `INTERNAL`, `NOT_ALLOWED`, `UNKNOWN`, `UNIDENTIFIED` → out;
+  - [ ] 9.2.4 a checksum-only or unrecognised id → out;
+  - [ ] 9.2.5 an override's licenses are the ones checked;
+  - [ ] 9.2.6 both lists empty → empty.
+- [ ] 9.3 Implement `CachingCopyrightNoticeFinder.kt`, `NoticeScope.kt`.
+- [ ] 9.4 Confirm the tests pass.
+
+## 10. Holders in the license texts, NOTICE files, `licenses.xml` (Decisions 12, 16, 17)
+
+- [ ] 10.1 `:license-files` build: `api(project(":license-notices"))`; `PackageDependencyTest` still forbids I/O and `java.net` in `:license-files`.
+- [ ] 10.2 Failing tests for `CopyrightPlaceholder`:
+  - [ ] 10.2.1 `fill`: the `${COPYRIGHT}` line is replaced by the block;
+  - [ ] 10.2.2 `fill` on a text without the line: the block, a blank line, then the text unchanged;
+  - [ ] 10.2.3 the line matches with surrounding whitespace; `${COPYRIGHT}` inside other text doesn't match;
+  - [ ] 10.2.4 `strip` removes the line and one blank line after it, keeps the rest byte for byte;
+  - [ ] 10.2.5 `strip` of a text without the line returns it unchanged;
+  - [ ] 10.2.6 a text that isn't valid UTF-8 is never touched.
+- [ ] 10.3 Failing tests for the holders block and `LicenseTextFiles`:
+  - [ ] 10.3.1 the block, byte for byte as Decision 16: name line with `:`, holders indented by two spaces, label sentences;
+  - [ ] 10.3.2 two MIT libraries: one `mit - mit.txt`, both named, the MIT text once;
+  - [ ] 10.3.3 libraries in the folder's order; only those in the notices map with that license;
+  - [ ] 10.3.4 a dual-licensed library is in each listed license's text;
+  - [ ] 10.3.5 a license not on `licenses-copyright.txt`: no block, placeholder stripped;
+  - [ ] 10.3.6 a listed license with no looked-up library in the folder: no block, placeholder stripped;
+  - [ ] 10.3.7 two licenses with one file name and different blocks: the second gets `-2`;
+  - [ ] 10.3.8 `texts` returns each license's file name, after deduplication.
+- [ ] 10.4 Failing tests for `LicensesXml`:
+  - [ ] 10.4.1 `url` is the file name for a registry text and a downloaded one;
+  - [ ] 10.4.2 a failed download keeps its URL; no registry entry has no `url`.
+- [ ] 10.5 Failing tests for `NoticeFilesText` and `LicenseFilesWriter`:
+  - [ ] 10.5.1 the whole file for two Apache libraries, byte for byte as Decision 12's layout, each with only its own NOTICE;
+  - [ ] 10.5.2 an Apache library without a NOTICE has no section;
+  - [ ] 10.5.3 an MIT library with a NOTICE, MIT not on `licenses-notice-file.txt`: no section;
+  - [ ] 10.5.4 a folder with none: the one-line file;
+  - [ ] 10.5.5 `noticeFileRequired` false: no file in any folder;
+  - [ ] 10.5.6 `THIRD-PARTY.txt` is byte-identical with and without notices.
+- [ ] 10.6 Implement `impl/CopyrightPlaceholder.kt`, `impl/HoldersBlock.kt`, `impl/NoticeFilesText.kt`; `LicenseTextFiles` fills or strips and returns names; `LicensesXml` uses the names; `LicenseFilesWriter.write` takes `notices`.
+- [ ] 10.7 Update the write-license-files tests whose expected `url` was the registry path.
+- [ ] 10.8 Confirm the tests pass.
+
+## 11. The server (Decisions 13, 15)
+
+- [ ] 11.1 Failing tests:
+  - [ ] 11.1.1 `EvaluatingLicenseReportGenerator`, `FULL`: the finder is asked for `NoticeScope`'s libraries, and the writer gets its answer;
+  - [ ] 11.1.2 `CHECK`: the finder is never called;
+  - [ ] 11.1.3 the lookup listener counts `license.notices.lookups{outcome}`;
+  - [ ] 11.1.4 properties: `license-service.notices.read-threads`, `cache-size`, `read-timeout` with their defaults.
+- [ ] 11.2 Implement: `LicenseServiceProperties.notices`, the finder bean in `LicenseServiceConfig` (Artifactory access, its own read pool, shut down with the context), the generator change.
+- [ ] 11.3 Confirm `./gradlew build` passes.
+
+## 12. Parity with the prototype (Decision 14)
+
+- [ ] 12.1 `parityTest` source set and task in `:license-notices`, as in `:license-inventory` (never in `check`, excluded from Kover).
+- [ ] 12.2 `PrototypeParityTest`: 300 versions sampled from `notices/libraries.csv` of `2026-12-07-fresh`, seed fixed, proportional per source; compare outcome and holders; list the expected differences of Decision 14 apart from the unexpected.
+- [ ] 12.3 Run it. Record here: agreed, expected differences, unexpected differences and their cause, requests, bytes, time.
+
+## 13. Docs
+
+- [ ] 13.1 `docs/architecture.md`:
+  - the module in the diagram and the table (owns / may depend on / must never depend on);
+  - its rule ("reads Artifactory only, never judges, a failed read is a label");
+  - the request flow (`FULL`: notices between evaluation and files);
+  - the metric under Health and metrics.
+- [ ] 13.2 `CLAUDE.md`: `notices` in the `engine/` list.
+- [ ] 13.3 `docs/tech-debt/008-read-jars-by-range.md`: whole jars are streamed; when and how to switch to Range reads (acceptance: parity bytes, Go remotes that ignore Range).
+
+## 14. Finalisation
+
+- [ ] 14.1 `./gradlew build` and `./gradlew qualityCheck` are green.
+- [ ] 14.2 Out of scope holds:
+  - no ClearlyDefined or nearest-version code (grep);
+  - `core`, `client` and `runner` are unchanged (diff);
+  - `THIRD-PARTY.txt` is unchanged (10.5.6); `licenses.xml` changed only its `url` (10.4).
+- [ ] 14.3 The risks in `design.md` still hold, or say why they don't.
+- [ ] 14.4 No `TODO`; deferred work has a `TD-NNN`.
+- [ ] 14.5 The license registry change is prepared as its own PR in that repository and named in this PR's description:
+  - `licenses-copyright.txt` with the notice and intact licenses; `licenses-notice-file.txt` with Apache-2.0 and GWT;
+  - each text's own copyright placeholder line replaced by `${COPYRIGHT}` (MIT, MIT-0, 0BSD, BSD-2-Clause, BSD-3-Clause, UPL-1.0, and any other found at the top of a text).
