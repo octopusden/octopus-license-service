@@ -5,6 +5,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.octopusden.octopus.license.core.dto.ExceptedLibrary
 import org.octopusden.octopus.license.core.dto.FileTrust
 import org.octopusden.octopus.license.core.dto.GenerationInputs
 import org.octopusden.octopus.license.core.dto.LicenseDisagreement
@@ -63,11 +64,13 @@ class SummaryMapperTest {
         verdict: LibraryVerdict,
         licenses: List<String> = emptyList(),
         foundIn: Set<String> = setOf(ZIP),
+        exception: String? = null,
     ) = AssessedLibrary(
         FoundLibrary(PackageId.parse(id), emptySet(), setOf(Evidence.BINARY_SCAN), foundIn, false),
         verdict,
         licenses,
         false,
+        exception = exception,
     )
 
     private fun assessment(
@@ -94,6 +97,30 @@ class SummaryMapperTest {
         val summary = SummaryMapper.map(assessment(), high, inputs)
 
         assertEquals(Verdict.entries.associateWith { 0 }, summary.libraryCounts)
+        assertEquals(emptyList<Violation>(), summary.violations)
+        assertEquals(emptyList<ExceptedLibrary>(), summary.exceptions)
+    }
+
+    @Test
+    @DisplayName("a library allowed by an exception is listed with its reason and sorted files, counted ALLOWED, never a violation")
+    fun exceptions() {
+        val assessment =
+            assessment(
+                assessed("pkg:pypi/subscription-manager@1.29.40", LibraryVerdict.ALLOWED, listOf("GPL-2.0"), setOf(IMAGE), OS_TOOLS),
+                assessed("pkg:pypi/attrs@23.2.0", LibraryVerdict.ALLOWED, listOf("MIT")),
+                assessed("pkg:pypi/libcomps@0.1.20", LibraryVerdict.ALLOWED, listOf("GPL-2.0-or-later"), setOf(ZIP, IMAGE), OS_TOOLS),
+            )
+
+        val summary = SummaryMapper.map(assessment, high, inputs)
+
+        assertEquals(
+            listOf(
+                ExceptedLibrary("pkg:pypi/libcomps@0.1.20", listOf("GPL-2.0-or-later"), OS_TOOLS, listOf(ZIP, IMAGE).sorted()),
+                ExceptedLibrary("pkg:pypi/subscription-manager@1.29.40", listOf("GPL-2.0"), OS_TOOLS, listOf(IMAGE)),
+            ),
+            summary.exceptions,
+        )
+        assertEquals(3, summary.libraryCounts[Verdict.ALLOWED])
         assertEquals(emptyList<Violation>(), summary.violations)
     }
 
@@ -272,5 +299,6 @@ class SummaryMapperTest {
     private companion object {
         const val ZIP = "org.example.portal:sample-portal:zip"
         const val IMAGE = "sample/portal:2.4.0-118"
+        const val OS_TOOLS = "Tools of the operating-system base image"
     }
 }

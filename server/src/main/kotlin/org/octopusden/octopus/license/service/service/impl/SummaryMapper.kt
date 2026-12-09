@@ -1,5 +1,6 @@
 package org.octopusden.octopus.license.service.service.impl
 
+import org.octopusden.octopus.license.core.dto.ExceptedLibrary
 import org.octopusden.octopus.license.core.dto.FileTrust
 import org.octopusden.octopus.license.core.dto.GenerationInputs
 import org.octopusden.octopus.license.core.dto.LicenseDisagreement
@@ -70,6 +71,13 @@ internal object SummaryMapper {
                 },
             missingLicenseTexts =
                 missingTexts.map { MissingLicenseText(it.license, it.reason.name, it.url) },
+            exceptions =
+                thirdParty
+                    .mapNotNull { (library, _) ->
+                        library.exception?.let {
+                            ExceptedLibrary(library.library.id.toString(), library.licenses, it, library.library.foundIn.sorted())
+                        }
+                    }.sortedBy { it.library },
         )
     }
 

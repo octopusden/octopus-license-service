@@ -66,6 +66,10 @@ object BuildLog {
             .sortedBy { it.key }
             .joinToString(", ") { "${it.key} ${it.value}" }
             .ifEmpty { "none" }
+        val exceptions = summary.exceptions
+            .groupBy { it.reason }
+            .toSortedMap()
+            .map { (reason, libraries) -> LogLine("Allowed by exception: ${libraries.size} libraries, $reason") }
         val violations = summary.violations.map {
             val note = if (it.preliminary) " (preliminary: Xray has not scanned these files yet)" else ""
             LogLine(
@@ -81,7 +85,7 @@ object BuildLog {
             val files = disagreement.files.joinToString(", ")
             LogLine("${disagreement.library} is ${disagreement.verdict}, but its sources disagree: $sources in $files", warning = true)
         }
-        return listOf(generated) + trustLines + LogLine("Libraries: $libraries") + violations + missingTexts + disagreements
+        return listOf(generated) + trustLines + LogLine("Libraries: $libraries") + exceptions + violations + missingTexts + disagreements
     }
 
     private fun trustLines(

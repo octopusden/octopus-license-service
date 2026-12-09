@@ -70,7 +70,7 @@
 
 ### 5. Shown in the summary, counted as allowed
 
-- `LicenseReportSummary.exceptions`: id, licenses, reason, files found in. Sorted by id.
+- `LicenseReportSummary.exceptions`: a list of `ExceptedLibrary` (`library`, `licenses`, `reason`, `files`), named as `Violation` names its fields. Sorted by library id.
 - Counted in `libraryCounts[ALLOWED]`: no new verdict, so callers that decide on verdicts need no change.
 - The runner logs one line per reason, with the number of libraries it allowed.
 

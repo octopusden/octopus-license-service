@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.octopusden.octopus.license.core.dto.ExceptedLibrary
 import org.octopusden.octopus.license.core.dto.GenerationInputs
 import org.octopusden.octopus.license.core.dto.LicenseDisagreement
 import org.octopusden.octopus.license.core.dto.LicenseReport
@@ -41,6 +42,7 @@ class BuildOutcomeTest {
         trust: TrustLevel = TrustLevel.HIGH,
         missing: List<MissingLicenseText> = emptyList(),
         disagreements: List<LicenseDisagreement> = emptyList(),
+        exceptions: List<ExceptedLibrary> = emptyList(),
     ) = RunOutcome.Finished(
         LicenseReport(
             "report-1",
@@ -55,6 +57,7 @@ class BuildOutcomeTest {
                     violations,
                     missing,
                     disagreements,
+                    exceptions,
                 ),
         ),
         byteArrayOf(),
@@ -62,6 +65,14 @@ class BuildOutcomeTest {
 
     private fun ended(status: LicenseReportStatus) =
         RunOutcome.Finished(LicenseReport("report-1", "some-component", "1.2.3", status, error = "see the service log"), null)
+
+    @ParameterizedTest
+    @EnumSource(LicenseReportMode::class)
+    @DisplayName("libraries allowed by an exception never fail a build, every flag set")
+    fun exceptionsPass(mode: LicenseReportMode) {
+        val excepted = ExceptedLibrary("pkg:pypi/libcomps@0.1.20", listOf("GPL-2.0-or-later"), "aggregate", listOf("img"))
+        assertEquals(BuildOutcome.Pass, BuildOutcome.of(all, mode, done(exceptions = listOf(excepted))))
+    }
 
     @ParameterizedTest
     @EnumSource(LicenseReportMode::class)

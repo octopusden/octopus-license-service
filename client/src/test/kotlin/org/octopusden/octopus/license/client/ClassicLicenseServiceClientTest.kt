@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.octopusden.octopus.license.client.impl.ClassicLicenseServiceClient
 import org.octopusden.octopus.license.client.impl.LicenseServiceClientParametersProvider
+import org.octopusden.octopus.license.core.dto.ExceptedLibrary
 import org.octopusden.octopus.license.core.dto.LicenseReportRequest
 import org.octopusden.octopus.license.core.dto.LicenseReportStatus
 import org.octopusden.octopus.license.core.dto.TrustLevel
@@ -41,7 +42,7 @@ class ClassicLicenseServiceClientTest {
     fun stopServer() = server.stop(0)
 
     @Test
-    @DisplayName("a DONE report decodes with its summary and trust, ignoring fields the client does not know")
+    @DisplayName("a DONE report decodes with its summary and trust, ignoring fields the client does not know, defaulting lists it lacks")
     fun decodesDoneReport() {
         answer(
             "/rest/api/1/license-reports/$REPORT_ID",
@@ -62,6 +63,7 @@ class ClassicLicenseServiceClientTest {
         assertEquals(Instant.parse("2026-11-04T10:00:00Z"), summary.inputs.generatedAt)
         assertEquals(mapOf(Verdict.ALLOWED to 3), summary.libraryCounts)
         assertEquals(TrustLevel.MEDIUM, summary.trust.level)
+        assertEquals(emptyList<ExceptedLibrary>(), summary.exceptions)
         assertEquals(
             listOf("NO_BUILD_RECORD"),
             summary.trust.files

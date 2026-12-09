@@ -60,16 +60,17 @@
 
 ## 5. Summary and runner (Decision 5)
 
-- [ ] 5.1 Write failing tests:
-  - [ ] 5.1.1 `SummaryMapperTest`: an excepted library is in `exceptions` with id, licenses, reason and sorted files, counted `ALLOWED`, not a violation
-  - [ ] 5.1.2 `SummaryMapperTest`: no exception gives an empty list
-  - [ ] 5.1.3 `BuildLogTest`: one line per reason with its count; the outcome is unchanged
-  - [ ] 5.1.4 the client reads a summary without `exceptions` as an empty list
-- [ ] 5.2 Implement:
-  - [ ] 5.2.1 `core/dto/LicenseException.kt` and `LicenseReportSummary.exceptions`
-  - [ ] 5.2.2 `SummaryMapper` fills it
-  - [ ] 5.2.3 `runner/BuildLog` logs it
-- [ ] 5.3 Confirm `:server:test`, `:runner:test` and `:client:test` pass.
+- [x] 5.1 Write failing tests:
+  - [x] 5.1.1 `SummaryMapperTest`: an excepted library is in `exceptions` with id, licenses, reason and sorted files, counted `ALLOWED`, not a violation
+  - [x] 5.1.2 `SummaryMapperTest`: no exception gives an empty list
+  - [x] 5.1.3 `BuildLogTest`: one line per reason with its count; the outcome is unchanged
+  - [x] 5.1.4 the client reads a summary without `exceptions` as an empty list
+  - [x] 5.1.5 `BuildOutcomeTest`: excepted libraries never fail a build, every flag set, in both modes (added on review: the outcome is decided in `BuildOutcome`, not `BuildLog`)
+- [x] 5.2 Implement:
+  - [x] 5.2.1 `ExceptedLibrary` next to the other summary types in `core/dto/LicenseReportSummary.kt`, and `LicenseReportSummary.exceptions`, defaulting to empty. Named `ExceptedLibrary`, not `LicenseException`: the latter reads as a throwable
+  - [x] 5.2.2 `SummaryMapper` fills it
+  - [x] 5.2.3 `runner/BuildLog` logs it
+- [x] 5.3 Confirm `:server:test`, `:runner:test` and `:client:test` pass. The tests failed to compile first; then server 133, runner 89, client 10 green; `./gradlew build` green, 984 tests, none skipped.
 
 ## 6. Finalization
 
