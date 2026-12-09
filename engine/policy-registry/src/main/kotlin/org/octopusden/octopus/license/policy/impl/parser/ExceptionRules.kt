@@ -17,7 +17,7 @@ internal object ExceptionRules {
     private const val PACKAGES = "packages"
     private const val COMPONENTS = "components"
     private val FIELDS = setOf(REASON, LICENSES, PACKAGES, COMPONENTS)
-    private val PACKAGE = Regex("""pkg:[^/@*\s]+/([^@*\s]+\*?|\*)""")
+    private val PACKAGE = Regex("""pkg:[^/@*\s]+/(@?[^@*\s]+\*?|\*)""")
     private val mapper = YAMLMapper()
 
     fun parse(

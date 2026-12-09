@@ -27,11 +27,12 @@
   - [x] 2.1.1 the worked example's file reads as two rules, the second with one component
   - [x] 2.1.2 no file: no rules, no problem
   - [x] 2.1.3 a rule without `reason`, `licenses` or `packages`, or with an empty list: skipped, a problem names its position
-  - [x] 2.1.4 a package with `@`, without `pkg:{type}/`, or with `*` before the end: rule skipped, a problem names the package
+  - [x] 2.1.4 a package with a version, without `pkg:{type}/`, or with `*` before the end: rule skipped, a problem names the package
   - [x] 2.1.5 a map instead of a list, and invalid YAML: no rules, one problem
   - [x] 2.1.6 a byte order mark at the start reads as without
   - [x] 2.1.7 a rule with a field no rule has (`component` for `components`) is skipped (added on review: a misspelt `components` would otherwise allow the license in every component)
   - [x] 2.1.8 an empty file: no rule, no problem (added on review)
+  - [x] 2.1.9 a scoped npm package (`pkg:npm/@angular/core`, `pkg:npm/@angular/*`) is read and matches; one with a version after the scope is still refused (added on review: the `@` of an npm scope skipped the rule)
 - [x] 2.2 Implement:
   - [x] 2.2.1 `impl/parser/ExceptionRules.kt` — parse the YAML into rules and problems
   - [x] 2.2.2 `LicenseRegistryParser` passes the file's rules to the policy
@@ -77,5 +78,5 @@
 
 - [x] 6.1 `./gradlew build` green, detekt and ktlint clean: 984 tests, none skipped.
 - [x] 6.2 No component name of ours in this repository: examples use `dashboard-plugin`, `solution-a`, `other-service`, `sample-portal`; a grep of the changed files for our component names and ticket keys finds none.
-- [x] 6.3 Out of scope holds: no plugin file changed; a rule has no version field and a package with `@` is refused; `PackageScope` is unchanged, so `rpm`/`deb`/`alpine` are still skipped before any verdict.
+- [x] 6.3 Out of scope holds: no plugin file changed; a rule has no version field and a package with a version is refused; `PackageScope` is unchanged, so `rpm`/`deb`/`alpine` are still skipped before any verdict.
 - [x] 6.4 The risks in `design.md` are still accurate: broad prefixes, renamed components and the missing version range all behave as described.

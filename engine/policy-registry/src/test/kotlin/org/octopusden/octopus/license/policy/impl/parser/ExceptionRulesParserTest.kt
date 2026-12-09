@@ -77,13 +77,30 @@ class ExceptionRulesParserTest {
 
     @ParameterizedTest(name = "{0}")
     @ValueSource(
-        strings = ["pkg:pypi/subscription-manager@1.29.40", "pypi/subscription-manager", "pkg:pypi/sub*manager", "pkg:/x", "pkg:pypi/"],
+        strings = [
+            "pkg:pypi/subscription-manager@1.29.40",
+            "pkg:npm/@angular/core@17.3.1",
+            "pypi/subscription-manager",
+            "pkg:pypi/sub*manager",
+            "pkg:/x",
+            "pkg:pypi/",
+        ],
     )
     @DisplayName("a package with a version, without pkg:{type}/, or with * before the end skips its rule, named in a problem")
     fun badPackage(pattern: String) {
         val problems = problems("- reason: r\n  licenses: [GPL-3.0]\n  packages: ['$pattern']")
         assertEquals(1, problems.size, problems.toString())
         assertTrue(problems.single().contains(pattern), problems.single())
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["pkg:npm/@angular/core", "pkg:npm/@angular/*"])
+    @DisplayName("a scoped npm package keeps the @ of its scope; only a version after it skips the rule")
+    fun scopedNpm(pattern: String) {
+        val policy = excepting("- reason: r\n  licenses: [GPL-3.0]\n  packages: ['$pattern']")
+        val core = PackageCoordinates("npm", "@angular", "core", "17.3.1")
+        assertEquals(LicenseVerdict.ALLOWED, policy.judge(setOf("GPL-3.0"), core).verdict)
+        assertTrue(policy.problems.isEmpty(), policy.problems.toString())
     }
 
     @ParameterizedTest(name = "{0}")
