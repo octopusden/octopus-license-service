@@ -91,6 +91,11 @@ When the license registry lists any license on `licenses-notice-file.txt`, the d
 - **WHEN** no library of a folder has a NOTICE file to ship
 - **THEN** its file says `No third-party dependency of this file has a NOTICE file to ship.`
 
+#### Scenario: An Apache library that could not be read
+
+- **WHEN** an Apache-2.0 library's package could not be read
+- **THEN** it is named after the sections under `Not checked for a NOTICE file, the package could not be read:`, and the file does not say that no dependency has a NOTICE file
+
 #### Scenario: No list
 
 - **WHEN** the license registry has no `licenses-notice-file.txt`

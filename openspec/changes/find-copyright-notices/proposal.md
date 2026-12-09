@@ -38,6 +38,7 @@ This change makes the service find them and ship them with the license files.
 - A library's own `NOTICE` file is read with its license files; it ships only for a license on `licenses-notice-file.txt` (Part E).
 - Each package is read once, as a stream, keeping only its license files and the first 40 lines of each code file. Answers are kept in memory per library version, since a released version's files never change.
 - An Artifactory failure while reading a library labels it `UNKNOWN`, unless what was read already names a holder. The report still finishes, and the next report reads it again.
+- A report waits at most 10 minutes for its lookups (a setting); a library still being read by then is `UNKNOWN` for that report.
 - Only a `FULL` report looks anything up. A `CHECK` report writes no files, so it reads nothing extra.
 
 **Part C: the copyright holders go into the license text, one per license**
@@ -87,6 +88,7 @@ This change makes the service find them and ship them with the license files.
   ```
 
 - Copyright holders are not repeated here: they live in the license texts (Part C).
+- A library on that list whose package could not be read is named at the end as not checked, so the file never claims it has no `NOTICE`.
 
 **Part F: `licenses.xml` points at the file in the folder**
 

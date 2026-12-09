@@ -153,6 +153,21 @@ When Artifactory cannot answer a read after its retries, the service SHALL decid
 - **WHEN** the connection breaks while a package is streaming
 - **THEN** that read failed, and the next report reads the package again
 
+#### Scenario: A zip cut between two entries
+
+- **WHEN** a zip body ends where its next entry would start, without its central directory
+- **THEN** that read failed, as if cut mid-entry, and nothing it found is kept
+
+#### Scenario: Artifactory answers too slowly for the report
+
+- **WHEN** a report's lookups are not all settled within `license-service.notices.report-budget`
+- **THEN** each library still being read is `UNKNOWN` for that report, the report ends `DONE`, and the read goes on for later reports
+
+#### Scenario: The service stops
+
+- **WHEN** the service stops while reports wait for reads
+- **THEN** each of those libraries is `UNKNOWN`, and no report waits for a read that will never run
+
 ### Requirement: A library version is read once per process
 
 The service SHALL keep the notice of a library version it has read and reuse it for later reports, and SHALL make reports that need the same version at the same time wait for one read.

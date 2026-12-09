@@ -195,7 +195,7 @@ Shared by both layers (`CopyrightLines`, `HolderWords`):
 - Text is decoded as UTF-8, with replacement characters.
 - **Tar through `commons-compress`**, the module's one library: the JDK reads zip and gzip but not tar, and the tars of npm, pub and sdist use pax and GNU long names, which a hand-written reader would have to cover.
 - The tally keeps the 30 most common statements, ties in alphabetical order (the prototype kept the first seen), so the answer doesn't depend on entry order.
-- Any I/O error while walking the body becomes one `ArchiveUnreadable`. A body with no zip entry at all counts too: `ZipInputStream` reads a body that isn't a zip as an empty one.
+- Any I/O error while walking the body becomes one `ArchiveUnreadable`. A body with no zip entry at all counts too: `ZipInputStream` reads a body that isn't a zip as an empty one. So does a zip cut between two entries, which `ZipInputStream` reads as one that ended: after the last entry the rest of the body is read, and its end record must close it.
 - The name rule is the prototype's, quirks included: `src/License.java` is a license file.
 - **No HTTP Range.** The prototype read jars by Range (central directory, then the license entries). A stream needs no seeking and no Go workaround (Go remotes ignore Range), at the cost of downloading whole jars. Range reads are deferred to [TD-008](../../../docs/tech-debt/008-read-jars-by-range.md), to pick up if the bytes hurt.
 - Memory per read: the kept texts (license files ≤ 256 KB each, usually a few KB) and the tally. Nothing is held per archive byte.
@@ -255,6 +255,10 @@ Shared by both layers (`CopyrightLines`, `HolderWords`):
 - **Shared while in flight:** two reports that need the same version wait for one read, as `LicenseTextDownloader` does.
 - **One read pool per process** (`license-service.notices.read-threads`, default 16) serves every report. The load on Artifactory doesn't grow with `generation-threads`. A report submits its uncached versions and waits for all of them.
 - A restart empties the cache. The first report after it pays the reads again.
+- **Every wait ends:**
+  - a report waits at most `license-service.notices.report-budget` (default 10 minutes) for all its versions. Past it, a version still being read is `UNKNOWN` for that report, and the read goes on, for later reports. Retries alone could keep a report waiting past the runner's 30 minutes when Artifactory accepts connections but doesn't answer;
+  - a read the pool refuses is `UNKNOWN` at once, and the version is let go;
+  - on shutdown the finder is closed before the pool: every report still waiting gets `UNKNOWN`, and a later one gets it without reading. Otherwise a read the pool discards would leave its reports waiting forever.
 
 ### 11. Which licenses: two lists in the license registry
 
@@ -298,6 +302,7 @@ Shared by both layers (`CopyrightLines`, `HolderWords`):
   - The name line is `NoticeLine.nameAndId`, the same as `THIRD-PARTY.txt`.
   - Each `NOTICE` text ends with a newline.
 - A folder with no such library gets the one line `No third-party dependency of this file has a NOTICE file to ship.`
+- A library with a license on the list whose package could not be read (`UNKNOWN`, no `NOTICE` known) is named after the sections, under `Not checked for a NOTICE file, the package could not be read:`, so it never reads as one without a `NOTICE`. With such a library and no section, the heading is `No NOTICE file in the third-party dependencies of this file that could be read.` instead of the one line above.
 - Holders are not repeated here; they are in the license texts (Decision 16).
 - `:license-files` adds `api(project(":license-notices"))` for the model. Its package test keeps forbidding `java.net` and I/O in `:license-files` itself.
 
@@ -332,7 +337,8 @@ writer.write(assessment, policy, downloader.download(writer.textsToDownload(asse
   - `read`: read now;
   - `cached`;
   - `shared`: waited for another report's read;
-  - `failed`: a read failed.
+  - `failed`: a read failed, was refused, or the service was stopping;
+  - `timed_out`: the report stopped waiting past its budget (Decision 10); the read itself is counted when it ends.
 - An alert watches `failed`, as the texts' downloads.
 - `:license-notices` knows nothing of Micrometer or logging. The finder takes a listener `(Lookup) -> Unit`: the version, its outcome and, for `failed`, the problem (the path read and Artifactory's answer). The server counts each and logs each problem once, which is Decision 9's log line.
 

@@ -104,6 +104,7 @@
   - [x] 6.2.1 tar is read with `commons-compress` 1.28.0 (`commons-compress.version` in `gradle.properties`); zip and gzip stay on the JDK. Decision 6 and the proposal's affected areas updated (added on review).
   - [x] 6.2.2 `CopyrightLines.lines` splits as Python's `splitlines()`, shared by the statements and the 40-line head (added on review).
 - [x] 6.3 Confirm the tests pass. `ArchiveScannerTest` 17 (zip and tar.gz for each rule), green; `:license-notices:check` green (103 tests in the module).
+  - [x] 6.3.1 a zip cut between two entries read as a whole one, since `ZipInputStream` ends there without an error. `ZipTail` keeps the body's last bytes; after the last entry the rest is read and the end record must close it. Tests: cut at the second entry's header; a whole zip with a 64 KB comment read in one large read. Parity reruns: three, each 282 or 281 same and 16 expected; in two of them `modernc.org/sqlite` 1.53.0 (a 22 MB Go zip) hit the 2-minute read limit, with Artifactory giving the 16 reads ~1.3 MB/s together, and alone it reads in 15 s with the check (added on review).
 
 ## 7. Locating and reading a package (Decisions 7, 9)
 
@@ -167,6 +168,7 @@
 - [x] 9.3 Implement `impl/CachingCopyrightNoticeFinder.kt` (public, as the inventory's `JfrogLicenseInventoryScanner`: the server's wiring builds it), `NoticeScope.kt`, `model/Lookup.kt`.
   - [x] 9.3.1 `PackageReaderTest`: the problem names the path and Artifactory's answer (added on review).
 - [x] 9.4 Confirm the tests pass. `CachingCopyrightNoticeFinderTest` 7 (green five runs in a row), `NoticeScopeTest` 6, `PackageReaderTest` 10; `:license-notices:check` green (149 tests in the module).
+  - [x] 9.4.1 every wait ends: a report's `report-budget` (default 10 minutes; past it a version still being read is `UNKNOWN` for that report, counted `timed_out`, and the read goes on); a read the pool refuses is `UNKNOWN` at once; `close()`, called on shutdown before the pool stops, answers every waiting report. Before, a stalled Artifactory could keep a report past the runner's 30 minutes, and a discarded read could leave reports waiting forever. Tests: `CachingCopyrightNoticeFinderTest` +3, `LicenseServiceConfigTest` +1 (added on review).
 
 ## 10. Holders in the license texts, NOTICE files, `licenses.xml` (Decisions 12, 16, 17)
 
@@ -209,6 +211,7 @@
   - [x] 10.7.1 `LicenseFilesWriter.write` takes `notices` with an empty default, so the server builds unchanged until section 11 passes them (added on review).
   - [x] 10.7.2 `LicenseTextFiles.texts` takes `blocks` (license → block) and returns `names`; the writer decides which libraries go in each block, so `LicenseTextFiles` stays about files (added on review).
 - [x] 10.8 Confirm the tests pass. `CopyrightPlaceholderTest` 12, `HoldersBlockTest` 1, `LicenseTextFilesTest` +5, `LicensesXmlTest` +1, `LicenseFilesWriterNoticesTest` 10; `:license-files:check` green (86 tests), `:license-notices:check` green, server `EvaluatingLicenseReportGeneratorTest` 7 green.
+  - [x] 10.8.1 `THIRD-PARTY-NOTICES.txt` names the libraries on the list whose package could not be read, as not checked; before, they were left out, and the file could say no dependency has a NOTICE. `LicenseFilesWriterNoticesTest` +2 (added on review).
 
 ## 11. The server (Decisions 13, 15)
 
@@ -259,6 +262,7 @@
 - [x] 14.3 The risks in `design.md` still hold, or say why they don't.
   - [x] 14.3.1 all hold; the first-report cost now carries the measured numbers (13.3.1). New: the license plugins ship the same registry texts, so they show `${COPYRIGHT}` once the registry uses it (added on review).
 - [x] 14.4 No `TODO`; deferred work has a `TD-NNN`. Checked: no `TODO` or `FIXME` added; the one deferral, Range reads, is TD-008.
+  - [x] 14.4.1 `.release-line` 1.0 → 1.1: `licenses.xml`'s `<url>` changes meaning and a setting is now required; no consumer of the old `<url>` is known (added on review).
 - [ ] 14.5 The license registry change is prepared as its own PR in that repository and named in this PR's description:
   - `licenses-copyright.txt` with the notice and intact licenses; `licenses-notice-file.txt` with Apache-2.0 and GWT;
   - each text's own copyright placeholder line replaced by `${COPYRIGHT}` (MIT, MIT-0, 0BSD, BSD-2-Clause, BSD-3-Clause, UPL-1.0, and any other found at the top of a text).
