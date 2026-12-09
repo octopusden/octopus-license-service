@@ -25,9 +25,12 @@ class LicensePolicy internal constructor(
 ) {
     private val allowed = (whitelist + hidden).map { canonical(it) }.toSet()
 
-    /** The whitelisted licenses, by canonical name, that have neither a registry text nor a URL. */
+    /**
+     * The licenses the license files can list, whitelisted or named by an exception, by canonical
+     * name, that have neither a registry text nor a URL.
+     */
     val licensesWithoutText: List<String> =
-        whitelist
+        (whitelist + exceptions.flatMap { it.licenses })
             .map { canonical(it) }
             .distinct()
             .filter { text(it) == null }

@@ -42,9 +42,9 @@
 
 ## 3. Texts for exception licenses (Decision 6)
 
-- [ ] 3.1 Write a failing test in `LicensePolicyTextTest`: an exception license without a text is in `licensesWithoutText`, once, sorted with the whitelist's.
-- [ ] 3.2 Implement in `LicensePolicy.licensesWithoutText`.
-- [ ] 3.3 Confirm `:license-policy-registry:test` passes.
+- [x] 3.1 Write a failing test in `LicensePolicyTextTest`: an exception license without a text is in `licensesWithoutText`, once, sorted with the whitelist's.
+- [x] 3.2 Implement in `LicensePolicy.licensesWithoutText`.
+- [x] 3.3 Confirm `:license-policy-registry:test` passes. The new test failed first; `:license-policy-registry:check` green with 128 tests.
 
 ## 4. Judging in the component
 
