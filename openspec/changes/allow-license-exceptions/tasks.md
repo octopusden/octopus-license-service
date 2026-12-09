@@ -1,0 +1,74 @@
+## 1. Rules and matching (Decisions 3, 4)
+
+- [ ] 1.1 Write failing unit tests in `LicensePolicyExceptionTest`:
+  - [ ] 1.1.1 a rule without `components` allows a `NOT_ALLOWED` library in any component, keeping its licenses and carrying the reason
+  - [ ] 1.1.2 a rule with `components` applies in a listed component only
+  - [ ] 1.1.3 a `*` pattern matches by prefix: `pkg:golang/github.com/grafana/*` matches `…/grafana/loki/v3`, not `…/grafanax/y`
+  - [ ] 1.1.4 an exact pattern does not match a longer name; case is compared as written
+  - [ ] 1.1.5 an empty namespace renders `pkg:{type}/{name}`
+  - [ ] 1.1.6 a license the rule does not name stays `NOT_ALLOWED`
+  - [ ] 1.1.7 one of several found licenses named by the rule is enough
+  - [ ] 1.1.8 a synonym in the rule or in the library matches its canonical name
+  - [ ] 1.1.9 `UNKNOWN` and already `ALLOWED` libraries carry no reason
+  - [ ] 1.1.10 an override applies first; the exception sees the overridden licenses
+  - [ ] 1.1.11 two matching rules: the first written wins
+  - [ ] 1.1.12 no coordinates: never excepted
+- [ ] 1.2 Implement:
+  - [ ] 1.2.1 `model/ExceptionRule.kt` — reason, licenses, package patterns, components; `matches(component, coordinates)`
+  - [ ] 1.2.2 `model/Judgement.kt` — `exception: String?`
+  - [ ] 1.2.3 `model/LicensePolicy.kt` — `judge(licenses, coordinates, component)`; rules looked up only on `NOT_ALLOWED`
+- [ ] 1.3 Confirm `:license-policy-registry:test` passes.
+
+## 2. Reading the file (Decisions 1, 2)
+
+- [ ] 2.1 Write failing unit tests in `LicenseRegistryParserTest`:
+  - [ ] 2.1.1 the worked example's file reads as two rules, the second with one component
+  - [ ] 2.1.2 no file: no rules, no problem
+  - [ ] 2.1.3 a rule without `reason`, `licenses` or `packages`, or with an empty list: skipped, a problem names its position
+  - [ ] 2.1.4 a package with `@`, without `pkg:{type}/`, or with `*` before the end: rule skipped, a problem names the package
+  - [ ] 2.1.5 a map instead of a list, and invalid YAML: no rules, one problem
+  - [ ] 2.1.6 a byte order mark at the start reads as without
+- [ ] 2.2 Implement:
+  - [ ] 2.2.1 `impl/parser/ExceptionRules.kt` — parse the YAML into rules and problems
+  - [ ] 2.2.2 `LicenseRegistryParser` passes the file's rules to the policy
+  - [ ] 2.2.3 `BitbucketLicensePolicySource.ROOT_FILES` gains `license-exceptions.yml`; `BitbucketLicensePolicySourceTest` covers it
+  - [ ] 2.2.4 `engine/policy-registry/build.gradle.kts` — Jackson YAML from the Jackson BOM at `jackson.version`
+- [ ] 2.3 Confirm `:license-policy-registry:test` passes.
+
+## 3. Texts for exception licenses (Decision 6)
+
+- [ ] 3.1 Write a failing test in `LicensePolicyTextTest`: an exception license without a text is in `licensesWithoutText`, once, sorted with the whitelist's.
+- [ ] 3.2 Implement in `LicensePolicy.licensesWithoutText`.
+- [ ] 3.3 Confirm `:license-policy-registry:test` passes.
+
+## 4. Judging in the component
+
+- [ ] 4.1 Write failing tests in `LibraryJudgeTest` and `LicenseEvaluatorTest`:
+  - [ ] 4.1.1 the inventory's component reaches the policy
+  - [ ] 4.1.2 an excepted library is `ALLOWED` and carries the reason
+  - [ ] 4.1.3 a library marked ours that matches an exception is `INTERNAL`
+- [ ] 4.2 Implement:
+  - [ ] 4.2.1 `LibraryJudge` takes the component and passes it
+  - [ ] 4.2.2 `AssessedLibrary.exception: String?`
+  - [ ] 4.2.3 the parity view in `testFixtures` keeps comparing without the new field
+- [ ] 4.3 Confirm `:license-evaluation:test` passes.
+
+## 5. Summary and runner (Decision 5)
+
+- [ ] 5.1 Write failing tests:
+  - [ ] 5.1.1 `SummaryMapperTest`: an excepted library is in `exceptions` with id, licenses, reason and sorted files, counted `ALLOWED`, not a violation
+  - [ ] 5.1.2 `SummaryMapperTest`: no exception gives an empty list
+  - [ ] 5.1.3 `BuildLogTest`: one line per reason with its count; the outcome is unchanged
+  - [ ] 5.1.4 the client reads a summary without `exceptions` as an empty list
+- [ ] 5.2 Implement:
+  - [ ] 5.2.1 `core/dto/LicenseException.kt` and `LicenseReportSummary.exceptions`
+  - [ ] 5.2.2 `SummaryMapper` fills it
+  - [ ] 5.2.3 `runner/BuildLog` logs it
+- [ ] 5.3 Confirm `:server:test`, `:runner:test` and `:client:test` pass.
+
+## 6. Finalization
+
+- [ ] 6.1 `./gradlew build` green, detekt and ktlint clean.
+- [ ] 6.2 No component name of ours in this repository: examples use `dashboard-plugin`, `solution-a`, `other-service`.
+- [ ] 6.3 Out of scope holds: the plugins are untouched; no version field in a rule; `rpm`/`deb`/`alpine` still skipped before any verdict.
+- [ ] 6.4 The risks in `design.md` are still accurate.
