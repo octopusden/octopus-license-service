@@ -12,6 +12,9 @@ import org.octopusden.octopus.license.notices.impl.reading.TestArchives.Stored
 import org.octopusden.octopus.license.notices.impl.reading.TestArchives.tarGz
 import org.octopusden.octopus.license.notices.impl.reading.TestArchives.zip
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.random.Random
 
 /** Expected statements are the prototype's `code_heads` answers on the same files (design, Decision 6). */
@@ -195,5 +198,43 @@ internal class ArchiveScannerTest {
         assertThrows<ArchiveUnreadable> {
             ArchiveScanner.scan(ByteArrayInputStream(whole.copyOf(whole.size / 2)), format, true)
         }
+    }
+
+    @Test
+    @DisplayName("a zip cut between two entries is a failure, not an archive that ends after the first")
+    fun cutBetweenEntries() {
+        val whole = TestArchives.zip("LICENSE" to "Copyright 2020 First", "NOTICE" to "Copyright 2020 Second")
+        val second = (1 until whole.size - 3).first { i -> i > 0 && whole.startsWith(i, LOCAL_HEADER) }
+        assertThrows<ArchiveUnreadable> {
+            ArchiveScanner.scan(ByteArrayInputStream(whole.copyOf(second)), ArchiveFormat.ZIP, false)
+        }
+    }
+
+    @Test
+    @DisplayName("a whole zip still ends, however large its last read and its comment")
+    fun wholeZipEnds() {
+        val noise = Random(7).let { random -> ByteArray(200_000) { random.nextInt().toByte() } }
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zip ->
+            zip.setComment("c".repeat(70_000).take(65_535))
+            zip.putNextEntry(ZipEntry("LICENSE"))
+            zip.write("Copyright 2020 First".toByteArray())
+            zip.putNextEntry(ZipEntry("blob.bin"))
+            zip.write(noise)
+        }
+        val whole = out.toByteArray()
+        // One read larger than the bytes kept, as no reader inside the scanner makes.
+        ZipTail(ByteArrayInputStream(whole)).apply { read(ByteArray(whole.size), 0, whole.size) }.requireEnd()
+        val contents = ArchiveScanner.scan(ByteArrayInputStream(whole), ArchiveFormat.ZIP, false)
+        assertEquals(listOf("LICENSE"), contents.licenseFiles.map { it.path })
+    }
+
+    private fun ByteArray.startsWith(
+        at: Int,
+        prefix: ByteArray,
+    ) = prefix.indices.all { this[at + it] == prefix[it] }
+
+    private companion object {
+        val LOCAL_HEADER = byteArrayOf(0x50, 0x4b, 0x03, 0x04)
     }
 }

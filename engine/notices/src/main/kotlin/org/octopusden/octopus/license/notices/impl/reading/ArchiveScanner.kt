@@ -67,7 +67,8 @@ internal object ArchiveScanner {
     ) {
         when (format) {
             ArchiveFormat.ZIP -> {
-                val zip = ZipInputStream(stream)
+                val tail = ZipTail(stream)
+                val zip = ZipInputStream(tail)
                 var seen = 0
                 generateSequence { zip.nextEntry }.forEach { entry ->
                     seen++
@@ -76,6 +77,7 @@ internal object ArchiveScanner {
                 }
                 // ZipInputStream answers "no entries" for a body that isn't a zip at all.
                 if (seen == 0) throw IOException("no zip entries")
+                tail.requireEnd()
             }
             ArchiveFormat.TAR_GZ -> {
                 val tar = TarArchiveInputStream(GZIPInputStream(stream))
