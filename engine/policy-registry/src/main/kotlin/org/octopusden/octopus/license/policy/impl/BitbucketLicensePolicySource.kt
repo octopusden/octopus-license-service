@@ -98,6 +98,7 @@ class BitbucketLicensePolicySource(
                 "merges.txt",
                 "thirdparty-licenses.properties",
                 "licenses.properties",
+                "license-exceptions.yml",
             )
     }
 }

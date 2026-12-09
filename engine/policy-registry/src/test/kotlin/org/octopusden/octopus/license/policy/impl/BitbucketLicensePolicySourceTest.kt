@@ -12,6 +12,7 @@ import org.octopusden.octopus.license.policy.exception.InvalidLicenseRegistryExc
 import org.octopusden.octopus.license.policy.exception.LicenseRegistryUnavailableException
 import org.octopusden.octopus.license.policy.model.LicenseText
 import org.octopusden.octopus.license.policy.model.LicenseVerdict
+import org.octopusden.octopus.license.policy.model.PackageCoordinates
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.util.concurrent.CopyOnWriteArrayList
@@ -99,6 +100,17 @@ class BitbucketLicensePolicySourceTest {
         assertEquals(LicenseVerdict.ALLOWED, policy.judge(setOf("The MIT License")).verdict)
         assertEquals(LicenseText.InRegistry("licenses/MIT.txt", "MIT text"), policy.text("MIT"))
         assertTrue(requests.contains("$REPO/raw/licenses/MIT.txt"))
+    }
+
+    @Test
+    @DisplayName("a load reads the exceptions file at the registry's root")
+    fun exceptions() {
+        files["license-exceptions.yml"] = "- reason: aggregate\n  licenses: [GPL-3.0]\n  packages: [pkg:pypi/libcomps]"
+
+        val judgement = source().load().judge(setOf("GPL-3.0"), PackageCoordinates("pypi", "", "libcomps", "0.1.20"), "solution-a")
+
+        assertEquals("aggregate", judgement.exception)
+        assertTrue(requests.contains("$REPO/raw/license-exceptions.yml"))
     }
 
     @Test

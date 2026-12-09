@@ -1,7 +1,6 @@
 package org.octopusden.octopus.license.policy.impl.parser
 
 import org.octopusden.octopus.license.policy.exception.InvalidLicenseRegistryException
-import org.octopusden.octopus.license.policy.model.ExceptionRule
 import org.octopusden.octopus.license.policy.model.LicensePolicy
 import org.octopusden.octopus.license.policy.model.LicenseText
 import org.octopusden.octopus.license.policy.model.NameLookup
@@ -36,18 +35,12 @@ object LicenseRegistryParser {
     private val rangeFactory = VersionRangeFactory(versionNames)
 
     /**
-     * @param files file contents by their path in the registry, `licenses/` texts included.
+     * @param registryFiles file contents by their path in the registry, `licenses/` texts included.
      * @throws InvalidLicenseRegistryException no whitelist, or one that names no license.
      */
     fun parse(
-        files: Map<String, String>,
-        commit: String,
-    ): LicensePolicy = parse(files, commit, emptyList())
-
-    internal fun parse(
         registryFiles: Map<String, String>,
         commit: String,
-        exceptions: List<ExceptionRule>,
     ): LicensePolicy {
         // An editor that saves with a byte order mark would otherwise glue it to the file's first name or key.
         val files = registryFiles.mapValues { (_, content) -> content.removePrefix(BYTE_ORDER_MARK) }
@@ -67,7 +60,7 @@ object LicenseRegistryParser {
             overrides = overrides(files[OVERRIDES].orEmpty(), problems),
             texts = texts(files, canonicalNames, problems),
             versionFactory = NumericVersionFactory(versionNames),
-            exceptions = exceptions,
+            exceptions = files[ExceptionRules.FILE]?.let { ExceptionRules.parse(it, problems) }.orEmpty(),
         )
     }
 

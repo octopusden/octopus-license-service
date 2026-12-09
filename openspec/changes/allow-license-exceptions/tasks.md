@@ -23,19 +23,22 @@
 
 ## 2. Reading the file (Decisions 1, 2)
 
-- [ ] 2.1 Write failing unit tests in `LicenseRegistryParserTest`:
-  - [ ] 2.1.1 the worked example's file reads as two rules, the second with one component
-  - [ ] 2.1.2 no file: no rules, no problem
-  - [ ] 2.1.3 a rule without `reason`, `licenses` or `packages`, or with an empty list: skipped, a problem names its position
-  - [ ] 2.1.4 a package with `@`, without `pkg:{type}/`, or with `*` before the end: rule skipped, a problem names the package
-  - [ ] 2.1.5 a map instead of a list, and invalid YAML: no rules, one problem
-  - [ ] 2.1.6 a byte order mark at the start reads as without
-- [ ] 2.2 Implement:
-  - [ ] 2.2.1 `impl/parser/ExceptionRules.kt` — parse the YAML into rules and problems
-  - [ ] 2.2.2 `LicenseRegistryParser` passes the file's rules to the policy
-  - [ ] 2.2.3 `BitbucketLicensePolicySource.ROOT_FILES` gains `license-exceptions.yml`; `BitbucketLicensePolicySourceTest` covers it
-  - [ ] 2.2.4 `engine/policy-registry/build.gradle.kts` — Jackson YAML from the Jackson BOM at `jackson.version`
-- [ ] 2.3 Confirm `:license-policy-registry:test` passes.
+- [x] 2.1 Write failing unit tests in `ExceptionRulesParserTest`:
+  - [x] 2.1.1 the worked example's file reads as two rules, the second with one component
+  - [x] 2.1.2 no file: no rules, no problem
+  - [x] 2.1.3 a rule without `reason`, `licenses` or `packages`, or with an empty list: skipped, a problem names its position
+  - [x] 2.1.4 a package with `@`, without `pkg:{type}/`, or with `*` before the end: rule skipped, a problem names the package
+  - [x] 2.1.5 a map instead of a list, and invalid YAML: no rules, one problem
+  - [x] 2.1.6 a byte order mark at the start reads as without
+  - [x] 2.1.7 a rule with a field no rule has (`component` for `components`) is skipped (added on review: a misspelt `components` would otherwise allow the license in every component)
+  - [x] 2.1.8 an empty file: no rule, no problem (added on review)
+- [x] 2.2 Implement:
+  - [x] 2.2.1 `impl/parser/ExceptionRules.kt` — parse the YAML into rules and problems
+  - [x] 2.2.2 `LicenseRegistryParser` passes the file's rules to the policy
+  - [x] 2.2.3 `BitbucketLicensePolicySource.ROOT_FILES` gains `license-exceptions.yml`; `BitbucketLicensePolicySourceTest` covers it
+  - [x] 2.2.4 `engine/policy-registry/build.gradle.kts` — Jackson YAML from the Jackson BOM at `jackson.version`
+  - [x] 2.2.5 the internal `parse` taking rules from section 1 is gone; `LicensePolicyExceptionTest` writes its rules as YAML (added on review)
+- [x] 2.3 Confirm `:license-policy-registry:test` passes. `:license-policy-registry:check` green: 127 tests, 20 in `ExceptionRulesParserTest`, 11 in `BitbucketLicensePolicySourceTest` (its new test failed without the `ROOT_FILES` entry); detekt and ktlint clean.
 
 ## 3. Texts for exception licenses (Decision 6)
 
