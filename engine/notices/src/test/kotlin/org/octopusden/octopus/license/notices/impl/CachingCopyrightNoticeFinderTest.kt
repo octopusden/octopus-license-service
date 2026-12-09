@@ -5,13 +5,16 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertTimeoutPreemptively
 import org.octopusden.octopus.license.inventory.model.PackageId
 import org.octopusden.octopus.license.notices.impl.reading.PackageReading
 import org.octopusden.octopus.license.notices.impl.rules.licenseFile
 import org.octopusden.octopus.license.notices.impl.rules.reading
+import org.octopusden.octopus.license.notices.model.CopyrightNotice
 import org.octopusden.octopus.license.notices.model.Lookup
 import org.octopusden.octopus.license.notices.model.LookupOutcome
 import org.octopusden.octopus.license.notices.model.NoticeOutcome
+import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
@@ -37,6 +40,7 @@ internal class CachingCopyrightNoticeFinderTest {
 
     private fun finder(
         cacheSize: Int = 10,
+        budget: Duration = Duration.ofSeconds(30),
         pool: ExecutorService = this.pool,
         read: (PackageId.Purl) -> PackageReading = ::holder,
     ) = CachingCopyrightNoticeFinder(
@@ -45,6 +49,7 @@ internal class CachingCopyrightNoticeFinderTest {
             read(purl)
         },
         cacheSize,
+        budget,
         pool,
     ) { lookups += it }
 
@@ -151,6 +156,60 @@ internal class CachingCopyrightNoticeFinderTest {
         val failed = lookups.single { it.purl.name == "bad" }
         assertEquals(LookupOutcome.FAILED, failed.outcome)
         assertNotNull(failed.problem)
+    }
+
+    @Test
+    @DisplayName("past the report's budget a version still being read is UNKNOWN for that report; the read goes on, for later reports")
+    fun budget() {
+        val release = CountDownLatch(1)
+        val finder =
+            finder(budget = Duration.ofSeconds(1)) { purl ->
+                if (purl.name == "slow") release.await(5, TimeUnit.SECONDS)
+                holder(purl)
+            }
+        val notices = assertTimeoutPreemptively(Duration.ofSeconds(5)) { finder.find(setOf(purl("slow"), purl("quick"))) }
+        assertEquals(NoticeOutcome.UNKNOWN, notices.getValue(purl("slow")).outcome)
+        assertEquals(listOf("Copyright 2020 quick"), notices.getValue(purl("quick")).holders)
+        assertNotNull(lookups.single { it.outcome == LookupOutcome.TIMED_OUT && it.purl.name == "slow" }.problem)
+        release.countDown()
+        waitFor { lookups.any { it.purl.name == "slow" && it.outcome == LookupOutcome.READ } }
+        assertEquals(listOf("Copyright 2020 slow"), finder.find(setOf(purl("slow"))).getValue(purl("slow")).holders)
+        assertEquals(1, reads("slow"))
+    }
+
+    @Test
+    @DisplayName("a read the pool refuses is UNKNOWN at once, counted as failed, and let go for the next report")
+    fun refused() {
+        val stopped = Executors.newSingleThreadExecutor().apply { shutdownNow() }
+        val finder = finder(pool = stopped)
+        val notices = assertTimeoutPreemptively(Duration.ofSeconds(5)) { finder.find(setOf(purl("a"))) }
+        assertEquals(NoticeOutcome.UNKNOWN, notices.getValue(purl("a")).outcome)
+        assertNotNull(lookups.single { it.outcome == LookupOutcome.FAILED }.problem)
+        assertTimeoutPreemptively(Duration.ofSeconds(5)) { finder.find(setOf(purl("a"))) }
+        assertEquals(0, reads("a"))
+    }
+
+    @Test
+    @DisplayName("closing answers every report still waiting with UNKNOWN, and every later one without reading")
+    fun close() {
+        val release = CountDownLatch(1)
+        val finder =
+            finder { purl ->
+                release.await(5, TimeUnit.SECONDS)
+                holder(purl)
+            }
+        val other = Executors.newSingleThreadExecutor()
+        try {
+            val waiting = other.submit<Map<PackageId.Purl, CopyrightNotice>> { finder.find(setOf(purl("a"))) }
+            waitFor { reads("a") == 1 }
+            finder.close()
+            assertEquals(NoticeOutcome.UNKNOWN, waiting.get(5, TimeUnit.SECONDS).getValue(purl("a")).outcome)
+            assertEquals(NoticeOutcome.UNKNOWN, finder.find(setOf(purl("b"))).getValue(purl("b")).outcome)
+            assertEquals(0, reads("b"))
+        } finally {
+            release.countDown()
+            other.shutdownNow()
+        }
     }
 
     private fun waitFor(condition: () -> Boolean) {

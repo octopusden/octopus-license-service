@@ -12,4 +12,7 @@ enum class LookupOutcome {
 
     /** A read failed; its notice is decided from what was read, and not kept. */
     FAILED,
+
+    /** The report stopped waiting past its budget; it got `UNKNOWN`, and the read goes on for later reports. */
+    TIMED_OUT,
 }

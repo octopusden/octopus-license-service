@@ -50,12 +50,15 @@ data class LicenseServiceProperties(
  * Artifactory whatever the number of generation threads.
  * @param cacheSize how many library versions' notices are kept; a released version's never change.
  * @param readTimeout how long one archive's read may take, its body included; past it, the version is `UNKNOWN`.
+ * @param reportBudget how long one report waits for all its lookups; past it, those not settled are `UNKNOWN` for
+ * that report, so a slow Artifactory never keeps a report past the runner's wait.
  * @param repositories the Artifactory repositories each package type is read from.
  */
 data class NoticesProperties(
     val readThreads: Int = 16,
     val cacheSize: Int = 20_000,
     val readTimeout: Duration = Duration.ofMinutes(2),
+    val reportBudget: Duration = Duration.ofMinutes(10),
     val repositories: NoticesRepositoriesProperties = NoticesRepositoriesProperties(),
 )
 

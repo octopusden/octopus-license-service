@@ -58,3 +58,5 @@ license-service:
     read-threads: 16
     cache-size: 20000
     read-timeout: PT2M
+    # How long one report waits for its lookups; past it, those still being read are UNKNOWN for that report.
+    report-budget: PT10M

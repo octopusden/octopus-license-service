@@ -30,7 +30,8 @@ class NoticesConfig(
         }
     }
 
-    @Bean
+    /** Closed before [noticeReadPool] is stopped, so no report waits for a read the pool discards. */
+    @Bean(destroyMethod = "close")
     fun copyrightNoticeFinder(
         noticeReadPool: ExecutorService,
         meterRegistry: MeterRegistry,
@@ -43,6 +44,7 @@ class NoticesConfig(
             repositories(properties.notices.repositories),
             properties.notices.readTimeout,
             properties.notices.cacheSize,
+            properties.notices.reportBudget,
             noticeReadPool,
             NoticeLookupMetrics(meterRegistry)::record,
         )

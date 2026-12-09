@@ -11,7 +11,9 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.octopusden.octopus.license.evaluation.LicenseEvaluator
 import org.octopusden.octopus.license.inventory.LicenseInventoryScanner
 import org.octopusden.octopus.license.inventory.model.OwnershipRules
+import org.octopusden.octopus.license.inventory.model.PackageId
 import org.octopusden.octopus.license.notices.CopyrightNoticeFinder
+import org.octopusden.octopus.license.notices.model.NoticeOutcome
 import org.octopusden.octopus.license.policy.LicensePolicySource
 import org.octopusden.octopus.license.target.LicenseTargetResolver
 import org.octopusden.octopus.license.target.model.ConfiguredExclusion
@@ -269,11 +271,21 @@ class LicenseServiceConfigTest {
                     readThreads = 16,
                     cacheSize = 20_000,
                     readTimeout = Duration.ofMinutes(2),
+                    reportBudget = Duration.ofMinutes(10),
                     repositories = SAMPLE_REPOSITORIES,
                 ),
                 context.getBean(LicenseServiceProperties::class.java).notices,
             )
         }
+    }
+
+    @Test
+    @DisplayName("stopping the service closes the finder: a report still asking gets UNKNOWN, never a wait (D10)")
+    fun noticesClosedOnStop() {
+        lateinit var finder: CopyrightNoticeFinder
+        withAllSettings().run { context -> finder = context.getBean(CopyrightNoticeFinder::class.java) }
+        val purl = PackageId.Purl("npm", "left-pad", "1.3.0")
+        assertEquals(NoticeOutcome.UNKNOWN, finder.find(setOf(purl)).getValue(purl).outcome)
     }
 
     @Test
@@ -284,9 +296,10 @@ class LicenseServiceConfigTest {
                 "license-service.notices.read-threads=4",
                 "license-service.notices.cache-size=100",
                 "license-service.notices.read-timeout=PT30S",
+                "license-service.notices.report-budget=PT5M",
             ).run { context ->
                 assertEquals(
-                    NoticesProperties(4, 100, Duration.ofSeconds(30), SAMPLE_REPOSITORIES),
+                    NoticesProperties(4, 100, Duration.ofSeconds(30), Duration.ofMinutes(5), SAMPLE_REPOSITORIES),
                     context.getBean(LicenseServiceProperties::class.java).notices,
                 )
             }

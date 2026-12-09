@@ -49,7 +49,7 @@ class PrototypeParityTest {
         val found =
             try {
                 val read = PackageReader(ArchiveLocator(archives, PROTOTYPE_REPOSITORIES), archives)::read
-                CachingCopyrightNoticeFinder(read, sample.size, pool) { lookups += it }
+                CachingCopyrightNoticeFinder(read, sample.size, Duration.ofHours(1), pool) { lookups += it }
                     .find(sample.map { PackageId.parse(it.getValue("purl")) as PackageId.Purl }.toSet())
             } finally {
                 pool.shutdownNow()
