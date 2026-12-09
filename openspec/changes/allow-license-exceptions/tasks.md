@@ -74,7 +74,7 @@
 
 ## 6. Finalization
 
-- [ ] 6.1 `./gradlew build` green, detekt and ktlint clean.
-- [ ] 6.2 No component name of ours in this repository: examples use `dashboard-plugin`, `solution-a`, `other-service`.
-- [ ] 6.3 Out of scope holds: the plugins are untouched; no version field in a rule; `rpm`/`deb`/`alpine` still skipped before any verdict.
-- [ ] 6.4 The risks in `design.md` are still accurate.
+- [x] 6.1 `./gradlew build` green, detekt and ktlint clean: 984 tests, none skipped.
+- [x] 6.2 No component name of ours in this repository: examples use `dashboard-plugin`, `solution-a`, `other-service`, `sample-portal`; a grep of the changed files for our component names and ticket keys finds none.
+- [x] 6.3 Out of scope holds: no plugin file changed; a rule has no version field and a package with `@` is refused; `PackageScope` is unchanged, so `rpm`/`deb`/`alpine` are still skipped before any verdict.
+- [x] 6.4 The risks in `design.md` are still accurate: broad prefixes, renamed components and the missing version range all behave as described.
