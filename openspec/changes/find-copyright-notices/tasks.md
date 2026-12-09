@@ -212,6 +212,7 @@
   - [x] 10.7.2 `LicenseTextFiles.texts` takes `blocks` (license → block) and returns `names`; the writer decides which libraries go in each block, so `LicenseTextFiles` stays about files (added on review).
 - [x] 10.8 Confirm the tests pass. `CopyrightPlaceholderTest` 12, `HoldersBlockTest` 1, `LicenseTextFilesTest` +5, `LicensesXmlTest` +1, `LicenseFilesWriterNoticesTest` 10; `:license-files:check` green (86 tests), `:license-notices:check` green, server `EvaluatingLicenseReportGeneratorTest` 7 green.
   - [x] 10.8.1 `THIRD-PARTY-NOTICES.txt` names the libraries on the list whose package could not be read, as not checked; before, they were left out, and the file could say no dependency has a NOTICE. `LicenseFilesWriterNoticesTest` +2 (added on review).
+  - [x] 10.8.2 "not checked" follows whether the package itself was read (`CopyrightNotice.packageRead`), not the outcome: a jar that failed while its `-sources.jar` named a holder was left out, and one read whose sources failed was listed. `NoticeDeciderTest` +2, `LicenseFilesWriterNoticesTest` +2 (added on review).
 
 ## 11. The server (Decisions 13, 15)
 

@@ -96,6 +96,11 @@ When the license registry lists any license on `licenses-notice-file.txt`, the d
 - **WHEN** an Apache-2.0 library's package could not be read
 - **THEN** it is named after the sections under `Not checked for a NOTICE file, the package could not be read:`, and the file does not say that no dependency has a NOTICE file
 
+#### Scenario: A Maven library whose jar failed and whose sources named a holder
+
+- **WHEN** an Apache-2.0 Maven library's jar could not be read, and its `-sources.jar` names a holder
+- **THEN** it is named as not checked all the same
+
 #### Scenario: No list
 
 - **WHEN** the license registry has no `licenses-notice-file.txt`

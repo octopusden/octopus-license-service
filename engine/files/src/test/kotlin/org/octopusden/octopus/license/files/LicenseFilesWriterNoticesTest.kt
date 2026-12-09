@@ -3,6 +3,7 @@ package org.octopusden.octopus.license.files
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.octopusden.octopus.license.evaluation.model.AssessedLibrary
@@ -199,6 +200,24 @@ class LicenseFilesWriterNoticesTest {
                 "commons-io (commons-io:commons-io:2.11.0)\n",
             files.only().text("THIRD-PARTY-NOTICES.txt"),
         )
+    }
+
+    @Test
+    @DisplayName("a library whose package was not read is not checked, though its sources named a holder")
+    fun uncheckedWithHolders() {
+        val files =
+            write(
+                lib(COMMONS_IO),
+                notices = notices(COMMONS_IO to notice("Copyright ASF", outcome = NoticeOutcome.SOURCE_HEADERS, packageRead = false)),
+            )
+        assertTrue(files.only().text("THIRD-PARTY-NOTICES.txt").endsWith("could not be read:\ncommons-io (commons-io:commons-io:2.11.0)\n"))
+    }
+
+    @Test
+    @DisplayName("a library whose package was read but sources failed is checked: no NOTICE means none")
+    fun checkedThoughUnknown() {
+        val files = write(lib(COMMONS_IO), notices = notices(COMMONS_IO to notice(outcome = NoticeOutcome.UNKNOWN, packageRead = true)))
+        assertEquals("No third-party dependency of this file has a NOTICE file to ship.\n", files.only().text("THIRD-PARTY-NOTICES.txt"))
     }
 
     @Test

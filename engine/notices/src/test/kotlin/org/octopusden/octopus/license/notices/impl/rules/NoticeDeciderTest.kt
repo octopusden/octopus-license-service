@@ -1,6 +1,8 @@
 package org.octopusden.octopus.license.notices.impl.rules
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.octopusden.octopus.license.notices.impl.reading.ArchiveContents
@@ -117,7 +119,25 @@ class NoticeDeciderTest {
     @Test
     @DisplayName("package not found: UNKNOWN (D5)")
     fun notFound() {
-        assertEquals(CopyrightNotice(NoticeOutcome.UNKNOWN, emptyList()), NoticeDecider.decide(PackageReading(null, null)))
+        assertEquals(
+            CopyrightNotice(NoticeOutcome.UNKNOWN, emptyList(), packageRead = false),
+            NoticeDecider.decide(PackageReading(null, null)),
+        )
+    }
+
+    @Test
+    @DisplayName("a package whose read failed is not read, though its sources name a holder: its NOTICE files are unknown")
+    fun packageFailedSourcesRead() {
+        val reading = PackageReading(null, ArchiveContents(emptyList(), tally(10, "Copyright 2020 Acme" to 10)), problem = "jar: 500")
+        val notice = NoticeDecider.decide(reading)
+        assertEquals(NoticeOutcome.SOURCE_HEADERS, notice.outcome)
+        assertFalse(notice.packageRead)
+    }
+
+    @Test
+    @DisplayName("a package read whose sources failed is read: its NOTICE files are known")
+    fun packageReadSourcesFailed() {
+        assertTrue(NoticeDecider.decide(reading(listOf(licenseFile()), failed = true)).packageRead)
     }
 
     @Test

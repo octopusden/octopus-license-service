@@ -9,12 +9,16 @@ package org.octopusden.octopus.license.notices.model
  * @param addedFromHeaders the holders the source headers added to the license files' (Decision 3).
  * @param noticeFiles the library's own `NOTICE` files, for every outcome; whether they ship is the
  * license policy's answer, not this one's.
+ * @param packageRead whether the package itself, which holds the license and `NOTICE` files, was read.
+ * Apart from [outcome]: a Maven jar can fail while its `-sources.jar` names a holder. Without it, an empty
+ * [noticeFiles] proves nothing.
  */
 data class CopyrightNotice(
     val outcome: NoticeOutcome,
     val holders: List<String>,
     val addedFromHeaders: List<String> = emptyList(),
     val noticeFiles: List<NoticeFile> = emptyList(),
+    val packageRead: Boolean = true,
 )
 
 /** Where the holders came from, or, for the last three, a label: nothing further is looked up. */

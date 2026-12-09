@@ -82,6 +82,7 @@ data class CopyrightNotice(
     val holders: List<String>,          // license-file lines first, then those added from headers
     val addedFromHeaders: List<String>, // the subset of holders the cross-check added
     val noticeFiles: List<NoticeFile>,
+    val packageRead: Boolean,           // the package itself was read, so noticeFiles is known
 )
 data class NoticeFile(val path: String, val text: String)
 
@@ -302,7 +303,7 @@ Shared by both layers (`CopyrightLines`, `HolderWords`):
   - The name line is `NoticeLine.nameAndId`, the same as `THIRD-PARTY.txt`.
   - Each `NOTICE` text ends with a newline.
 - A folder with no such library gets the one line `No third-party dependency of this file has a NOTICE file to ship.`
-- A library with a license on the list whose package could not be read (`UNKNOWN`, no `NOTICE` known) is named after the sections, under `Not checked for a NOTICE file, the package could not be read:`, so it never reads as one without a `NOTICE`. With such a library and no section, the heading is `No NOTICE file in the third-party dependencies of this file that could be read.` instead of the one line above.
+- A library with a license on the list whose package itself was not read (`CopyrightNotice.packageRead` false, whatever its outcome: a Maven jar can fail while its `-sources.jar` names a holder) is named after the sections, under `Not checked for a NOTICE file, the package could not be read:`, so it never reads as one without a `NOTICE`. With such a library and no section, the heading is `No NOTICE file in the third-party dependencies of this file that could be read.` instead of the one line above.
 - Holders are not repeated here; they are in the license texts (Decision 16).
 - `:license-files` adds `api(project(":license-notices"))` for the model. Its package test keeps forbidding `java.net` and I/O in `:license-files` itself.
 

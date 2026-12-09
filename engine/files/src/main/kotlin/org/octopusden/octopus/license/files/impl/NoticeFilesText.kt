@@ -2,7 +2,6 @@ package org.octopusden.octopus.license.files.impl
 
 import org.octopusden.octopus.license.evaluation.model.AssessedLibrary
 import org.octopusden.octopus.license.notices.model.CopyrightNotice
-import org.octopusden.octopus.license.notices.model.NoticeOutcome
 
 /**
  * `THIRD-PARTY-NOTICES.txt`: each library's own `NOTICE` files, verbatim, one section each, then the
@@ -17,7 +16,7 @@ internal object NoticeFilesText {
     /** @param libraries those whose `NOTICE` files ship, in the folder's order. */
     fun render(libraries: List<Pair<AssessedLibrary, CopyrightNotice>>): String {
         val shipped = libraries.filter { (_, notice) -> notice.noticeFiles.isNotEmpty() }
-        val unchecked = libraries.filter { (_, notice) -> notice.noticeFiles.isEmpty() && notice.outcome == NoticeOutcome.UNKNOWN }
+        val unchecked = libraries.filter { (_, notice) -> !notice.packageRead }
         if (shipped.isEmpty() && unchecked.isEmpty()) return "No third-party dependency of this file has a NOTICE file to ship.\n"
         val heading =
             if (shipped.isEmpty()) {

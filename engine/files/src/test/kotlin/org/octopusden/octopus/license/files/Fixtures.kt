@@ -108,7 +108,8 @@ fun notice(
     vararg holders: String,
     outcome: NoticeOutcome = if (holders.isEmpty()) NoticeOutcome.NONE_IN_SOURCES else NoticeOutcome.LICENSE_FILES,
     noticeFiles: List<NoticeFile> = emptyList(),
-) = CopyrightNotice(outcome, holders.toList(), noticeFiles = noticeFiles)
+    packageRead: Boolean = outcome != NoticeOutcome.UNKNOWN,
+) = CopyrightNotice(outcome, holders.toList(), noticeFiles = noticeFiles, packageRead = packageRead)
 
 fun notices(vararg entries: Pair<String, CopyrightNotice>) =
     entries.associate { (id, notice) -> PackageId.parse(id) as PackageId.Purl to notice }

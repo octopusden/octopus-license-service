@@ -19,15 +19,16 @@ internal object NoticeDecider {
         val noticeFiles = own.filter { NOTICE_NAME.containsMatchIn(it.path) }.map { NoticeFile(it.path, it.text) }
         val fromFiles = own.flatMap { CopyrightLines.of(it.text) }.distinct()
         val headers = reading.sources?.headers
+        val packageRead = reading.pkg != null
         if (fromFiles.isNotEmpty()) {
             val added = headers?.let { missedBy(fromFiles, it) }.orEmpty()
-            return CopyrightNotice(NoticeOutcome.LICENSE_FILES, fromFiles + added, added, noticeFiles)
+            return CopyrightNotice(NoticeOutcome.LICENSE_FILES, fromFiles + added, added, noticeFiles, packageRead)
         }
         val fromHeaders = headers?.let { HeaderHolders.select(it) }.orEmpty()
         if (fromHeaders.isNotEmpty()) {
-            return CopyrightNotice(NoticeOutcome.SOURCE_HEADERS, fromHeaders, noticeFiles = noticeFiles)
+            return CopyrightNotice(NoticeOutcome.SOURCE_HEADERS, fromHeaders, noticeFiles = noticeFiles, packageRead = packageRead)
         }
-        return CopyrightNotice(label(reading, headers), emptyList(), noticeFiles = noticeFiles)
+        return CopyrightNotice(label(reading, headers), emptyList(), noticeFiles = noticeFiles, packageRead = packageRead)
     }
 
     // A failed read proves nothing missing: "none in the sources" and "no sources" need every read to have answered.
