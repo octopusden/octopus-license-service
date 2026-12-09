@@ -67,6 +67,7 @@
 - One name is enough: the names of a library are alternatives, as for the allowed list.
 - The first matching rule in file order wins; its reason goes into `Judgement.exception`.
 - An override applies before, so an exception sees the overridden licenses.
+- Each source of a library is judged with the same coordinates and component, so a source naming only an excepted license is allowed too, and one excepted license against a not-allowed one is a disagreement.
 
 ### 5. Shown in the summary, counted as allowed
 
@@ -80,7 +81,7 @@
 
 ## Out of Scope
 
-- Source disagreements: each source is still judged without coordinates or component. A library allowed by an exception can show a disagreement when one source names an allowed license and another a not-allowed one, as today.
+- Overrides in source disagreements: a library an override applied to is still never checked for one.
 
 ## Risks / Trade-offs
 

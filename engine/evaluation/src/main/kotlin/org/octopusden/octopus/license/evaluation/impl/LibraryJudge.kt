@@ -44,10 +44,12 @@ internal class LibraryJudge(
         )
     }
 
-    // Judged per source without coordinates: an override would replace every source's names alike.
+    // Asked only when no override applied, so the coordinates bring in the exceptions alone: a source
+    // naming only an excepted license is allowed, as the library is.
     private fun disagreement(library: FoundLibrary): SourceDisagreement? {
         if (library.licensesBySource.size < 2) return null
-        val bySource = library.licensesBySource.mapValues { (_, names) -> policy.judge(names) }
+        val coordinates = coordinates(library.id)
+        val bySource = library.licensesBySource.mapValues { (_, names) -> policy.judge(names, coordinates, component) }
         return bySource
             .takeIf { judgements ->
                 judgements.values

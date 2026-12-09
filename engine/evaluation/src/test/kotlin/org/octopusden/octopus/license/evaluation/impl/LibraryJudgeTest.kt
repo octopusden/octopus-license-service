@@ -309,4 +309,32 @@ class LibraryJudgeTest {
         val library = library("pkg:maven/org.example/sample-lib@2.1", setOf("GPL-3.0"), ours = true)
         assertEquals(AssessedLibrary(library, INTERNAL, listOf("GPL-3.0"), false), LibraryJudge(excepting, COMPONENT).judge(library))
     }
+
+    @Test
+    @DisplayName("each source is judged with the library's exceptions: one excepted license against one not is a disagreement")
+    fun exceptedDisagreement() {
+        val excepted = LibraryJudge(excepting, COMPONENT)
+        val sampleLib = "pkg:maven/org.example/sample-lib@2.1"
+
+        val disagreeing = excepted.judge(
+            fromSources(
+                sampleLib,
+                LicenseSource.BINARY_SCAN to setOf("GPL-3.0"),
+                LicenseSource.SBOM to setOf("LGPL-2.1"),
+            ),
+        )
+        assertEquals(
+            SourceDisagreement(mapOf(LicenseSource.BINARY_SCAN to listOf("GPL-3.0"), LicenseSource.SBOM to listOf("LGPL-2.1"))),
+            disagreeing.disagreement,
+        )
+
+        val agreeing = excepted.judge(
+            fromSources(
+                sampleLib,
+                LicenseSource.BINARY_SCAN to setOf("GPL-3.0"),
+                LicenseSource.SBOM to setOf("GPL-3.0"),
+            ),
+        )
+        assertEquals(null, agreeing.disagreement)
+    }
 }

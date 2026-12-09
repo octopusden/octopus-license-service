@@ -69,7 +69,10 @@ object BuildLog {
         val exceptions = summary.exceptions
             .groupBy { it.reason }
             .toSortedMap()
-            .map { (reason, libraries) -> LogLine("Allowed by exception: ${libraries.size} libraries, $reason") }
+            .map { (reason, libraries) ->
+                val count = if (libraries.size == 1) "1 library" else "${libraries.size} libraries"
+                LogLine("Allowed by exception: $count, $reason")
+            }
         val violations = summary.violations.map {
             val note = if (it.preliminary) " (preliminary: Xray has not scanned these files yet)" else ""
             LogLine(

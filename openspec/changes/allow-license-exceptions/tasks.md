@@ -56,6 +56,7 @@
   - [x] 4.2.1 `LibraryJudge` takes the component and passes it
   - [x] 4.2.2 `AssessedLibrary.exception: String?`
   - [x] 4.2.3 the parity view in `testFixtures` keeps comparing without the new field: it maps fields by name, so it needed no change
+  - [x] 4.2.4 each source is judged with the coordinates and component, so a disagreement sees the exceptions; `LibraryJudgeTest` covers an excepted license against a not-allowed one (added on review: judged without them, two non-allowed sources never disagreed, though the library was allowed by one of them)
 - [x] 4.3 Confirm `:license-evaluation:test` passes. The tests failed to compile first; `:license-evaluation:check` green with 87 tests; every module's tests and the parity source set compile.
 
 ## 5. Summary and runner (Decision 5)
@@ -69,7 +70,7 @@
 - [x] 5.2 Implement:
   - [x] 5.2.1 `ExceptedLibrary` next to the other summary types in `core/dto/LicenseReportSummary.kt`, and `LicenseReportSummary.exceptions`, defaulting to empty. Named `ExceptedLibrary`, not `LicenseException`: the latter reads as a throwable
   - [x] 5.2.2 `SummaryMapper` fills it
-  - [x] 5.2.3 `runner/BuildLog` logs it
+  - [x] 5.2.3 `runner/BuildLog` logs it; one library reads `1 library` (added on review)
 - [x] 5.3 Confirm `:server:test`, `:runner:test` and `:client:test` pass. The tests failed to compile first; then server 133, runner 89, client 10 green; `./gradlew build` green, 984 tests, none skipped.
 
 ## 6. Finalization
