@@ -1,23 +1,25 @@
 ## 1. Rules and matching (Decisions 3, 4)
 
-- [ ] 1.1 Write failing unit tests in `LicensePolicyExceptionTest`:
-  - [ ] 1.1.1 a rule without `components` allows a `NOT_ALLOWED` library in any component, keeping its licenses and carrying the reason
-  - [ ] 1.1.2 a rule with `components` applies in a listed component only
-  - [ ] 1.1.3 a `*` pattern matches by prefix: `pkg:golang/github.com/grafana/*` matches `…/grafana/loki/v3`, not `…/grafanax/y`
-  - [ ] 1.1.4 an exact pattern does not match a longer name; case is compared as written
-  - [ ] 1.1.5 an empty namespace renders `pkg:{type}/{name}`
-  - [ ] 1.1.6 a license the rule does not name stays `NOT_ALLOWED`
-  - [ ] 1.1.7 one of several found licenses named by the rule is enough
-  - [ ] 1.1.8 a synonym in the rule or in the library matches its canonical name
-  - [ ] 1.1.9 `UNKNOWN` and already `ALLOWED` libraries carry no reason
-  - [ ] 1.1.10 an override applies first; the exception sees the overridden licenses
-  - [ ] 1.1.11 two matching rules: the first written wins
-  - [ ] 1.1.12 no coordinates: never excepted
-- [ ] 1.2 Implement:
-  - [ ] 1.2.1 `model/ExceptionRule.kt` — reason, licenses, package patterns, components; `matches(component, coordinates)`
-  - [ ] 1.2.2 `model/Judgement.kt` — `exception: String?`
-  - [ ] 1.2.3 `model/LicensePolicy.kt` — `judge(licenses, coordinates, component)`; rules looked up only on `NOT_ALLOWED`
-- [ ] 1.3 Confirm `:license-policy-registry:test` passes.
+- [x] 1.1 Write failing unit tests in `LicensePolicyExceptionTest`:
+  - [x] 1.1.1 a rule without `components` allows a `NOT_ALLOWED` library in any component, keeping its licenses and carrying the reason
+  - [x] 1.1.2 a rule with `components` applies in a listed component only
+  - [x] 1.1.3 a `*` pattern matches by prefix: `pkg:golang/github.com/grafana/*` matches `…/grafana/loki/v3`, not `…/grafanax/y`
+  - [x] 1.1.4 an exact pattern does not match a longer name; case is compared as written
+  - [x] 1.1.5 an empty namespace renders `pkg:{type}/{name}`
+  - [x] 1.1.6 a license the rule does not name stays `NOT_ALLOWED`
+  - [x] 1.1.7 one of several found licenses named by the rule is enough
+  - [x] 1.1.8 a synonym in the rule or in the library matches its canonical name
+  - [x] 1.1.9 `UNKNOWN` and already `ALLOWED` libraries carry no reason
+  - [x] 1.1.10 an override applies first; the exception sees the overridden licenses
+  - [x] 1.1.11 two matching rules: the first written wins
+  - [x] 1.1.12 no coordinates: never excepted
+  - [x] 1.1.13 a rule with `components` never applies to a library judged without a component (added on review: sources are judged without one)
+- [x] 1.2 Implement:
+  - [x] 1.2.1 `model/ExceptionRule.kt` — reason, licenses, package patterns, components; `appliesTo(component, coordinates)`
+  - [x] 1.2.2 `model/Judgement.kt` — `exception: String?`
+  - [x] 1.2.3 `model/LicensePolicy.kt` — `judge(licenses, coordinates, component)`, component optional; rules looked up only on `NOT_ALLOWED`
+  - [x] 1.2.4 `LicenseRegistryParser.parse` takes the rules internally until section 2 reads them from the file
+- [x] 1.3 Confirm `:license-policy-registry:test` passes. `:license-policy-registry:check` green: 106 tests, 13 in `LicensePolicyExceptionTest`; detekt and ktlint clean.
 
 ## 2. Reading the file (Decisions 1, 2)
 

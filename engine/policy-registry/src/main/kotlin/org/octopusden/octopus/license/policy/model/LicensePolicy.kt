@@ -21,6 +21,7 @@ class LicensePolicy internal constructor(
     private val overrides: List<OverrideRule>,
     private val texts: NameLookup<LicenseText>,
     private val versionFactory: NumericVersionFactory,
+    private val exceptions: List<ExceptionRule> = emptyList(),
 ) {
     private val allowed = (whitelist + hidden).map { canonical(it) }.toSet()
 
@@ -34,11 +35,14 @@ class LicensePolicy internal constructor(
 
     /**
      * @param licenses as the library was found with them, in any spelling.
-     * @param coordinates what an override is matched on; none, and no override applies.
+     * @param coordinates what an override and an exception are matched on; none, and neither applies.
+     * @param component the component the library is shipped in; none, and only an exception for
+     * every component applies.
      */
     fun judge(
         licenses: Set<String>,
         coordinates: PackageCoordinates? = null,
+        component: String? = null,
     ): Judgement {
         val override = coordinates?.let { overrideFor(it) }
         val names =
@@ -53,7 +57,12 @@ class LicensePolicy internal constructor(
                 names.any { it in allowed } -> LicenseVerdict.ALLOWED
                 else -> LicenseVerdict.NOT_ALLOWED
             }
-        return Judgement(verdict, names, overridden = override != null)
+        val exception = coordinates?.takeIf { verdict == LicenseVerdict.NOT_ALLOWED }?.let { exceptionFor(names, it, component) }
+        return if (exception != null) {
+            Judgement(LicenseVerdict.ALLOWED, names, overridden = override != null, exception = exception.reason)
+        } else {
+            Judgement(verdict, names, overridden = override != null)
+        }
     }
 
     fun text(license: String): LicenseText? = texts[canonical(license.trim())]
@@ -63,6 +72,15 @@ class LicensePolicy internal constructor(
         val numericVersion by lazy { runCatching { versionFactory.create(coordinates.version) }.getOrNull() }
         return overrides.filter { it.matches(coordinates) { numericVersion } }.maxByOrNull { it.key }
     }
+
+    private fun exceptionFor(
+        names: List<String>,
+        coordinates: PackageCoordinates,
+        component: String?,
+    ): ExceptionRule? =
+        exceptions.firstOrNull { rule ->
+            rule.appliesTo(component, coordinates) && rule.licenses.any { canonical(it.trim()) in names }
+        }
 
     private fun canonical(name: String) = canonicalNames[name] ?: name
 

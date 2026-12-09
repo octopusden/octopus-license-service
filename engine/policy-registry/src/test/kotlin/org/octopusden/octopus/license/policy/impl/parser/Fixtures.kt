@@ -1,5 +1,6 @@
 package org.octopusden.octopus.license.policy.impl.parser
 
+import org.octopusden.octopus.license.policy.model.ExceptionRule
 import org.octopusden.octopus.license.policy.model.LicensePolicy
 
 const val COMMIT = "a1b2c3d"
@@ -22,3 +23,8 @@ fun registryFiles(
     ).toMap() + textFiles
 
 fun policy(files: Map<String, String> = registryFiles()): LicensePolicy = LicenseRegistryParser.parse(files, COMMIT)
+
+internal fun policy(
+    files: Map<String, String>,
+    exceptions: List<ExceptionRule>,
+): LicensePolicy = LicenseRegistryParser.parse(files, COMMIT, exceptions)
