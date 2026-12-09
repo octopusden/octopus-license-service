@@ -42,7 +42,28 @@ val policy =
         "a1b2c3d",
     )
 
+const val COMPONENT = "sample-portal"
+
+/** [policy] with one exception: GPL-3.0 allowed for `org.example/sample-lib` in [COMPONENT] only. */
+val excepting =
+    LicenseRegistryParser.parse(
+        mapOf(
+            "licenses-whitelist.txt" to "Apache-2.0|MIT",
+            "license-exceptions.yml" to
+                """
+                - reason: $EXCEPTION_REASON
+                  licenses: [GPL-3.0]
+                  packages: [pkg:maven/org.example/sample-lib]
+                  components: [$COMPONENT]
+                """.trimIndent(),
+        ),
+        "a1b2c3d",
+    )
+
+const val EXCEPTION_REASON = "aggregate"
+
 fun inventory(
     vararg libraries: FoundLibrary,
     files: List<ReleasedFile> = listOf(zip, image),
-) = LicenseInventory(ComponentVersion("sample-portal", "2.4.0"), emptyList(), files, libraries.toList(), emptyList())
+    component: String = COMPONENT,
+) = LicenseInventory(ComponentVersion(component, "2.4.0"), emptyList(), files, libraries.toList(), emptyList())

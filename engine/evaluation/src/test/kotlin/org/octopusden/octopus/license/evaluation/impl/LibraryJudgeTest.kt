@@ -3,6 +3,9 @@ package org.octopusden.octopus.license.evaluation.impl
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.octopusden.octopus.license.evaluation.COMPONENT
+import org.octopusden.octopus.license.evaluation.EXCEPTION_REASON
+import org.octopusden.octopus.license.evaluation.excepting
 import org.octopusden.octopus.license.evaluation.library
 import org.octopusden.octopus.license.evaluation.model.AssessedLibrary
 import org.octopusden.octopus.license.evaluation.model.LibraryVerdict.ALLOWED
@@ -17,7 +20,7 @@ import org.octopusden.octopus.license.inventory.model.LicenseSource
 import org.octopusden.octopus.license.policy.impl.parser.LicenseRegistryParser
 
 class LibraryJudgeTest {
-    private val judge = LibraryJudge(policy)
+    private val judge = LibraryJudge(policy, COMPONENT)
     private val checksumOnly = "generic://sha256:${"cd".repeat(32)}/vendor-blob.so"
 
     private val anyTypeJudge =
@@ -37,6 +40,7 @@ class LibraryJudgeTest {
                 ),
                 "a1b2c3d",
             ),
+            COMPONENT,
         )
 
     private fun judged(library: FoundLibrary) = judge.judge(library).let { Triple(it.verdict, it.licenses, it.overridden) }
@@ -287,5 +291,22 @@ class LibraryJudgeTest {
             null,
             judge.judge(fromSources("pkg:npm/left-pad@1.3.0", LicenseSource.BINARY_SCAN to setOf("GPL-3.0", "MIT"))).disagreement,
         )
+    }
+
+    @Test
+    @DisplayName("an excepted library is ALLOWED, keeps its licenses and carries the exception's reason")
+    fun excepted() {
+        val library = library("pkg:maven/org.example/sample-lib@2.1", setOf("GPL-3.0"))
+        assertEquals(
+            AssessedLibrary(library, ALLOWED, listOf("GPL-3.0"), false, exception = EXCEPTION_REASON),
+            LibraryJudge(excepting, COMPONENT).judge(library),
+        )
+    }
+
+    @Test
+    @DisplayName("ours that an exception would allow is INTERNAL and carries no exception")
+    fun internalNotExcepted() {
+        val library = library("pkg:maven/org.example/sample-lib@2.1", setOf("GPL-3.0"), ours = true)
+        assertEquals(AssessedLibrary(library, INTERNAL, listOf("GPL-3.0"), false), LibraryJudge(excepting, COMPONENT).judge(library))
     }
 }

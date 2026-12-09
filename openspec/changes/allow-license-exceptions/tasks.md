@@ -48,15 +48,15 @@
 
 ## 4. Judging in the component
 
-- [ ] 4.1 Write failing tests in `LibraryJudgeTest` and `LicenseEvaluatorTest`:
-  - [ ] 4.1.1 the inventory's component reaches the policy
-  - [ ] 4.1.2 an excepted library is `ALLOWED` and carries the reason
-  - [ ] 4.1.3 a library marked ours that matches an exception is `INTERNAL`
-- [ ] 4.2 Implement:
-  - [ ] 4.2.1 `LibraryJudge` takes the component and passes it
-  - [ ] 4.2.2 `AssessedLibrary.exception: String?`
-  - [ ] 4.2.3 the parity view in `testFixtures` keeps comparing without the new field
-- [ ] 4.3 Confirm `:license-evaluation:test` passes.
+- [x] 4.1 Write failing tests in `LibraryJudgeTest` and `LicenseEvaluatorTest`:
+  - [x] 4.1.1 the inventory's component reaches the policy
+  - [x] 4.1.2 an excepted library is `ALLOWED` and carries the reason
+  - [x] 4.1.3 a library marked ours that matches an exception is `INTERNAL`
+- [x] 4.2 Implement:
+  - [x] 4.2.1 `LibraryJudge` takes the component and passes it
+  - [x] 4.2.2 `AssessedLibrary.exception: String?`
+  - [x] 4.2.3 the parity view in `testFixtures` keeps comparing without the new field: it maps fields by name, so it needed no change
+- [x] 4.3 Confirm `:license-evaluation:test` passes. The tests failed to compile first; `:license-evaluation:check` green with 87 tests; every module's tests and the parity source set compile.
 
 ## 5. Summary and runner (Decision 5)
 
