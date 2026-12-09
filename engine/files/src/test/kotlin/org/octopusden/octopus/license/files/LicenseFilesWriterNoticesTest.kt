@@ -11,6 +11,7 @@ import org.octopusden.octopus.license.files.model.LicenseFiles
 import org.octopusden.octopus.license.inventory.model.PackageId
 import org.octopusden.octopus.license.notices.model.CopyrightNotice
 import org.octopusden.octopus.license.notices.model.NoticeFile
+import org.octopusden.octopus.license.notices.model.NoticeOutcome
 import org.octopusden.octopus.license.policy.model.LicensePolicy
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -179,6 +180,52 @@ class LicenseFilesWriterNoticesTest {
     fun noNoticeFiles() {
         val files = write(lib(COMMONS_IO), notices = notices(COMMONS_IO to notice("Copyright ASF")))
         assertEquals("No third-party dependency of this file has a NOTICE file to ship.\n", files.only().text("THIRD-PARTY-NOTICES.txt"))
+    }
+
+    @Test
+    @DisplayName("a library whose package could not be read is named as not checked, never counted as having no NOTICE")
+    fun uncheckedWithNoneShipped() {
+        val files =
+            write(
+                lib(COMMONS_IO),
+                lib(SLF4J),
+                notices = notices(COMMONS_IO to notice(outcome = NoticeOutcome.UNKNOWN), SLF4J to notice("Copyright QOS.ch")),
+            )
+        val rule = "=".repeat(80)
+        assertEquals(
+            "\nNo NOTICE file in the third-party dependencies of this file that could be read.\n" +
+                "\n$rule\n" +
+                "Not checked for a NOTICE file, the package could not be read:\n" +
+                "commons-io (commons-io:commons-io:2.11.0)\n",
+            files.only().text("THIRD-PARTY-NOTICES.txt"),
+        )
+    }
+
+    @Test
+    @DisplayName("the libraries not checked follow the NOTICE sections")
+    fun uncheckedAfterShipped() {
+        val files =
+            write(
+                lib(COMMONS_IO),
+                lib(SLF4J),
+                notices =
+                    notices(
+                        COMMONS_IO to notice(outcome = NoticeOutcome.UNKNOWN),
+                        SLF4J to notice("Copyright QOS.ch", noticeFiles = listOf(NoticeFile("META-INF/NOTICE", "SLF4J notice"))),
+                    ),
+            )
+        val rule = "=".repeat(80)
+        assertEquals(
+            "\nNOTICE files of 1 third-party dependencies.\n" +
+                "\n$rule\n" +
+                "slf4j-api (org.slf4j:slf4j-api:1.7.36)\n" +
+                "NOTICE (META-INF/NOTICE):\n" +
+                "SLF4J notice\n" +
+                "\n$rule\n" +
+                "Not checked for a NOTICE file, the package could not be read:\n" +
+                "commons-io (commons-io:commons-io:2.11.0)\n",
+            files.only().text("THIRD-PARTY-NOTICES.txt"),
+        )
     }
 
     @Test
