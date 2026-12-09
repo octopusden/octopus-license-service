@@ -147,6 +147,9 @@ class CachingCopyrightNoticeFinder internal constructor(
                 synchronized(decided) { decided[purl] = notice }
                 listener(Lookup(purl, LookupOutcome.READ))
             }
+            // Let go before answering: a report that asks once this one has its answer reads again after a
+            // failure, instead of sharing this read.
+            inFlight.remove(purl, mine)
             mine.complete(notice)
         } catch (e: Throwable) {
             mine.completeExceptionally(e)
