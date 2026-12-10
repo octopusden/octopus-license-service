@@ -3,6 +3,7 @@ package org.octopusden.octopus.license.runner
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.octopusden.octopus.license.core.dto.ExceptedLibrary
 import org.octopusden.octopus.license.core.dto.FileTrust
 import org.octopusden.octopus.license.core.dto.GenerationInputs
 import org.octopusden.octopus.license.core.dto.LicenseDisagreement
@@ -314,6 +315,30 @@ class BuildLogTest {
                 warning = true,
             ),
             BuildLog.lines(COMPONENT, VERSION, finished(summary)).last(),
+        )
+    }
+
+    @Test
+    @DisplayName("what exceptions allowed is one line per reason with its count, sorted by reason, never a warning")
+    fun exceptions() {
+        val summary =
+            summary(libraryCounts = mapOf(Verdict.ALLOWED to 15)).copy(
+                exceptions =
+                    (1..12).map { ExceptedLibrary("pkg:pypi/tool-$it@1.0", listOf("GPL-2.0"), "Tools of the base image", listOf("img")) } +
+                        (1..2).map { ExceptedLibrary("pkg:golang/server-$it@v1", listOf("AGPL-3.0"), "AGPL server", listOf("img")) } +
+                        ExceptedLibrary("pkg:pypi/one@1.0", listOf("GPL-3.0"), "One tool", listOf("img")),
+            )
+
+        val lines = BuildLog.lines(COMPONENT, VERSION, finished(summary))
+
+        assertEquals(
+            listOf(
+                LogLine("Libraries: ALLOWED 15"),
+                LogLine("Allowed by exception: 2 libraries, AGPL server"),
+                LogLine("Allowed by exception: 1 library, One tool"),
+                LogLine("Allowed by exception: 12 libraries, Tools of the base image"),
+            ),
+            lines.drop(3),
         )
     }
 

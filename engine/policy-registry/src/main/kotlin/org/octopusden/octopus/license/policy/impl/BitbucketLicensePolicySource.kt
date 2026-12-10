@@ -100,6 +100,7 @@ class BitbucketLicensePolicySource(
                 "licenses.properties",
                 "licenses-copyright.txt",
                 "licenses-notice-file.txt",
+                "license-exceptions.yml",
             )
     }
 }

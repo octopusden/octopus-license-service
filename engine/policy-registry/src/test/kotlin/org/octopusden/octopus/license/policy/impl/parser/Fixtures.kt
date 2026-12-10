@@ -14,6 +14,7 @@ fun registryFiles(
     textFiles: Map<String, String> = mapOf("licenses/APACHE-2.0.txt" to "Apache License text"),
     copyright: String? = null,
     noticeFile: String? = null,
+    exceptions: String? = null,
 ): Map<String, String> =
     listOfNotNull(
         whitelist?.let { "licenses-whitelist.txt" to it },
@@ -23,6 +24,7 @@ fun registryFiles(
         texts?.let { "licenses.properties" to it },
         copyright?.let { "licenses-copyright.txt" to it },
         noticeFile?.let { "licenses-notice-file.txt" to it },
+        exceptions?.let { "license-exceptions.yml" to it },
     ).toMap() + textFiles
 
 fun policy(files: Map<String, String> = registryFiles()): LicensePolicy = LicenseRegistryParser.parse(files, COMMIT)

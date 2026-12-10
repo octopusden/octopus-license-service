@@ -9,6 +9,8 @@ import java.time.Instant
  * each once; empty when every text was written.
  * @param licenseDisagreements third-party libraries whose verdict depends on which source is
  * believed; the verdict in [violations] and [libraryCounts] is the one on all names together.
+ * @param exceptions third-party libraries the license registry's exceptions allowed; they are
+ * counted [Verdict.ALLOWED] in [libraryCounts] and are never violations.
  */
 data class LicenseReportSummary(
     val inputs: GenerationInputs,
@@ -17,6 +19,7 @@ data class LicenseReportSummary(
     val violations: List<Violation>,
     val missingLicenseTexts: List<MissingLicenseText> = emptyList(),
     val licenseDisagreements: List<LicenseDisagreement> = emptyList(),
+    val exceptions: List<ExceptedLibrary> = emptyList(),
 )
 
 /**
@@ -121,5 +124,18 @@ data class LicenseDisagreement(
     val library: String,
     val verdict: Verdict,
     val bySource: Map<String, List<String>>,
+    val files: List<String>,
+)
+
+/**
+ * A library whose licenses the license registry does not allow, allowed by one of its exceptions:
+ * a decision narrower than the allowed list, for named packages and optionally named components.
+ *
+ * @param licenses the canonical names found; the license files list them as they are.
+ */
+data class ExceptedLibrary(
+    val library: String,
+    val licenses: List<String>,
+    val reason: String,
     val files: List<String>,
 )

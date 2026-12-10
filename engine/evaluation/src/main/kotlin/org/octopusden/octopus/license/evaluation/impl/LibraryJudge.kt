@@ -12,12 +12,15 @@ import org.octopusden.octopus.license.policy.model.PackageCoordinates
 /**
  * The verdict on one counted library, first match wins: ours, then unnamed, then the license policy
  * (D4). How a license is judged is the policy's alone; this class never reads a license name (D6).
+ *
+ * @param component the component the libraries are shipped in, for the policy's exceptions.
  */
 internal class LibraryJudge(
     private val policy: LicensePolicy,
+    private val component: String,
 ) {
     fun judge(library: FoundLibrary): AssessedLibrary {
-        val judgement = policy.judge(library.licenses, coordinates(library.id))
+        val judgement = policy.judge(library.licenses, coordinates(library.id), component)
         val verdict =
             when {
                 library.ours -> LibraryVerdict.INTERNAL
@@ -37,13 +40,16 @@ internal class LibraryJudge(
             judgement.licenses,
             judgement.overridden,
             if (judgedByNames) disagreement(library) else null,
+            judgement.exception.takeIf { verdict == LibraryVerdict.ALLOWED },
         )
     }
 
-    // Judged per source without coordinates: an override would replace every source's names alike.
+    // Asked only when no override applied, so the coordinates bring in the exceptions alone: a source
+    // naming only an excepted license is allowed, as the library is.
     private fun disagreement(library: FoundLibrary): SourceDisagreement? {
         if (library.licensesBySource.size < 2) return null
-        val bySource = library.licensesBySource.mapValues { (_, names) -> policy.judge(names) }
+        val coordinates = coordinates(library.id)
+        val bySource = library.licensesBySource.mapValues { (_, names) -> policy.judge(names, coordinates, component) }
         return bySource
             .takeIf { judgements ->
                 judgements.values

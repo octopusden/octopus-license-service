@@ -116,4 +116,19 @@ class LicenseEvaluatorTest {
 
         assertEquals(LicenseAssessment(inventory, emptyList(), SkippedPackages(0, 0, emptyMap())), evaluator.evaluate(inventory, policy))
     }
+
+    @Test
+    @DisplayName("a library is judged in the inventory's component: an exception for it applies there only")
+    fun judgedInComponent() {
+        val excepted = library("pkg:maven/org.example/sample-lib@2.1", setOf("GPL-3.0"))
+
+        assertEquals(
+            listOf(AssessedLibrary(excepted, ALLOWED, listOf("GPL-3.0"), false, exception = EXCEPTION_REASON)),
+            evaluator.evaluate(inventory(excepted), excepting).libraries,
+        )
+        assertEquals(
+            listOf(AssessedLibrary(excepted, NOT_ALLOWED, listOf("GPL-3.0"), false)),
+            evaluator.evaluate(inventory(excepted, component = "other-service"), excepting).libraries,
+        )
+    }
 }

@@ -47,6 +47,21 @@ class LicensePolicyTextTest {
     }
 
     @Test
+    @DisplayName("a license an exception names without a text is a license without text, once, sorted with the whitelist's")
+    fun exceptionLicensesWithoutText() {
+        val exceptions =
+            """
+            - reason: first
+              licenses: [GPL-3.0, Apache 2, AGPL-3.0]
+              packages: [pkg:pypi/libcomps]
+            - reason: second
+              licenses: [GPL-3.0, MIT]
+              packages: [pkg:pypi/subscription-manager]
+            """.trimIndent()
+        assertEquals(listOf("AGPL-3.0", "GPL-3.0", "MIT"), policy(registryFiles(exceptions = exceptions)).licensesWithoutText)
+    }
+
+    @Test
     @DisplayName("an entry pointing at a file not in licenses/ is a problem, and its license has no text")
     fun missingFile() {
         val policy = policy(registryFiles(texts = "Apache-2.0=licenses/APACHE-2.0.txt\nMIT=licenses/MIT.txt"))

@@ -39,19 +39,15 @@ object LicenseRegistryParser {
     private val rangeFactory = VersionRangeFactory(versionNames)
 
     /**
-     * @param files file contents by their path in the registry, `licenses/` texts included.
+     * @param registryFiles file contents by their path in the registry, `licenses/` texts included.
      * @throws InvalidLicenseRegistryException no whitelist, or one that names no license.
      */
     fun parse(
-        files: Map<String, String>,
-        commit: String,
-    ): LicensePolicy = parseText(files.mapValues { (_, content) -> content.removePrefix(BYTE_ORDER_MARK) }, commit)
-
-    // An editor that saves with a byte order mark would otherwise glue it to the file's first name or key.
-    private fun parseText(
-        files: Map<String, String>,
+        registryFiles: Map<String, String>,
         commit: String,
     ): LicensePolicy {
+        // An editor that saves with a byte order mark would otherwise glue it to the file's first name or key.
+        val files = registryFiles.mapValues { (_, content) -> content.removePrefix(BYTE_ORDER_MARK) }
         val whitelist = listedNames(files[WHITELIST].orEmpty())
         if (whitelist.isEmpty()) {
             throw InvalidLicenseRegistryException("$WHITELIST is missing or names no license at $commit")
@@ -70,6 +66,7 @@ object LicenseRegistryParser {
             versionFactory = NumericVersionFactory(versionNames),
             copyrightLicenses = listedNames(files[COPYRIGHT].orEmpty()),
             noticeFileLicenses = listedNames(files[NOTICE_FILE].orEmpty()),
+            exceptions = files[ExceptionRules.FILE]?.let { ExceptionRules.parse(it, problems) }.orEmpty(),
         )
     }
 
