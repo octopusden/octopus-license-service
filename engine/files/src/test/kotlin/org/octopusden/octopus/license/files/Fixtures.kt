@@ -12,6 +12,9 @@ import org.octopusden.octopus.license.inventory.model.LicenseInventory
 import org.octopusden.octopus.license.inventory.model.PackageId
 import org.octopusden.octopus.license.inventory.model.ReleasedFile
 import org.octopusden.octopus.license.inventory.model.SelectionReason
+import org.octopusden.octopus.license.notices.model.CopyrightNotice
+import org.octopusden.octopus.license.notices.model.NoticeFile
+import org.octopusden.octopus.license.notices.model.NoticeOutcome
 import org.octopusden.octopus.license.policy.impl.parser.LicenseRegistryParser
 import org.octopusden.octopus.license.policy.model.LicensePolicy
 import org.octopusden.octopus.license.target.model.ComponentVersion
@@ -80,14 +83,33 @@ fun policy(
         CC0=licenses/cc0.html
         GWT=$GWT_URL
         """.trimIndent(),
+    copyright: String? = null,
+    noticeFile: String? = null,
+    files: Map<String, String> = emptyMap(),
 ): LicensePolicy =
     LicenseRegistryParser.parse(
         mapOf(
-            "licenses-whitelist.txt" to "Apache-2.0|MIT|CC0|GWT",
+            "licenses-whitelist.txt" to "Apache-2.0|MIT|CC0|GWT|BSD-2-Clause|H2-1.0",
             "licenses.properties" to texts,
             "licenses/APACHE-2.0.txt" to APACHE_TEXT,
             "licenses/MIT.txt" to MIT_TEXT,
             "licenses/cc0.html" to "<html>CC0</html>",
-        ),
+        ) + listOfNotNull(
+            copyright?.let { "licenses-copyright.txt" to it },
+            noticeFile?.let { "licenses-notice-file.txt" to it },
+        ) + files,
         "a1b2c3d",
     )
+
+/** MIT as the registry holds it once it uses the placeholder. */
+const val MIT_WITH_PLACEHOLDER = "MIT License\n\n\${COPYRIGHT}\n\nPermission is hereby granted, free of charge…\n"
+
+fun notice(
+    vararg holders: String,
+    outcome: NoticeOutcome = if (holders.isEmpty()) NoticeOutcome.NONE_IN_SOURCES else NoticeOutcome.LICENSE_FILES,
+    noticeFiles: List<NoticeFile> = emptyList(),
+    packageRead: Boolean = outcome != NoticeOutcome.UNKNOWN,
+) = CopyrightNotice(outcome, holders.toList(), noticeFiles = noticeFiles, packageRead = packageRead)
+
+fun notices(vararg entries: Pair<String, CopyrightNotice>) =
+    entries.associate { (id, notice) -> PackageId.parse(id) as PackageId.Purl to notice }

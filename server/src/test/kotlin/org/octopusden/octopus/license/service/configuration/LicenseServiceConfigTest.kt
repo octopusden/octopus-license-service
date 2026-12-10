@@ -11,6 +11,9 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.octopusden.octopus.license.evaluation.LicenseEvaluator
 import org.octopusden.octopus.license.inventory.LicenseInventoryScanner
 import org.octopusden.octopus.license.inventory.model.OwnershipRules
+import org.octopusden.octopus.license.inventory.model.PackageId
+import org.octopusden.octopus.license.notices.CopyrightNoticeFinder
+import org.octopusden.octopus.license.notices.model.NoticeOutcome
 import org.octopusden.octopus.license.policy.LicensePolicySource
 import org.octopusden.octopus.license.target.LicenseTargetResolver
 import org.octopusden.octopus.license.target.model.ConfiguredExclusion
@@ -26,6 +29,7 @@ class LicenseServiceConfigTest {
             LicenseServiceConfig::class.java,
             OwnershipConfig::class.java,
             AssessmentConfig::class.java,
+            NoticesConfig::class.java,
         ).withBean(MeterRegistry::class.java, { SimpleMeterRegistry() })
 
     private fun withAllSettings() = contextRunner.withPropertyValues(*REQUIRED)
@@ -41,6 +45,11 @@ class LicenseServiceConfigTest {
             "license-service.license-registry.project",
             "license-service.license-registry.repository",
             "license-service.ownership.internal-groups",
+            "license-service.notices.repositories.maven",
+            "license-service.notices.repositories.npm",
+            "license-service.notices.repositories.golang",
+            "license-service.notices.repositories.pypi",
+            "license-service.notices.repositories.pub",
         ],
     )
     @DisplayName("without a required setting the service does not start, and says which property is missing")
@@ -253,6 +262,50 @@ class LicenseServiceConfigTest {
     }
 
     @Test
+    @DisplayName("the copyright notice finder is wired, with the notices settings' defaults (D10)")
+    fun noticesDefaults() {
+        withAllSettings().run { context ->
+            assertEquals(1, context.getBeansOfType(CopyrightNoticeFinder::class.java).size)
+            assertEquals(
+                NoticesProperties(
+                    readThreads = 16,
+                    cacheSize = 20_000,
+                    readTimeout = Duration.ofMinutes(2),
+                    reportBudget = Duration.ofMinutes(10),
+                    repositories = SAMPLE_REPOSITORIES,
+                ),
+                context.getBean(LicenseServiceProperties::class.java).notices,
+            )
+        }
+    }
+
+    @Test
+    @DisplayName("stopping the service closes the finder: a report still asking gets UNKNOWN, never a wait (D10)")
+    fun noticesClosedOnStop() {
+        lateinit var finder: CopyrightNoticeFinder
+        withAllSettings().run { context -> finder = context.getBean(CopyrightNoticeFinder::class.java) }
+        val purl = PackageId.Purl("npm", "left-pad", "1.3.0")
+        assertEquals(NoticeOutcome.UNKNOWN, finder.find(setOf(purl)).getValue(purl).outcome)
+    }
+
+    @Test
+    @DisplayName("the notices settings bind from license-service.notices")
+    fun noticesBind() {
+        withAllSettings()
+            .withPropertyValues(
+                "license-service.notices.read-threads=4",
+                "license-service.notices.cache-size=100",
+                "license-service.notices.read-timeout=PT30S",
+                "license-service.notices.report-budget=PT5M",
+            ).run { context ->
+                assertEquals(
+                    NoticesProperties(4, 100, Duration.ofSeconds(30), Duration.ofMinutes(5), SAMPLE_REPOSITORIES),
+                    context.getBean(LicenseServiceProperties::class.java).notices,
+                )
+            }
+    }
+
+    @Test
     @DisplayName("a maven key in internal names stops the service, naming internal-groups as the Maven list")
     fun internalNamesMavenKey() {
         withAllSettings()
@@ -273,6 +326,8 @@ class LicenseServiceConfigTest {
     class PropertiesConfig
 
     private companion object {
+        val SAMPLE_REPOSITORIES = NoticesRepositoriesProperties("maven-sample", "npm-sample", "go-sample", "pypi-sample", "pub-sample")
+
         val REQUIRED =
             arrayOf(
                 "components-registry-service.url=http://localhost:1",
@@ -284,6 +339,11 @@ class LicenseServiceConfigTest {
                 "license-service.license-registry.repository=sample-license-registry",
                 "license-service.ownership.internal-groups=org.example",
                 "license-service.ownership.own-repository-prefixes=rnd-",
+                "license-service.notices.repositories.maven=maven-sample",
+                "license-service.notices.repositories.npm=npm-sample",
+                "license-service.notices.repositories.golang=go-sample",
+                "license-service.notices.repositories.pypi=pypi-sample",
+                "license-service.notices.repositories.pub=pub-sample",
             )
     }
 }
