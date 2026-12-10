@@ -12,6 +12,8 @@ fun registryFiles(
     overrides: String? = "",
     texts: String? = "Apache-2.0=licenses/APACHE-2.0.txt",
     textFiles: Map<String, String> = mapOf("licenses/APACHE-2.0.txt" to "Apache License text"),
+    copyright: String? = null,
+    noticeFile: String? = null,
     exceptions: String? = null,
 ): Map<String, String> =
     listOfNotNull(
@@ -20,6 +22,8 @@ fun registryFiles(
         merges?.let { "merges.txt" to it },
         overrides?.let { "thirdparty-licenses.properties" to it },
         texts?.let { "licenses.properties" to it },
+        copyright?.let { "licenses-copyright.txt" to it },
+        noticeFile?.let { "licenses-notice-file.txt" to it },
         exceptions?.let { "license-exceptions.yml" to it },
     ).toMap() + textFiles
 

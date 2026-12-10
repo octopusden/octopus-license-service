@@ -51,6 +51,7 @@ class PackageDependencyTest {
                     "org.octopusden.octopus.license.inventory.impl",
                     "org.octopusden.octopus.license.policy.impl",
                     "org.octopusden.octopus.license.evaluation.impl",
+                    "org.octopusden.octopus.license.notices.impl",
                     "java.net",
                     "java.io.File",
                     "java.nio.file",

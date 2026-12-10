@@ -17,8 +17,13 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /** The element names and nesting are those of the plugin's `LicenseSummaryWriter` (D5). */
 class LicensesXmlTest {
-    private fun dependencies(vararg libraries: AssessedLibrary): List<Element> {
-        val xml = LicensesXml.render(libraries.toList(), policy())
+    private val names = mapOf("Apache-2.0" to "apache-2.0 - apache-2.0.txt", "GWT" to "gwt - terms.html")
+
+    private fun dependencies(
+        vararg libraries: AssessedLibrary,
+        names: Map<String, String> = this.names,
+    ): List<Element> {
+        val xml = LicensesXml.render(libraries.toList(), policy(), names)
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml.inputStream())
         assertEquals("licenseSummary", document.documentElement.tagName)
         return document.getElementsByTagName("dependency").let { nodes -> (0 until nodes.length).map { nodes.item(it) as Element } }
@@ -53,10 +58,17 @@ class LicensesXmlTest {
     }
 
     @Test
-    @DisplayName("a license's url is its licenses.properties location, registry path or URL")
+    @DisplayName("a license's url is the name of its text file in the same folder, from the registry or downloaded (D17)")
     fun url() {
         val dependency = dependencies(lib(COMMONS_IO, listOf("Apache-2.0", "GWT"))).single()
-        assertEquals(listOf("Apache-2.0" to "licenses/APACHE-2.0.txt", "GWT" to GWT_URL), dependency.licenses())
+        assertEquals(listOf("Apache-2.0" to "apache-2.0 - apache-2.0.txt", "GWT" to "gwt - terms.html"), dependency.licenses())
+    }
+
+    @Test
+    @DisplayName("a text that could not be downloaded keeps its URL (D17)")
+    fun downloadFailed() {
+        val dependency = dependencies(lib(COMMONS_IO, listOf("GWT")), names = emptyMap()).single()
+        assertEquals(listOf("GWT" to GWT_URL), dependency.licenses())
     }
 
     @Test
@@ -69,14 +81,14 @@ class LicensesXmlTest {
     @Test
     @DisplayName("no license: the plugin's comment in an empty licenses element")
     fun noLicense() {
-        val xml = String(LicensesXml.render(listOf(lib(FOO_CORE, emptyList())), policy()))
+        val xml = String(LicensesXml.render(listOf(lib(FOO_CORE, emptyList())), policy(), names))
         assertTrue("<licenses>\n        <!--No license information available. -->" in xml, xml)
     }
 
     @Test
     @DisplayName("indented by two, as the plugin's transformer is set")
     fun indented() {
-        val xml = String(LicensesXml.render(listOf(lib(COMMONS_IO)), policy()))
+        val xml = String(LicensesXml.render(listOf(lib(COMMONS_IO)), policy(), names))
         assertTrue("\n  <dependencies>\n    <dependency>\n      <groupId>commons-io</groupId>" in xml, xml)
     }
 }

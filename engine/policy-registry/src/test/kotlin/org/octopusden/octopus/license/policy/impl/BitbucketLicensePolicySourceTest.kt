@@ -103,6 +103,18 @@ class BitbucketLicensePolicySourceTest {
     }
 
     @Test
+    @DisplayName("a load reads the notice lists from the registry's root (D11)")
+    fun noticeLists() {
+        files["licenses-copyright.txt"] = "MIT"
+        files["licenses-notice-file.txt"] = "Apache-2.0"
+
+        val policy = source().load()
+
+        assertTrue(policy.requiresCopyright("MIT"))
+        assertTrue(policy.requiresNoticeFile("Apache-2.0"))
+    }
+
+    @Test
     @DisplayName("a load reads the exceptions file at the registry's root")
     fun exceptions() {
         files["license-exceptions.yml"] = "- reason: aggregate\n  licenses: [GPL-3.0]\n  packages: [pkg:pypi/libcomps]"

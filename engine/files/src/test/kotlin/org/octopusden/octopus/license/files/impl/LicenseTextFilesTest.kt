@@ -8,6 +8,7 @@ import org.junit.jupiter.params.provider.CsvSource
 import org.octopusden.octopus.license.files.APACHE_TEXT
 import org.octopusden.octopus.license.files.GWT_URL
 import org.octopusden.octopus.license.files.MIT_TEXT
+import org.octopusden.octopus.license.files.MIT_WITH_PLACEHOLDER
 import org.octopusden.octopus.license.files.model.MissingText
 import org.octopusden.octopus.license.files.model.MissingTextReason
 import org.octopusden.octopus.license.files.policy
@@ -116,5 +117,60 @@ class LicenseTextFilesTest {
             listOf("baz_qux - mit-2.txt" to "other terms", "baz_qux - mit.txt" to MIT_TEXT),
             texts.files.map { it.name to String(it.content) },
         )
+    }
+
+    @Test
+    @DisplayName("two licenses with one file name and different holders: the later gets -2, and names say which is whose")
+    fun sameNameOtherHolders() {
+        val texts =
+            LicenseTextFiles.texts(
+                setOf("Foo/Bar", "Foo_Bar"),
+                sameFileName,
+                emptyMap(),
+                mapOf("Foo/Bar" to "a:\n  A", "Foo_Bar" to "b:\n  B"),
+            )
+        assertEquals(
+            listOf("foo_bar - mit-2.txt" to "b:\n  B\n\n$MIT_TEXT", "foo_bar - mit.txt" to "a:\n  A\n\n$MIT_TEXT"),
+            texts.files.map { it.name to String(it.content) },
+        )
+        assertEquals(mapOf("Foo/Bar" to "foo_bar - mit.txt", "Foo_Bar" to "foo_bar - mit-2.txt"), texts.names)
+    }
+
+    @Test
+    @DisplayName("a license without holders has its placeholder line stripped")
+    fun stripped() {
+        val texts = LicenseTextFiles.texts(setOf("MIT"), policy(files = mapOf("licenses/MIT.txt" to MIT_WITH_PLACEHOLDER)), emptyMap())
+        assertEquals("MIT License\n\nPermission is hereby granted, free of charge…\n", String(texts.files.single().content))
+    }
+
+    @Test
+    @DisplayName("a downloaded text is written as it came; its holders go to the license's copyright file")
+    fun downloadedWithHolders() {
+        val texts = LicenseTextFiles.texts(setOf("GWT"), policy(), mapOf(GWT_URL to "terms".toByteArray()), mapOf("GWT" to "g:\n  G"))
+        assertEquals(
+            listOf("gwt - copyright.txt" to "g:\n  G\n", "gwt - terms.html" to "terms"),
+            texts.files.map { it.name to String(it.content) },
+        )
+        assertEquals(mapOf("GWT" to "gwt - terms.html"), texts.names)
+    }
+
+    @Test
+    @DisplayName("no text to hold them, not downloaded or not in the registry: the holders still get their copyright file")
+    fun noTextWithHolders() {
+        val texts = LicenseTextFiles.texts(setOf("GWT", "H2/1.0"), policy(), emptyMap(), mapOf("GWT" to "g:\n  G", "H2/1.0" to "h:\n  H"))
+        assertEquals(listOf("gwt - copyright.txt", "h2_1.0 - copyright.txt"), texts.files.map { it.name })
+        assertEquals(2, texts.missing.size)
+        assertEquals(emptyMap<String, String>(), texts.names)
+    }
+
+    @Test
+    @DisplayName("an HTML text with neither the line nor a body tag is written as stored; its holders go to the copyright file")
+    fun htmlWithoutBody() {
+        val texts = LicenseTextFiles.texts(setOf("CC0"), policy(), emptyMap(), mapOf("CC0" to "c:\n  C"))
+        assertEquals(
+            listOf("cc0 - cc0.html" to "<html>CC0</html>", "cc0 - copyright.txt" to "c:\n  C\n"),
+            texts.files.map { it.name to String(it.content) },
+        )
+        assertEquals(mapOf("CC0" to "cc0 - cc0.html"), texts.names)
     }
 }
