@@ -36,6 +36,10 @@ octopusQuality {
     }
     // Data classes only: no behaviour of its own to cover. The server and client tests exercise it.
     excludeProjects("core")
+    familyVersions {
+        align.set(true)
+        failOnViolation.set(true)
+    }
 }
 
 val defaultVersion = "${
