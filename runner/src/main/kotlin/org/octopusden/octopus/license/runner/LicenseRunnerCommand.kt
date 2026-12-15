@@ -118,7 +118,7 @@ class LicenseRunnerCommand : CliktCommand(name = "license-runner") {
         val packaged = LicensePackage.build(files, version, releasedFiles, html)
         Files.write(outputDir.resolve("$component-$version$ZIP_SUFFIX"), packaged.zip)
         if (report.status == LicenseReportStatus.DONE && report.mode == LicenseReportMode.FULL && report.summary != null) {
-            publishCoordinates(packaged, releasedFiles.filter { it.declared }.map { it.entry }.toSet())
+            publishCoordinates(packaged, releasedFiles.filter { it.declared })
         }
     }
 
@@ -142,22 +142,30 @@ class LicenseRunnerCommand : CliktCommand(name = "license-runner") {
      */
     private fun publishCoordinates(
         packaged: PackagedLicenses,
-        declared: Set<String>,
+        declared: List<ReleasedFileSummary>,
     ) {
-        val toPublish = packaged.innerZips.filter { it.dmsName != null && it.entry in declared }
+        val declaredEntries = declared.map { it.entry }.toSet()
+        val declaredZips = packaged.innerZips.filter { it.entry in declaredEntries }
+        val unnamed = declared.filter { it.kind in NAMED_KINDS && declaredZips.any { zip -> zip.entry == it.entry && zip.dmsName == null } }
+        if (unnamed.isNotEmpty()) {
+            val entries = unnamed.joinToString { it.entry }
+            echo(BuildLog.render(LogLine("Not published to DMS, their license zip names clash: $entries", warning = true)))
+        }
+        val toPublish = declaredZips.filter { it.dmsName != null }
         if (toPublish.isEmpty()) return
         val dms = Files.createDirectories(outputDir.resolve(DMS_DIR)).toRealPath()
         val coordinates =
             toPublish.map { inner ->
                 val name = requireNotNull(inner.dmsName)
                 val file = Files.write(dms.resolve(inner.name), inner.bytes)
-                "${file.toUri()}?artifactId=${name.artifactId}&classifier=${name.classifier}"
+                "${file.toUri().toString().replace(",", "%2C")}?artifactId=${name.artifactId}&classifier=${name.classifier}"
             }
         echo(TeamCityMessage.setParameter(DMS_COORDINATES_PARAMETER, coordinates.joinToString(",")))
     }
 
     companion object {
         const val DEFAULT_OUTPUT_DIR = "license-report"
+        private val NAMED_KINDS = setOf("MAVEN", "DOCKER")
         private const val OUTPUT_DIR_OPTION = "--output-dir"
         private const val END_OF_OPTIONS = "--"
         private const val FAIL_ON_PREFIX = "--fail-on-"

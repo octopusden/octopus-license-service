@@ -92,6 +92,7 @@ The runner prints, with `<dms>` the absolute `file:` URI of `license-report/dms/
 - Two Maven or image files in one report that map to the same pair: each gets `-<group>` added to its classifier, the groupId for Maven and the image path before the name for an image, with `.` and `/` as `_`. `com.a:app:zip` and `com.b:app:zip` give `licenses-zip-com_a` and `licenses-zip-com_b`.
   - The portal matches the plain classifier first, then the one with the distribution's group. Both are derived from the distribution artifact alone.
   - Rejected: a counter suffix, which the portal could not reproduce. Rejected: the group in every classifier, which makes every name long for a case no component has today.
+  - Names that are still equal with the group added (groups that differ only in characters DMS does not allow, or a group suffix that equals another file's classifier) get no name. Those files stay out of DMS with a warning, and the release goes on. Two tags of one image cannot reach this: Validate Distribution rejects a component version with two versions of one artifact.
 - The file name in `dms/` and in the outer zip is `<artifactId>-<version>-<classifier>.zip`, the name DMS gives the file. A file with no DMS name (`FILE_SHARE`) keeps `<folder>.zip`.
 - Lives in `DmsLicenseNaming`, a pure object, tested against the table in the proposal.
 
@@ -120,6 +121,7 @@ The runner prints, with `<dms>` the absolute `file:` URI of `license-report/dms/
 - After writing `dms/`, the runner prints `##teamcity[setParameter name='DMS_LICENSES_ARTIFACTS_COORDINATES' value='…']`.
   - Each coordinate is `<file URI>?artifactId=<a>&classifier=<c>`, comma separated: the `file:` form `upload-artifacts` parses with `URI.create`.
   - The URI comes from `Path.toUri()`, so spaces and Windows drive letters are encoded the way the plugin expects.
+  - A comma in the path is written as `%2C`: the plugin splits the parameter on commas before it parses each URI, and `Path.toUri()` leaves commas as they are.
   - The value is escaped for TeamCity (`|`, `'`, `[`, `]`, line breaks) by `TeamCityMessage`.
 - Nothing to publish prints nothing. The template's empty default stays, and `upload-artifacts` with no coordinates does nothing and passes.
 - The templates upload with `UploadArtifactsToDMS`, `ARTIFACT_TYPE=compliance-artifacts`. It reads each file from the agent's disk and sends it to DMS, which stores it; nothing goes to Artifactory first.

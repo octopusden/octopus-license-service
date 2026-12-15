@@ -22,7 +22,7 @@
   - [x] 2.1.6a an image with a longer path (`octopusden/app/app-server:1.2`) gets artifactId `app-server`;
   - [x] 2.1.7 an unknown `kind` string gets no name.
 - [x] 2.2 Implement `runner/.../DmsLicenseNaming.kt`.
-- [x] 2.3 Confirm the tests pass. 12 green in `DmsLicenseNamingTest`; ktlint and detekt clean.
+- [x] 2.3 Confirm the tests pass. 14 green (12, plus 2 added on review) in `DmsLicenseNamingTest`; ktlint and detekt clean.
   - [x] 2.3a (added on review) an image with no path is named as Docker Hub does, `library/<name>`, so its clash classifier is `licenses-docker-library`.
 
 ## 3. Reproducible repackaging (Decisions 1, 5)
@@ -83,10 +83,12 @@
 
 ## 8. Finalization
 
-- [x] 8.1 `./gradlew build` and `./gradlew qualityCheck` green: client 11, server 147, runner 125 tests, none skipped or failed.
+- [x] 8.1 `./gradlew build` and `./gradlew qualityCheck` green: client 11, server 147, runner 129 tests, none skipped or failed.
 - [x] 8.2 The download endpoint and `LicenseFilesZip` are unchanged (diff check against the base branch).
 - [x] 8.3 `runner` still depends on `client` only.
 - [x] 8.4 Every risk in `design.md` is still stated.
 - [x] 8.5 (added on review) the template proposal and rollout note pass `--fail-on-not-allowed`, matching the user guide. The guide's DMS section, in the user guide's own change, should say that with no declared distribution artifact nothing is uploaded, which is what the runner does.
 - [x] 8.6 (added on review) examples use `com.example` group ids: the whitelabel check rejects the company name anywhere in the repository.
 - [x] 8.7 (added on review) the runner is split into packages, one class per file: `buildstep` (build log, outcome, TeamCity messages), `packaging` (license zips, DMS naming), `polling` (the service poller), `report` (`licenses.xml` reading, the HTML). The command stays at the root; tests follow their class.
+- [x] 8.8 (added on review) a comma in the output path is percent-encoded in the file URI, since DMS splits the coordinates on commas. Covered by `LicenseRunnerCommandTest.commaInPathIsEncoded`.
+- [x] 8.9 (added on review) names that still clash after the group is added get no name, so those files stay out of DMS with a warning instead of failing the packaging on a duplicate zip entry. Covered by `DmsLicenseNamingTest.clashAfterGroup`, `groupNameEqualsPlainName` and `LicenseRunnerCommandTest.unresolvedClashIsLeftOut`.

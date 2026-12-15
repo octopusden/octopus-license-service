@@ -78,7 +78,12 @@ A Maven file `g:a:ext[:c]` SHALL get artifactId `a` and classifier `licenses-<ex
 #### Scenario: Same image name, different path
 
 - **WHEN** `team-a/app:1.2` and `team-b/app:1.2` are both declared and read
-- **THEN** their license zips are artifactId `app` with classifiers `licenses-docker-team_a` and `licenses-docker-team_b`
+- **THEN** their license zips are artifactId `app` with classifiers `licenses-docker-team-a` and `licenses-docker-team-b`
+
+#### Scenario: Names that still clash with the group added
+
+- **WHEN** two files' names are still equal after the group is added, as for `com.a:app:zip` and `com_a:app:zip`
+- **THEN** neither gets a DMS name, neither is in the coordinates, the build log warns and names both entries, and every other file is still published
 
 ### Requirement: Nothing to publish sets no coordinates
 
@@ -125,3 +130,8 @@ The runner SHALL print the parameter as `##teamcity[setParameter name='DMS_LICEN
 
 - **WHEN** the value holds `|`, `'`, `[`, `]` or a line break
 - **THEN** each is written as `||`, `|'`, `|[`, `|]`, `|n` or `|r`
+
+#### Scenario: A comma in the agent path
+
+- **WHEN** the output folder's path holds a comma
+- **THEN** the comma is written as `%2C` in the file URI, so DMS reads one coordinate per file

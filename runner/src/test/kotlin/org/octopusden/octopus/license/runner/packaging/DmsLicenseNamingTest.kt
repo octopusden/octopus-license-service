@@ -110,6 +110,30 @@ class DmsLicenseNamingTest {
         assertEquals("app-2.4.0-licenses-tar_gz-linux.zip", DmsName("app", "licenses-tar_gz-linux").fileName("2.4.0"))
     }
 
+    @Test
+    @DisplayName(
+        "groups that differ only in characters DMS does not allow still clash with the group: both get no name, others keep theirs",
+    )
+    fun clashAfterGroup() {
+        val names =
+            DmsLicenseNaming.names(
+                listOf(file("com.a:app:zip"), file("com_a:app:zip"), file("com.a:other:zip")),
+            )
+
+        assertEquals(mapOf("com.a:other:zip" to DmsName("other", "licenses-zip")), names)
+    }
+
+    @Test
+    @DisplayName("a name with its group added that equals another file's plain name: both get no name")
+    fun groupNameEqualsPlainName() {
+        val names =
+            DmsLicenseNaming.names(
+                listOf(file("com.a:app:zip"), file("com.b:app:zip"), file("x:app:zip:com_a")),
+            )
+
+        assertEquals(mapOf("com.b:app:zip" to DmsName("app", "licenses-zip-com_b")), names)
+    }
+
     private fun nameOf(file: ReleasedFileSummary) = DmsLicenseNaming.names(listOf(file))[file.entry]
 
     private fun file(

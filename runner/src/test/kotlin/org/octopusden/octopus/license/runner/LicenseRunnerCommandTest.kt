@@ -16,6 +16,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.net.InetSocketAddress
+import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.zip.ZipEntry
@@ -268,6 +269,47 @@ class LicenseRunnerCommandTest {
             ),
             coordinatesMessages(result.stdout),
         )
+    }
+
+    @Test
+    @DisplayName("two declared files whose DMS names still clash stay out of DMS with a warning; the rest is published")
+    fun unresolvedClashIsLeftOut() {
+        serveFullReport(
+            """
+            [{"entry":"com.a:app:zip","kind":"MAVEN","declared":true,"folder":"a"},
+             {"entry":"com_a:app:zip","kind":"MAVEN","declared":true,"folder":"b"},
+             {"entry":"com.a:other:zip","kind":"MAVEN","declared":true,"folder":"c"}]
+            """.trimIndent(),
+            folders = listOf("a", "b", "c"),
+        )
+        val outputDir = workDir.resolve("out")
+
+        val result = LicenseRunnerCommand().test(args(url = serverUrl(), outputDir = outputDir))
+
+        assertEquals(0, result.statusCode, result.output)
+        val dms = outputDir.toRealPath().resolve("dms")
+        assertEquals(
+            listOf(
+                coordinatesMessage("${dms.resolve("other-$VERSION-licenses-zip.zip").toUri()}?artifactId=other&classifier=licenses-zip"),
+            ),
+            coordinatesMessages(result.stdout),
+        )
+        val warning = result.stdout.lines().single { it.startsWith("WARNING:") && "DMS" in it }
+        assertTrue("com.a:app:zip" in warning && "com_a:app:zip" in warning, warning)
+    }
+
+    @Test
+    @DisplayName("a comma in the output path is percent-encoded, since DMS splits the coordinates on commas")
+    fun commaInPathIsEncoded() {
+        serveFullReport("""[{"entry":"com.a:app:zip","kind":"MAVEN","declared":true,"folder":"a"}]""", folders = listOf("a"))
+        val outputDir = workDir.resolve("build,checkout/out")
+
+        val result = LicenseRunnerCommand().test(args(url = serverUrl(), outputDir = outputDir))
+
+        val coordinates = coordinatesMessages(result.stdout).single().substringAfter("value='").substringBeforeLast("']")
+        assertFalse(',' in coordinates, coordinates)
+        assertTrue("build%2Ccheckout" in coordinates, coordinates)
+        assertTrue(Files.exists(Path.of(URI(coordinates.substringBefore('?')))))
     }
 
     @Test

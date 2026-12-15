@@ -6,6 +6,8 @@ import org.octopusden.octopus.license.core.dto.ReleasedFileSummary
  * Names each Maven file and image after its distribution artifact: artifactId as is, classifier
  * `licenses-<ext>[-<classifier>]` or `licenses-docker`. Two files that would share a name each get
  * their group added, so the portal can still derive both from the distribution artifact alone.
+ * Files whose names still clash after that get no name: a counter would be unique, but the portal
+ * could not derive it.
  *
  * Names every Maven file and image, declared or not; which of them go to DMS is the caller's choice.
  */
@@ -21,9 +23,16 @@ internal object DmsLicenseNaming {
                 .groupBy { (_, parsed) -> parsed.plain }
                 .filterValues { it.size > 1 }
                 .keys
-        return candidates.associate { (entry, parsed) ->
-            entry to if (parsed.plain in clashing) parsed.withGroup else parsed.plain
-        }
+        val named =
+            candidates.associate { (entry, parsed) ->
+                entry to if (parsed.plain in clashing) parsed.withGroup else parsed.plain
+            }
+        val stillClashing = named.values
+            .groupingBy { it }
+            .eachCount()
+            .filterValues { it > 1 }
+            .keys
+        return named.filterValues { it !in stillClashing }
     }
 
     private class Parsed(
