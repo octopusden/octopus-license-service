@@ -12,17 +12,18 @@
 
 ## 2. DMS naming (Decisions 3, 4)
 
-- [ ] 2.1 Failing tests for `DmsLicenseNaming`:
-  - [ ] 2.1.1 the three rows of the proposal's table;
-  - [ ] 2.1.2 a character outside `[A-Za-z0-9_-]` becomes `_`, in artifactId and classifier;
-  - [ ] 2.1.3 an image with a registry host and port (`docker.example.com:5000/team/app:1.2`) gets artifactId `app`;
-  - [ ] 2.1.4 an image with no tag;
-  - [ ] 2.1.5 a `FILE_SHARE` gets no name; an undeclared Maven file gets a name but no manifest line;
-  - [ ] 2.1.6 two Maven files with the same pair and different groups get `-<group>` classifiers; two images with the same name and different paths get `-<path>` classifiers; a third file without a clash keeps its plain name;
-  - [ ] 2.1.6a an image with a longer path (`octopusden/app/app-server:1.2`) gets artifactId `app-server`;
-  - [ ] 2.1.7 an unknown `kind` string gets no name.
-- [ ] 2.2 Implement `runner/.../DmsLicenseNaming.kt`.
-- [ ] 2.3 Confirm the tests pass.
+- [x] 2.1 Failing tests for `DmsLicenseNaming`:
+  - [x] 2.1.1 the three rows of the proposal's table;
+  - [x] 2.1.2 a character outside `[A-Za-z0-9_-]` becomes `_`, in artifactId and classifier;
+  - [x] 2.1.3 an image with a registry host and port (`docker.example.com:5000/team/app:1.2`) gets artifactId `app`;
+  - [x] 2.1.4 an image with no tag;
+  - [x] 2.1.5 a `FILE_SHARE` gets no name; an undeclared Maven file gets a name but no manifest line;
+  - [x] 2.1.6 two Maven files with the same pair and different groups get `-<group>` classifiers; two images with the same name and different paths get `-<path>` classifiers; a third file without a clash keeps its plain name;
+  - [x] 2.1.6a an image with a longer path (`octopusden/app/app-server:1.2`) gets artifactId `app-server`;
+  - [x] 2.1.7 an unknown `kind` string gets no name.
+- [x] 2.2 Implement `runner/.../DmsLicenseNaming.kt`.
+- [x] 2.3 Confirm the tests pass. 12 green in `DmsLicenseNamingTest`; ktlint and detekt clean.
+  - [x] 2.3a (added on review) an image with no path is named as Docker Hub does, `library/<name>`, so its clash classifier is `licenses-docker-library`.
 
 ## 3. Reproducible repackaging (Decisions 1, 5)
 
