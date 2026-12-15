@@ -13,6 +13,7 @@ project {
     buildType(ReleasePostProcessing)
     buildType(DeployToOkdQa)
     buildType(DeployToOkdProd)
+    buildType(PublishUserGuide)
     buildType(WlValidation)
 
     params {
@@ -161,10 +162,6 @@ object DeployToOkdProd : BuildType({
         param("DEPLOYMENT_ENVIRONMENT", "production")
         param("BUILD_NUMBER", "${DeployToOkdQa.depParamRefs.buildNumber}")
         text("OKD_SA_TOKEN", "%OKD_SA_PROD_TOKEN%", display = ParameterDisplay.HIDDEN, allowEmpty = true)
-        // Empty until the page exists: the publish step then only warns.
-        param("env.WIKI_URL", "")
-        param("env.WIKI_PAGE_ID", "")
-        password("env.WIKI_TOKEN", "", display = ParameterDisplay.HIDDEN)
     }
 
     steps {
@@ -189,19 +186,71 @@ object DeployToOkdProd : BuildType({
             )
             param("TEAMCITY_PROJECT_ID", "%RELEASE_MANAGEMENT_ROOT_PROJECT_ID%")
         }
-        step {
-            name = "Publish User Guide"
-            id = "Publish_User_Guide"
-            type = "simpleRunner"
-            param("script.content", "VERSION=%BUILD_NUMBER% python3 .teamcity/scripts/publish-user-guide.py")
-            param("use.custom.script", "true")
-        }
     }
 
     dependencies {
         snapshot(DeployToOkdQa) {
             onDependencyFailure = FailureAction.FAIL_TO_START
         }
+    }
+})
+
+object PublishUserGuide : BuildType({
+    id("PublishUserGuide")
+    name = "[8.0] Publish User Guide [AUTO]"
+    buildNumberPattern = "%BUILD_NUMBER%"
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    params {
+        param("BUILD_NUMBER", "${DeployToOkdProd.depParamRefs.buildNumber}")
+        // Empty until the page exists: the build then skips publishing.
+        param("USER_GUIDE_WIKI_PAGE_ID", "")
+        param("LICENSE_REGISTRY_URL", "")
+        param("env.ORG_GRADLE_PROJECT_wikiUrl", "%WIKI_URL%")
+        param("env.ORG_GRADLE_PROJECT_wikiPageId", "%USER_GUIDE_WIKI_PAGE_ID%")
+        param("env.ORG_GRADLE_PROJECT_wikiUsername", "%WIKI_RELENG_USER%")
+        param("env.ORG_GRADLE_PROJECT_wikiPassword", "%WIKI_RELENG_PASSWORD%")
+        param("env.ORG_GRADLE_PROJECT_licenseRegistryUrl", "%LICENSE_REGISTRY_URL%")
+        param("env.ORG_GRADLE_PROJECT_docker.registry", "%DOCKER_REGISTRY%")
+    }
+
+    steps {
+        step {
+            name = "Publish User Guide"
+            id = "Publish_User_Guide"
+            type = "simpleRunner"
+            param(
+                "script.content",
+                """
+                    if [ -z "%USER_GUIDE_WIKI_PAGE_ID%" ]; then
+                        echo "##teamcity[message text='User guide not published: USER_GUIDE_WIKI_PAGE_ID is not set' status='WARNING']"
+                        exit 0
+                    fi
+                    ./gradlew -p docs/user-guide publishToWiki --no-daemon
+                    """.trimIndent(),
+            )
+            param("use.custom.script", "true")
+        }
+    }
+
+    triggers {
+        finishBuildTrigger {
+            buildType = "${DeployToOkdProd.id}"
+            successfulOnly = true
+        }
+    }
+
+    dependencies {
+        snapshot(DeployToOkdProd) {
+            onDependencyFailure = FailureAction.FAIL_TO_START
+        }
+    }
+
+    requirements {
+        exists("docker.server.version")
     }
 })
 

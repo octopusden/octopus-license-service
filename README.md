@@ -2,7 +2,7 @@
 
 Generates third-party license files for a component version from JFrog Xray and Artifactory data, checked against a license registry.
 
-For component owners: [docs/user-guide.md](docs/user-guide.md) says where the check runs, how to read its result and what to do when it fails.
+For component owners: [the user guide](docs/user-guide/src/license-service-user-guide.adoc) says where the check runs, how to read its result and what to do when it fails.
 
 ## Modules
 
