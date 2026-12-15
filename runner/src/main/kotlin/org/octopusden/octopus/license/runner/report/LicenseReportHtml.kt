@@ -11,6 +11,7 @@ import org.octopusden.octopus.license.core.dto.LicenseReportSummary
  * the violations section names the files instead (publish design, D6).
  */
 internal object LicenseReportHtml {
+    private const val FILES_COLUMN = "In files"
     private const val STYLE =
         "body{font-family:sans-serif;margin:2em;color:#222}table{border-collapse:collapse;margin:.5em 0 1.5em}" +
             "th,td{border:1px solid #ccc;padding:4px 8px;text-align:left;vertical-align:top}th{background:#f3f3f3}" +
@@ -56,14 +57,14 @@ internal object LicenseReportHtml {
 
         section("Not allowed, unknown and unidentified", summary.violations.isEmpty())
         table(
-            listOf("Library", "Verdict", "Licenses", "In files", "Preliminary"),
+            listOf("Library", "Verdict", "Licenses", FILES_COLUMN, "Preliminary"),
             summary.violations.map {
                 listOf(it.library, it.verdict.name, it.licenses.joinToString(", "), it.files.joinToString(", "), yes(it.preliminary))
             },
         )
         section("Sources that disagree", summary.licenseDisagreements.isEmpty())
         table(
-            listOf("Library", "Verdict used", "By source", "In files"),
+            listOf("Library", "Verdict used", "By source", FILES_COLUMN),
             summary.licenseDisagreements.map { disagreement ->
                 listOf(
                     disagreement.library,
@@ -75,7 +76,7 @@ internal object LicenseReportHtml {
         )
         section("Allowed by an exception", summary.exceptions.isEmpty())
         table(
-            listOf("Library", "Licenses", "Why", "In files"),
+            listOf("Library", "Licenses", "Why", FILES_COLUMN),
             summary.exceptions.map { listOf(it.library, it.licenses.joinToString(", "), it.reason, it.files.joinToString(", ")) },
         )
         section("License texts missing from the files", summary.missingLicenseTexts.isEmpty())
