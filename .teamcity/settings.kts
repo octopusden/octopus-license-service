@@ -206,33 +206,30 @@ object PublishUserGuide : BuildType({
 
     params {
         param("BUILD_NUMBER", "${DeployToOkdProd.depParamRefs.buildNumber}")
-        // Empty until the page exists: the build then skips publishing.
         param("USER_GUIDE_WIKI_PAGE_ID", "")
         param("LICENSE_REGISTRY_URL", "")
-        param("env.ORG_GRADLE_PROJECT_wikiUrl", "%WIKI_URL%")
-        param("env.ORG_GRADLE_PROJECT_wikiPageId", "%USER_GUIDE_WIKI_PAGE_ID%")
-        param("env.ORG_GRADLE_PROJECT_wikiUsername", "%WIKI_RELENG_USER%")
-        param("env.ORG_GRADLE_PROJECT_wikiPassword", "%WIKI_RELENG_PASSWORD%")
-        param("env.ORG_GRADLE_PROJECT_licenseRegistryUrl", "%LICENSE_REGISTRY_URL%")
-        param("env.ORG_GRADLE_PROJECT_docker.registry", "%DOCKER_REGISTRY%")
     }
 
     steps {
         step {
             name = "Publish User Guide"
             id = "Publish_User_Guide"
-            type = "simpleRunner"
+            type = "gradle-runner"
+            param("ui.gradleRunner.gradle.tasks.names", "publishToWiki")
+            param("teamcity.build.workingDir", "docs/user-guide")
+            param("ui.gradleRunner.gradle.wrapper.useWrapper", "true")
+            param("ui.gradleRunner.gradle.wrapper.path", "../..")
             param(
-                "script.content",
+                "ui.gradleRunner.additional.gradle.cmd.params",
                 """
-                    if [ -z "%USER_GUIDE_WIKI_PAGE_ID%" ]; then
-                        echo "##teamcity[message text='User guide not published: USER_GUIDE_WIKI_PAGE_ID is not set' status='WARNING']"
-                        exit 0
-                    fi
-                    ./gradlew -p docs/user-guide publishToWiki --no-daemon
-                    """.trimIndent(),
+                -PWIKI_URL=%WIKI_URL%
+                -PWIKI_USERNAME=%WIKI_RELENG_USER%
+                -PWIKI_PASSWORD=%WIKI_RELENG_PASSWORD%
+                -PUSER_GUIDE_WIKI_PAGE_ID=%USER_GUIDE_WIKI_PAGE_ID%
+                -PLICENSE_REGISTRY_URL=%LICENSE_REGISTRY_URL%
+                -Pdocker.registry=%DOCKER_REGISTRY%
+                """.trimIndent(),
             )
-            param("use.custom.script", "true")
         }
     }
 
