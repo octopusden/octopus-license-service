@@ -86,53 +86,11 @@ Each level below `HIGH` comes with reasons, and each reason says how to fix it. 
 
 ## Reading the Result
 
-**Open `license-report.html`.** It is the readable report, one page per component version, and the first place to look.
+**Open `license-report.html`** in the build's `license-report` artifacts. It shows the status and trust level, every library that **isn't allowed** with the files it ships in, and every third-party library with its licenses.
 
-### The Readable Report
-
-`license-report.html` is a single page you can open in any browser. It shows:
-
-- the status, the trust level and its reasons;
-- the number of libraries per verdict;
-- every library that **isn't allowed**, with its licenses and the files it ships in;
-- libraries whose sources disagree, libraries allowed by an exception, and missing license texts;
-- every third-party library of each released file, with its licenses.
-
-An excluded or failed report gets a short page that says why.
-
-### In the Build Log
-
-The step prints the result: the trust level, the library counts, and one `WARNING:` line for every library that isn't allowed.
-
-- Lines starting with `WARNING:` are worth reading. In a quick check, a file Xray hasn't indexed yet is not a warning: the full report at RC waits for it.
-- Lines starting with `ERROR: License check fails the build:` say **why the build failed**.
-- A violation marked `(preliminary: Xray has not scanned these files yet)` comes from a quick check and never fails a build.
-
-### In the Build Artifacts
-
-The step writes its output to the `license-report` folder:
-
-| File | Contents |
-| --- | --- |
-| `license-report.html` | The readable report |
-| `license-report.json` | The same report as data, for tools |
-| `<component>-<version>-licenses.zip` | The license files, full report only (see below) |
-
-The license zip holds:
-
-- `license-report.html`;
-- `NOT-CHECKED.txt`, which lists any released file that could not be read and why, so "not checked" is never confused with "nothing found";
-- **one zip per released file**, with `THIRD-PARTY.txt`, `licenses.xml`, the license texts and `THIRD-PARTY-NOTICES.txt` inside.
-
-### In DMS and the Delivery Portal
-
-Release Checklist and Release **publish the license files to DMS**, next to the component's distribution.
-
-- Each **distribution artifact the components registry declares** (its Maven coordinates or docker image) gets its own license zip.
-- The readable report stays in the build artifacts and is not published to DMS.
-- Only **explicit external** components publish, as for the rest of the distribution.
-
-The Delivery Portal will include the license files in the delivered distribution; that part is not live yet.
+- **Build log:** one `WARNING:` line per library that isn't allowed. A line starting with `ERROR: License check fails the build:` says **why the build failed**. A violation marked `(preliminary: ...)` comes from the quick check and never fails a build.
+- **Build artifacts:** `license-report.json` holds the same report as data. From RC on, `<component>-<version>-licenses.zip` holds the license files: one zip per released file, the readable report, and `NOT-CHECKED.txt` for files that couldn't be read.
+- **DMS:** Release Checklist and Release **publish one license zip per declared distribution artifact**, for explicit external components only. The Delivery Portal will include them in the delivered distribution; that part is not live yet.
 
 ## When the Check Fails
 
