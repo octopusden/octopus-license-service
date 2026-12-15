@@ -129,7 +129,7 @@ The license zip holds:
 Release Checklist and Release **publish the license files to DMS**, next to the component's distribution.
 
 - Each **distribution artifact the components registry declares** (its Maven coordinates or docker image) gets its own license zip.
-- The readable report goes to DMS as well.
+- The readable report stays in the build artifacts and is not published to DMS.
 - Only **explicit external** components publish, as for the rest of the distribution.
 
 The Delivery Portal will include the license files in the delivered distribution; that part is not live yet.
@@ -164,5 +164,5 @@ Some components are out of scope. For them the step prints `License report for <
 - **C/C++ and mobile apps (iOS, Dart)** are mostly invisible to Xray. Without an SBOM from the build the list stays incomplete, and the trust level says so.
 - The quick check at Build only sees what Xray has indexed at that moment, so most of its findings are preliminary. The full answer comes at RC.
 - **No license zip for DEB and RPM distributions, file-share distributions, or files with no libraries** (such as a config file). Their licenses are not published to DMS.
-- **After the version is published, a rerun keeps the license files and readable report from the first release.** To correct them, the release manager unpublishes the version, reruns the release and publishes again.
+- **After the version is published, a rerun keeps the license files from the first release.** To correct them, the release manager unpublishes the version, reruns the release and publishes again.
 - Publishing to the Delivery Portal is not live yet.
