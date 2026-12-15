@@ -142,7 +142,8 @@ Both templates already inherit `env.LICENSE_SERVICE_URL`. Neither defines `env.L
    - `COMPONENT_NAME=%COMPONENT_NAME%`, `BUILD_VERSION=%BUILD_VERSION%`, `LICENSE_OUTPUT_DIR=license-report`, `LICENSE_RUNNER_ARGS=` (empty at first)
    - condition: `RELENG_SKIP=false`, `DISTRIBUTION_EXPLICIT=true`, `DISTRIBUTION_EXTERNAL=true`
 2. `Publish_License_Files_to_DMS`, metarunner `Publish License Files to DMS`
-   - `LICENSE_OUTPUT_DIR=license-report`, `DMS_PUBLISH_VALIDATION_LOG_FILE=%DMS_PUBLISH_VALIDATION_LOG_FILE%`
+   - `COMPONENT_NAME=%COMPONENT_NAME%`, `BUILD_VERSION=%BUILD_VERSION%` (the values the template's other DMS uploads pass), `LICENSE_OUTPUT_DIR=license-report`, `DMS_PUBLISH_VALIDATION_LOG_FILE=%DMS_PUBLISH_VALIDATION_LOG_FILE%`
+   - reads `DMS_CLIENT_VERSION`, `DMS_STANDARD_PARAMETERS`, `DMS_JVM_OPTS`, `DMS_JDK_VERSION` and `DMS_MAVEN_VERSION`, which both templates already inherit (checked 2026-12-15: client 2.1.5, Maven 3.6.0, JDK 1.8)
    - condition: as step 1, plus `DISTRIBUTION_DEPLOY_DISABLED=false`
 3. Add `license-report => license-report` to `ARTIFACT_PATH`.
 

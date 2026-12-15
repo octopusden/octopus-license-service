@@ -82,8 +82,8 @@
 
 ## 7. Docs and template proposal
 
-- [ ] 7.1 `docs/`: the user guide from the base branch gains the package layout, the DMS naming rule and where the HTML is.
-- [ ] 7.2 The TeamCity proposal in `design.md` is checked against the templates once more before handing over.
+- [x] 7.1 `docs/`: the user guide from the base branch gains the package layout, the DMS naming rule and where the HTML is. Written on the base branch itself (`docs/user-guide.md`, "In the build artifacts" and "In DMS and the Delivery Portal"); this branch is rebased onto it.
+- [x] 7.2 The TeamCity proposal in `design.md` is checked against the templates once more before handing over. Both templates inherit every `DMS_*` parameter the step reads; the publish step's `COMPONENT_NAME` and `BUILD_VERSION` were missing from the proposal and are added.
 
 ## 8. Finalization
 
