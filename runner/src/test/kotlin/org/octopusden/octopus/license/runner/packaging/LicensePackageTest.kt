@@ -99,6 +99,23 @@ class LicensePackageTest {
         assertEquals(emptyList<InnerZip>(), packaged.innerZips)
     }
 
+    @Test
+    @DisplayName("two DMS names that give the same file name at this version: both get no DMS name, others keep theirs")
+    fun fileNameClash() {
+        val files =
+            listOf(
+                released("g:app:zip:1-licenses-zip", "MAVEN", "a"),
+                released("g:app-1-licenses-zip:zip", "MAVEN", "b"),
+                released("g:other:zip", "MAVEN", "c"),
+            )
+        val service = zip("a/licenses.xml" to "a", "b/licenses.xml" to "b", "c/licenses.xml" to "c")
+
+        val packaged = LicensePackage.build(service, "1", files, html)
+
+        assertEquals(listOf("a.zip", "b.zip", "other-1-licenses-zip.zip"), packaged.innerZips.map { it.name })
+        assertEquals(listOf(null, null, DmsName("other", "licenses-zip")), packaged.innerZips.map { it.dmsName })
+    }
+
     @ParameterizedTest
     @ValueSource(strings = ["../evil.txt", "/etc/passwd", "folder/../../evil.txt", "folder\\..\\evil.txt"])
     @DisplayName("an entry that leaves the zip is refused")

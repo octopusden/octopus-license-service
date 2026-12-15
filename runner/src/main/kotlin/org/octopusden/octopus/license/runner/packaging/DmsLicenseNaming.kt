@@ -6,8 +6,9 @@ import org.octopusden.octopus.license.core.dto.ReleasedFileSummary
  * Names each Maven file and image after its distribution artifact: artifactId as is, classifier
  * `licenses-<ext>[-<classifier>]` or `licenses-docker`. Two files that would share a name each get
  * their group added, so the portal can still derive both from the distribution artifact alone.
- * Files whose names still clash after that get no name: a counter would be unique, but the portal
- * could not derive it.
+ * Files whose names, or the file names DMS gives them at [version], still clash after that get no
+ * name, and so does a file whose name is another file's plain name: a counter would be unique, but
+ * the portal could not derive it.
  *
  * Names every Maven file and image, declared or not; which of them go to DMS is the caller's choice.
  */
@@ -16,7 +17,10 @@ internal object DmsLicenseNaming {
     private const val DOCKER_HUB_NAMESPACE = "library"
     private val OUTSIDE_DMS_ALPHABET = Regex("[^A-Za-z0-9_-]")
 
-    fun names(files: List<ReleasedFileSummary>): Map<String, DmsName> {
+    fun names(
+        files: List<ReleasedFileSummary>,
+        version: String,
+    ): Map<String, DmsName> {
         val candidates = files.mapNotNull { file -> parse(file.entry, file.kind)?.let { file.entry to it } }
         val clashing =
             candidates
@@ -27,12 +31,16 @@ internal object DmsLicenseNaming {
             candidates.associate { (entry, parsed) ->
                 entry to if (parsed.plain in clashing) parsed.withGroup else parsed.plain
             }
-        val stillClashing = named.values
-            .groupingBy { it }
-            .eachCount()
-            .filterValues { it > 1 }
-            .keys
-        return named.filterValues { it !in stillClashing }
+        val stillClashing =
+            named.values
+                .groupingBy { it.fileName(version) }
+                .eachCount()
+                .filterValues { it > 1 }
+                .keys
+        val plainOf = candidates.associate { (entry, parsed) -> entry to parsed.plain }
+        // The portal tries the plain name first, so a name that is another file's plain name would be found for that file.
+        val takenAsPlain = named.filter { (entry, name) -> plainOf.any { (other, plain) -> other != entry && plain == name } }.keys
+        return named.filter { (entry, name) -> name.fileName(version) !in stillClashing && entry !in takenAsPlain }
     }
 
     private class Parsed(

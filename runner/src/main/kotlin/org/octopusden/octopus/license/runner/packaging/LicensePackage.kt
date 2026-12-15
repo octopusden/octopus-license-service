@@ -28,7 +28,7 @@ internal object LicensePackage {
         html: ByteArray,
     ): PackagedLicenses {
         val (topLevel, folders) = read(serviceZip)
-        val names = DmsLicenseNaming.names(releasedFiles)
+        val names = DmsLicenseNaming.names(releasedFiles, version)
         val entryOf = releasedFiles.mapNotNull { file -> file.folder?.let { it to file.entry } }.toMap()
         val innerZips =
             folders.map { (folder, files) ->

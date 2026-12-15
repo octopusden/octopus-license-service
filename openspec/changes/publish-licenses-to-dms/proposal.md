@@ -39,7 +39,7 @@ The release templates do not run the license runner, and publish nothing to DMS.
 
 - Any character outside `[A-Za-z0-9_-]` becomes `_`, because DMS accepts no other.
 - An image path such as `octopusden/app/app-server:1.2` gives artifactId `app-server`, the last segment.
-- Two files that would get the same artifactId and classifier (same name, different group or image path) each get their group added to the classifier: `com.a:app:zip` gets `licenses-zip-com_a`, and `team/app:1` gets `licenses-docker-team`. The portal looks for the plain classifier first, then the one with the distribution's group. No component in the 2026-12-14 run has such a clash. If two names are still equal with the group added, neither file goes to DMS and the build warns.
+- Two files that would get the same artifactId and classifier (same name, different group or image path) each get their group added to the classifier: `com.a:app:zip` gets `licenses-zip-com_a`, and `team/app:1` gets `licenses-docker-team`. The portal looks for the plain classifier first, then the one with the distribution's group. No component in the 2026-12-14 run has such a clash. If two names, or their DMS file names, are still equal with the group added, or a name is another file's plain name, those files stay out of DMS and the build warns. A built image counts as the declared image only when its tag matches the declared tag.
 - Only the license zips go to DMS. The HTML report stays in the build's artifacts and in the outer zip.
 - Once the version is published in DMS, the upload step uploads nothing and warns, through `skipIfPublished` on `upload-artifacts` (a separate change in octopus-dms-service). A rerun keeps the license files of the first release.
 

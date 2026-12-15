@@ -57,6 +57,7 @@ class DmsLicenseNamingTest {
                     file("file:///share/app/Builder-1.0.exe", "FILE_SHARE"),
                     file("com.x:app:zip", "NEW_KIND"),
                 ),
+                VERSION,
             )
 
         assertEquals(emptyMap<String, DmsName>(), names)
@@ -74,6 +75,7 @@ class DmsLicenseNamingTest {
         val names =
             DmsLicenseNaming.names(
                 listOf(file("com.a:app:zip"), file("com.b:app:zip"), file("com.a:app:tar.gz")),
+                VERSION,
             )
 
         assertEquals(
@@ -92,6 +94,7 @@ class DmsLicenseNamingTest {
         val names =
             DmsLicenseNaming.names(
                 listOf(file("team-a/app:1.2", "DOCKER"), file("registry:5000/team.b/app:1.2", "DOCKER"), file("app:1.2", "DOCKER")),
+                VERSION,
             )
 
         assertEquals(
@@ -118,6 +121,7 @@ class DmsLicenseNamingTest {
         val names =
             DmsLicenseNaming.names(
                 listOf(file("com.a:app:zip"), file("com_a:app:zip"), file("com.a:other:zip")),
+                VERSION,
             )
 
         assertEquals(mapOf("com.a:other:zip" to DmsName("other", "licenses-zip")), names)
@@ -129,16 +133,40 @@ class DmsLicenseNamingTest {
         val names =
             DmsLicenseNaming.names(
                 listOf(file("com.a:app:zip"), file("com.b:app:zip"), file("x:app:zip:com_a")),
+                VERSION,
             )
 
         assertEquals(mapOf("com.b:app:zip" to DmsName("app", "licenses-zip-com_b")), names)
     }
 
-    private fun nameOf(file: ReleasedFileSummary) = DmsLicenseNaming.names(listOf(file))[file.entry]
+    @Test
+    @DisplayName("a name with its group added that equals another file's plain name, both names unique: that file gets no name")
+    fun groupNameEqualsAnotherPlainName() {
+        val names =
+            DmsLicenseNaming.names(
+                listOf(file("com.a:app:zip"), file("com.b:app:zip"), file("x:app:zip:com_a"), file("y:app:zip:com_a")),
+                VERSION,
+            )
+
+        assertEquals(
+            mapOf(
+                "com.b:app:zip" to DmsName("app", "licenses-zip-com_b"),
+                "x:app:zip:com_a" to DmsName("app", "licenses-zip-com_a-x"),
+                "y:app:zip:com_a" to DmsName("app", "licenses-zip-com_a-y"),
+            ),
+            names,
+        )
+    }
+
+    private fun nameOf(file: ReleasedFileSummary) = DmsLicenseNaming.names(listOf(file), VERSION)[file.entry]
 
     private fun file(
         entry: String,
         kind: String = "MAVEN",
         declared: Boolean = true,
     ) = ReleasedFileSummary(entry, kind, declared, null)
+
+    private companion object {
+        const val VERSION = "2.4.0"
+    }
 }

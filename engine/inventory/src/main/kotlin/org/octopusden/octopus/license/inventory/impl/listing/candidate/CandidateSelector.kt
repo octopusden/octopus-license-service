@@ -42,9 +42,10 @@ internal class CandidateSelector(
     // By the last extension: `lib-1.0.jar.asc` signs a jar and is a signature (D11).
     private fun MavenCandidate.isMetadata() = extension.substringAfterLast('.') in METADATA_EXTENSIONS || classifier in METADATA_CLASSIFIERS
 
-    // An image is read whether declared or not; a declared image matches by name, whatever its tag (D10.1, D10.9).
+    // An image is read whether declared or not; a declared image matches by name, and by tag when it has one, so
+    // another tag's licenses never stand for the declared image (D10.1, D10.9).
     private fun select(candidate: ImageCandidate): Selection {
-        val matched = declaredImages.firstOrNull { it.image == candidate.image }
+        val matched = declaredImages.firstOrNull { it.image == candidate.image && (it.tag == null || it.tag == candidate.tag) }
         val selectedBy = setOfNotNull(SelectionReason.DOCKER_BUILD, SelectionReason.DECLARED.takeIf { matched != null })
         return Selection(selectedBy, skip = null, matched = matched)
     }

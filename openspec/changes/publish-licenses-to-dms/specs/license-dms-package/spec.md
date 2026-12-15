@@ -85,6 +85,16 @@ A Maven file `g:a:ext[:c]` SHALL get artifactId `a` and classifier `licenses-<ex
 - **WHEN** two files' names are still equal after the group is added, as for `com.a:app:zip` and `com_a:app:zip`
 - **THEN** neither gets a DMS name, neither is in the coordinates, the build log warns and names both entries, and every other file is still published
 
+#### Scenario: Two names that give the same DMS file name
+
+- **WHEN** two different names give the same file name at the version, as `g:app:zip:1-licenses-zip` and `g:app-1-licenses-zip:zip` both give `app-1-licenses-zip-1-licenses-zip.zip` at version `1`
+- **THEN** neither gets a DMS name, each keeps its folder name in the outer zip, and every other file is still published
+
+#### Scenario: A name that is another file's plain name
+
+- **WHEN** `com.a:app:zip` and `com.b:app:zip` get their groups added, and `x:app:zip:com_a` has the plain name `app : licenses-zip-com_a`
+- **THEN** `com.a:app:zip` gets no DMS name, so the portal's plain-first lookup for `x:app:zip:com_a` cannot find its zip
+
 ### Requirement: Nothing to publish sets no coordinates
 
 The runner SHALL NOT set `DMS_LICENSES_ARTIFACTS_COORDINATES` when no declared file has a license zip, so the upload step finds no coordinates and does nothing. The HTML report SHALL NOT be among the coordinates.
