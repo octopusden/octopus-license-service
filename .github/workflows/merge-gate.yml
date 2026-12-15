@@ -30,10 +30,22 @@ jobs:
       # binary. Re-enable once the shared workflow installs Trivy from its GitHub release.
       enable-trivy: false
 
+  user-guide:
+    name: user guide build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      # The guide's publishing build is separate from the root build, so check it compiles and wires up here.
+      - run: ./gradlew -p docs/user-guide publishToWiki --dry-run
+
   gate-merge:
     name: gate/merge
     if: ${{ always() }}
-    needs: [ build, quality, security ]
+    needs: [ build, quality, security, user-guide ]
     runs-on: ubuntu-latest
     steps:
       - uses: octopusden/octopus-base/.github/actions/merge-gate@v3.4.1
