@@ -228,7 +228,6 @@ object PublishUserGuide : BuildType({
                 -PWIKI_URL=%WIKI_URL%
                 -PUSER_GUIDE_WIKI_PAGE_ID=%USER_GUIDE_WIKI_PAGE_ID%
                 -PLICENSE_REGISTRY_URL=%LICENSE_REGISTRY_URL%
-                -Pdocker.registry=%DOCKER_REGISTRY%
                 """.trimIndent(),
             )
         }
