@@ -1,4 +1,4 @@
-package org.octopusden.octopus.license.runner.build
+package org.octopusden.octopus.license.runner.buildstep
 
 import org.octopusden.octopus.license.core.dto.LicenseDisagreement
 import org.octopusden.octopus.license.core.dto.LicenseReportMode

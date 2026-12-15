@@ -1,4 +1,4 @@
-package org.octopusden.octopus.license.runner.build
+package org.octopusden.octopus.license.runner.buildstep
 
 /** TeamCity service messages the runner prints for the build to read. */
 object TeamCityMessage {

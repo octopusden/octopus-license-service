@@ -17,11 +17,11 @@ import org.octopusden.octopus.license.client.impl.LicenseServiceClientParameters
 import org.octopusden.octopus.license.core.dto.LicenseReportMode
 import org.octopusden.octopus.license.core.dto.LicenseReportStatus
 import org.octopusden.octopus.license.core.dto.ReleasedFileSummary
-import org.octopusden.octopus.license.runner.build.BuildLog
-import org.octopusden.octopus.license.runner.build.BuildOutcome
-import org.octopusden.octopus.license.runner.build.FailOn
-import org.octopusden.octopus.license.runner.build.LogLine
-import org.octopusden.octopus.license.runner.build.TeamCityMessage
+import org.octopusden.octopus.license.runner.buildstep.BuildLog
+import org.octopusden.octopus.license.runner.buildstep.BuildOutcome
+import org.octopusden.octopus.license.runner.buildstep.FailOn
+import org.octopusden.octopus.license.runner.buildstep.LogLine
+import org.octopusden.octopus.license.runner.buildstep.TeamCityMessage
 import org.octopusden.octopus.license.runner.packaging.LicensePackage
 import org.octopusden.octopus.license.runner.packaging.PackagedLicenses
 import org.octopusden.octopus.license.runner.polling.LicenseReportRunner
