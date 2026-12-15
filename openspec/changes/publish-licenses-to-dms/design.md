@@ -142,7 +142,7 @@ On both templates, add the parameter `DMS_LICENSES_ARTIFACTS_COORDINATES` with a
    - `COMPONENT_NAME=%COMPONENT_NAME%`, `BUILD_VERSION=%BUILD_VERSION%`, `LICENSE_OUTPUT_DIR=license-report`, `LICENSE_RUNNER_ARGS=--fail-on-not-allowed`
    - condition: `RELENG_SKIP=false`, `DISTRIBUTION_EXPLICIT=true`, `DISTRIBUTION_EXTERNAL=true`
 2. `Upload_License_Files_to_DMS`, metarunner `UploadArtifactsToDMS` (octopus-dms-service)
-   - `COMPONENT_NAME=%COMPONENT_NAME%`, `BUILD_VERSION=%BUILD_VERSION%`, `ARTIFACT_TYPE=compliance-artifacts`, `ARTIFACTS_COORDINATES=%DMS_LICENSES_ARTIFACTS_COORDINATES%`, `DMS_PUBLISH_VALIDATION_LOG_FILE=%DMS_PUBLISH_VALIDATION_LOG_FILE%`, `SKIP_IF_PUBLISHED=true` once the DMS client that has it is released
+   - `COMPONENT_NAME=%COMPONENT_NAME%`, `BUILD_VERSION=%BUILD_VERSION%`, `ARTIFACT_TYPE=compliance-artifacts`, `ARTIFACTS_COORDINATES=%DMS_LICENSES_ARTIFACTS_COORDINATES%`, `DMS_PUBLISH_VALIDATION_LOG_FILE=%DMS_PUBLISH_VALIDATION_LOG_FILE%`, `SKIP_IF_PUBLISHED=true` once the DMS client that has it is released (expected 2.1.6). That means raising `DMS_CLIENT_VERSION`, which every DMS step in the template shares
    - condition: as step 1, plus `DISTRIBUTION_DEPLOY_DISABLED=false`
 3. Add `license-report => license-report` to `ARTIFACT_PATH`.
 
