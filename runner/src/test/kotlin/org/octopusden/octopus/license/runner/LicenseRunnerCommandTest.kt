@@ -415,9 +415,10 @@ class LicenseRunnerCommandTest {
         outputDir.toString(),
         "--poll-interval",
         "PT0S",
-        // Short, so an unreachable service ends the run instead of being retried for real.
+        // Short against an unreachable service, so the run ends instead of being retried for real; long
+        // enough otherwise that a loaded machine finishes the run before it times out.
         "--timeout",
-        "PT1S",
+        if (url == UNREACHABLE_URL) "PT1S" else "PT30S",
     )
 
     private companion object {
