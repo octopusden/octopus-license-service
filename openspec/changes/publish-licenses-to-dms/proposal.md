@@ -22,7 +22,7 @@ The release templates do not run the license runner, and publish nothing to DMS.
 - The runner repackages the service's zip. `<component>-<version>-licenses.zip` now holds:
   - `license-report.html`;
   - `NOT-CHECKED.txt`, when the service wrote one;
-  - one zip per released file that has a folder, its files at the root. A Maven file or image is named `<artifactId>-<version>-<classifier>.zip` after its DMS name (`acme-server-2.4.0-licenses-zip.zip`); any other file is `<folder>.zip`.
+  - one zip per released file that has a folder, its files at the root. A Maven file or image is named `<artifactId>-<version>-<classifier>.zip` after its DMS name (`acme-server-2.4.0-licenses-zip.zip`); any other file is `other/<folder>.zip`.
 - The inner zips are byte-identical for the same content: fixed entry times, entries in the service's order.
 - The runner also writes `dms/` next to the zip: one license zip per released file the registry declares as a Maven artifact or docker image.
 - It hands their DMS coordinates to the build as the TeamCity parameter `DMS_LICENSES_ARTIFACTS_COORDINATES`, with `##teamcity[setParameter]`: `file:` URIs with `artifactId` and `classifier`, comma separated, the format `UploadArtifactsToDMS` takes.

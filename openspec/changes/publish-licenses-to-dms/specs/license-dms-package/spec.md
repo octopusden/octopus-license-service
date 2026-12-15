@@ -6,17 +6,17 @@ What the license runner writes for a release and how it is published to DMS. Gov
 
 ### Requirement: The license zip holds one zip per released file
 
-For a DONE FULL report, `<component>-<version>-licenses.zip` SHALL hold `license-report.html`, the service's `NOT-CHECKED.txt` when there is one, and one zip per folder of the service's zip, holding that folder's files at its root. The zip of a declared Maven file or image SHALL be named `<artifactId>-<version>-<classifier>.zip` from its DMS name; any other zip SHALL be `<folder>.zip`.
+For a DONE FULL report, `<component>-<version>-licenses.zip` SHALL hold `license-report.html`, the service's `NOT-CHECKED.txt` when there is one, and one zip per folder of the service's zip, holding that folder's files at its root. The zip of a declared Maven file or image SHALL be named `<artifactId>-<version>-<classifier>.zip` from its DMS name; any other zip SHALL be `other/<folder>.zip`, so it cannot share a name with a DMS file name.
 
 #### Scenario: Two read files
 
 - **WHEN** the service's zip has folders for `com.example.acme:acme-server:zip` and `com.example.acme:acme-tools:jar`, version 2.4.0
-- **THEN** the license zip holds `acme-server-2.4.0-licenses-zip.zip` and, since `acme-tools` is not declared, `acme-tools-2.4.0.jar.zip`, each with `THIRD-PARTY.txt` at its root
+- **THEN** the license zip holds `acme-server-2.4.0-licenses-zip.zip` and, since `acme-tools` is not declared, `other/acme-tools-2.4.0.jar.zip`, each with `THIRD-PARTY.txt` at its root
 
 #### Scenario: A file share entry
 
 - **WHEN** the service's zip has a folder `Builder-1.12.61.exe` for a `FILE_SHARE` entry
-- **THEN** the license zip holds `Builder-1.12.61.exe.zip`
+- **THEN** the license zip holds `other/Builder-1.12.61.exe.zip`
 
 #### Scenario: No file was read
 
@@ -88,12 +88,17 @@ A Maven file `g:a:ext[:c]` SHALL get artifactId `a` and classifier `licenses-<ex
 #### Scenario: Two names that give the same DMS file name
 
 - **WHEN** two different names give the same file name at the version, as `g:app:zip:1-licenses-zip` and `g:app-1-licenses-zip:zip` both give `app-1-licenses-zip-1-licenses-zip.zip` at version `1`
-- **THEN** neither gets a DMS name, each keeps its folder name in the outer zip, and every other file is still published
+- **THEN** neither gets a DMS name, each is `other/<folder>.zip` in the outer zip, and every other file is still published
 
 #### Scenario: Another tag of a declared image is read too
 
 - **WHEN** the registry declares `team/app:1` and the build also has `team/app:2`, and both are read
-- **THEN** only `team/app:1` is named, `app : licenses-docker`, and is published; `team/app:2` keeps its folder name and is not in the coordinates
+- **THEN** only `team/app:1` is named, `app : licenses-docker`, and is published; `team/app:2` is `other/<folder>.zip` and is not in the coordinates
+
+#### Scenario: A folder name that equals a DMS file name
+
+- **WHEN** declared `g:app:zip:linux_1` gets `app-1-licenses-zip-linux_1.zip` at version `1`, and an undeclared image has the folder `app-1-licenses-zip-linux_1`
+- **THEN** the license zip holds both, the image as `other/app-1-licenses-zip-linux_1.zip`, and every declared file is still published
 
 #### Scenario: A name that is another file's plain name
 

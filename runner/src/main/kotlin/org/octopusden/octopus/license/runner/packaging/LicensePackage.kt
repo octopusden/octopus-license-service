@@ -12,10 +12,12 @@ import java.util.zip.ZipOutputStream
  * Turns the service's zip, one folder per released file, into one zip per released file so each
  * can be published on its own (publish design, D1). The HTML leads the outer zip and is in no inner
  * zip: it holds the generation time, and an inner zip must stay byte-identical for the same files
- * (D5).
+ * (D5). A zip with no DMS name goes under [OTHER_FOLDER]: the service's folder names are unique, but one
+ * could equal a DMS file name at the top level.
  */
 internal object LicensePackage {
     const val HTML_FILE = "license-report.html"
+    const val OTHER_FOLDER = "other"
     private const val LICENSES_XML = "licenses.xml"
 
     // DOS time, written without a zone: the same bytes on every agent, whatever its time zone.
@@ -34,7 +36,7 @@ internal object LicensePackage {
             folders.map { (folder, files) ->
                 val entry = entryOf[folder]
                 val dmsName = entry?.let(names::get)
-                InnerZip(dmsName?.fileName(version) ?: "$folder.zip", entry, dmsName, zip(files))
+                InnerZip(dmsName?.fileName(version) ?: "$OTHER_FOLDER/$folder.zip", entry, dmsName, zip(files))
             }
         val outer = listOf(HTML_FILE to html) + topLevel + innerZips.map { it.name to it.bytes }
         return PackagedLicenses(zip(outer), innerZips)

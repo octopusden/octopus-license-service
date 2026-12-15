@@ -39,7 +39,7 @@ class LicensePackageTest {
 
     @Test
     @DisplayName(
-        "the HTML and NOT-CHECKED.txt lead the zip; a folder becomes a zip named after its DMS name, else (undeclared) after the folder",
+        "the HTML and NOT-CHECKED.txt lead the zip; a folder becomes a zip named after its DMS name, else other/<folder>.zip",
     )
     fun layout() {
         val packaged = LicensePackage.build(serviceZip, VERSION, releasedFiles, html)
@@ -51,8 +51,8 @@ class LicensePackageTest {
                 "acme-server-2.4.0-licenses-zip.zip",
                 "acme-server-2.4.0-licenses-tar_gz-linux.zip",
                 "acme-api-2.4.0-licenses-docker.zip",
-                "acme-tools-2.4.0.jar.zip",
-                "Builder-2.4.0.exe.zip",
+                "other/acme-tools-2.4.0.jar.zip",
+                "other/Builder-2.4.0.exe.zip",
             ),
             entries(packaged.zip).map { it.first },
         )
@@ -77,7 +77,7 @@ class LicensePackageTest {
     fun fileShare() {
         val builder = LicensePackage.build(serviceZip, VERSION, releasedFiles, html).innerZips.last()
 
-        assertEquals("Builder-2.4.0.exe.zip", builder.name)
+        assertEquals("other/Builder-2.4.0.exe.zip", builder.name)
         assertEquals(null, builder.dmsName)
     }
 
@@ -114,8 +114,32 @@ class LicensePackageTest {
 
         val packaged = LicensePackage.build(service, "1", files, html)
 
-        assertEquals(listOf("a.zip", "b.zip", "other-1-licenses-zip.zip"), packaged.innerZips.map { it.name })
+        assertEquals(listOf("other/a.zip", "other/b.zip", "other-1-licenses-zip.zip"), packaged.innerZips.map { it.name })
         assertEquals(listOf(null, null, DmsName("other", "licenses-zip")), packaged.innerZips.map { it.dmsName })
+    }
+
+    @Test
+    @DisplayName("a zip with no DMS name whose folder name equals a DMS file name: both are kept, the other one under other/")
+    fun fallbackEqualsDmsFileName() {
+        val files =
+            listOf(
+                released("g:app:zip:linux_1", "MAVEN", "app-1-linux_1.zip"),
+                released("app-1-licenses-zip-linux:1", "DOCKER", "app-1-licenses-zip-linux_1", declared = false),
+                released("g:other:zip", "MAVEN", "other-1.zip"),
+            )
+        val service =
+            zip(
+                "app-1-linux_1.zip/licenses.xml" to "a",
+                "app-1-licenses-zip-linux_1/licenses.xml" to "b",
+                "other-1.zip/licenses.xml" to "c",
+            )
+
+        val packaged = LicensePackage.build(service, "1", files, html)
+
+        assertEquals(
+            listOf("app-1-licenses-zip-linux_1.zip", "other/app-1-licenses-zip-linux_1.zip", "other-1-licenses-zip.zip"),
+            packaged.innerZips.map { it.name },
+        )
     }
 
     @ParameterizedTest

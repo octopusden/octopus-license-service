@@ -35,7 +35,7 @@ license-report/
     acme-server-2.4.0-licenses-zip.zip
     acme-server-2.4.0-licenses-tar_gz-linux.zip
     acme-api-2.4.0-licenses-docker.zip
-    acme-tools-2.4.0.jar.zip
+    other/acme-tools-2.4.0.jar.zip
   dms/
     acme-server-2.4.0-licenses-zip.zip
     acme-server-2.4.0-licenses-tar_gz-linux.zip
@@ -95,7 +95,7 @@ The runner prints, with `<dms>` the absolute `file:` URI of `license-report/dms/
   - Rejected: a counter suffix, which the portal could not reproduce. Rejected: the group in every classifier, which makes every name long for a case no component has today.
   - Names that are still equal with the group added (groups that differ only in characters DMS does not allow, or a group suffix that equals another file's classifier) get no name. So do names whose DMS file names, `<artifactId>-<version>-<classifier>.zip`, are equal, since the outer zip cannot hold two entries with one name. Those files stay out of DMS with a warning, and the release goes on. A file whose name is another file's plain name gets no name either, because the portal tries the plain name first and would find it for that other file.
   - A built image stands for a declared image only when the tags agree, if the declared image has one (`CandidateSelector`). So another tag's licenses are never published for the declared image. In the 2026-12-14 run all 44 declared images in explicit external components had the built tag.
-- The file name in `dms/` and in the outer zip is `<artifactId>-<version>-<classifier>.zip`, the name DMS gives the file. A file with no DMS name (undeclared, `FILE_SHARE`, or an unresolved clash) keeps `<folder>.zip`.
+- The file name in `dms/` and in the outer zip is `<artifactId>-<version>-<classifier>.zip`, the name DMS gives the file. A file with no DMS name (undeclared, `FILE_SHARE`, or an unresolved clash) is `other/<folder>.zip`. The service's folder names are unique, but one could equal a DMS file name at the top level; the subfolder rules that out.
 - Lives in `DmsLicenseNaming`, a pure object, tested against the table in the proposal.
 
 ### 5. Inner zips are reproducible

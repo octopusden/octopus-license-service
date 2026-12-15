@@ -28,7 +28,7 @@
 ## 3. Reproducible repackaging (Decisions 1, 5)
 
 - [x] 3.1 Failing tests for `LicensePackage`:
-  - [x] 3.1.1 each Maven or image folder becomes `<artifactId>-<version>-<classifier>.zip`, any other `<folder>.zip`, its files at the root, in the service's order;
+  - [x] 3.1.1 each Maven or image folder becomes `<artifactId>-<version>-<classifier>.zip`, any other `other/<folder>.zip` (changed on review), its files at the root, in the service's order;
   - [x] 3.1.2 `NOT-CHECKED.txt` is kept at the top;
   - [x] 3.1.3 the HTML is at the top of the outer zip and in no inner zip;
   - [x] 3.1.4 the same folder content gives the same inner bytes on two calls;
@@ -83,7 +83,7 @@
 
 ## 8. Finalization
 
-- [x] 8.1 `./gradlew build` and `./gradlew qualityCheck` green: client 11, server 147, runner 132, inventory 316 tests, none skipped or failed.
+- [x] 8.1 `./gradlew build` and `./gradlew qualityCheck` green: client 11, server 147, runner 133, inventory 316 tests, none skipped or failed.
 - [x] 8.2 The download endpoint and `LicenseFilesZip` are unchanged (diff check against the base branch).
 - [x] 8.3 `runner` still depends on `client` only.
 - [x] 8.4 Every risk in `design.md` is still stated.
@@ -95,4 +95,5 @@
 - [x] 8.10 (added on review) two different names can give the same DMS file name, `<artifactId>-<version>-<classifier>.zip`, and the outer zip then failed on a duplicate entry. The clash check now compares file names at the version, so those files get no name like any other clash. Covered by `LicensePackageTest.fileNameClash`.
 - [x] 8.11 (added on review) a built image with another tag than the declared one was marked declared, so its licenses could be published for the declared image. `CandidateSelector` now also compares the tag when the declared image has one; the declared tag is then looked up as a leftover. Covered by `CandidateSelectorTest.declaredImageWithAnotherTag` and `declaredImageWithItsTag`; spec delta in `specs/license-inventory`.
 - [x] 8.12 (added on review) a name with the group added could equal another file's plain name, which the portal tries first. That file now gets no name. Covered by `DmsLicenseNamingTest.groupNameEqualsAnotherPlainName`.
-- [x] 8.13 (added on review) naming ran over every file read, so another tag of a declared image clashed with it and both names were dropped. Only declared files are named now; an undeclared file keeps its folder name in the outer zip. Covered by `DmsLicenseNamingTest.undeclared`, `undeclaredDoesNotClash` and `LicensePackageTest.layout`.
+- [x] 8.13 (added on review) naming ran over every file read, so another tag of a declared image clashed with it and both names were dropped. Only declared files are named now; an undeclared file keeps its folder name, under `other/` in the outer zip. Covered by `DmsLicenseNamingTest.undeclared`, `undeclaredDoesNotClash` and `LicensePackageTest.layout`.
+- [x] 8.14 (added on review) a zip with no DMS name was `<folder>.zip` at the top level, and a folder name could equal a declared file's DMS file name, failing the outer zip on a duplicate entry. Those zips now go under `other/`. Covered by `LicensePackageTest.fallbackEqualsDmsFileName`.
