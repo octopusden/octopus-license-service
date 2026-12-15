@@ -27,15 +27,16 @@
 
 ## 3. Reproducible repackaging (Decisions 1, 5)
 
-- [ ] 3.1 Failing tests for `LicensePackage`:
-  - [ ] 3.1.1 each Maven or image folder becomes `<artifactId>-<version>-<classifier>.zip`, any other `<folder>.zip`, its files at the root, in the service's order;
-  - [ ] 3.1.2 `NOT-CHECKED.txt` is kept at the top;
-  - [ ] 3.1.3 the HTML is at the top of the outer zip and in no inner zip;
-  - [ ] 3.1.4 the same folder content gives the same inner bytes on two calls;
-  - [ ] 3.1.5 a zip with no folder gives an outer zip with no inner zip;
-  - [ ] 3.1.6 an entry path with `..` or a leading `/` is rejected.
-- [ ] 3.2 Implement `runner/.../LicensePackage.kt`.
-- [ ] 3.3 Confirm the tests pass.
+- [x] 3.1 Failing tests for `LicensePackage`:
+  - [x] 3.1.1 each Maven or image folder becomes `<artifactId>-<version>-<classifier>.zip`, any other `<folder>.zip`, its files at the root, in the service's order;
+  - [x] 3.1.2 `NOT-CHECKED.txt` is kept at the top;
+  - [x] 3.1.3 the HTML is at the top of the outer zip and in no inner zip;
+  - [x] 3.1.4 the same folder content gives the same inner bytes on two calls;
+  - [x] 3.1.5 a zip with no folder gives an outer zip with no inner zip;
+  - [x] 3.1.6 an entry path with `..` or a leading `/` is rejected.
+- [x] 3.2 Implement `runner/.../LicensePackage.kt`.
+- [x] 3.3 Confirm the tests pass. 9 green in `LicensePackageTest`; ktlint and detekt clean.
+  - [x] 3.3a (added on review) entries carry a fixed local DOS time with no zone, so two agents in different time zones write the same bytes; a backslash path is checked like a slash one.
 
 ## 4. The readable report (Decision 6)
 
