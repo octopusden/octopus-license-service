@@ -251,7 +251,7 @@ class LicenseRunnerCommandTest {
                 "license-report.html",
                 "$SERVER_ZIP_NAME",
                 "acme-api-$VERSION-licenses-docker.zip",
-                "acme-tools-$VERSION-licenses-jar.zip",
+                "acme-tools-$VERSION.jar.zip",
             ),
             zipEntries(Files.readAllBytes(outputDir.resolve("$COMPONENT-$VERSION-licenses.zip"))),
         )

@@ -64,9 +64,27 @@ class DmsLicenseNamingTest {
     }
 
     @Test
-    @DisplayName("an undeclared Maven file gets a name too: only the DMS coordinates are limited to declared files")
+    @DisplayName("an undeclared file gets no name: the portal derives names from the declared files only")
     fun undeclared() {
-        assertEquals(DmsName("tools", "licenses-jar"), nameOf(file("com.x:tools:jar", declared = false)))
+        assertEquals(null, nameOf(file("com.x:tools:jar", declared = false)))
+    }
+
+    @Test
+    @DisplayName(
+        "an undeclared file with a declared file's name, as another tag of a declared image: the declared file keeps its plain name",
+    )
+    fun undeclaredDoesNotClash() {
+        val names =
+            DmsLicenseNaming.names(
+                listOf(
+                    file("team/app:1", "DOCKER"),
+                    file("team/app:2", "DOCKER", declared = false),
+                    file("com.b:app:zip", declared = false),
+                ),
+                VERSION,
+            )
+
+        assertEquals(mapOf("team/app:1" to DmsName("app", "licenses-docker")), names)
     }
 
     @Test

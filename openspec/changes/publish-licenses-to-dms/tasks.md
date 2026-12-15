@@ -17,7 +17,7 @@
   - [x] 2.1.2 a character outside `[A-Za-z0-9_-]` becomes `_`, in artifactId and classifier;
   - [x] 2.1.3 an image with a registry host and port (`docker.example.com:5000/team/app:1.2`) gets artifactId `app`;
   - [x] 2.1.4 an image with no tag;
-  - [x] 2.1.5 a `FILE_SHARE` gets no name; an undeclared Maven file gets a name but no DMS coordinate;
+  - [x] 2.1.5 a `FILE_SHARE` gets no name; an undeclared Maven file gets no name and no DMS coordinate (changed on review);
   - [x] 2.1.6 two Maven files with the same pair and different groups get `-<group>` classifiers; two images with the same name and different paths get `-<path>` classifiers; a third file without a clash keeps its plain name;
   - [x] 2.1.6a an image with a longer path (`octopusden/app/app-server:1.2`) gets artifactId `app-server`;
   - [x] 2.1.7 an unknown `kind` string gets no name.
@@ -83,7 +83,7 @@
 
 ## 8. Finalization
 
-- [x] 8.1 `./gradlew build` and `./gradlew qualityCheck` green: client 11, server 147, runner 131, inventory 316 tests, none skipped or failed.
+- [x] 8.1 `./gradlew build` and `./gradlew qualityCheck` green: client 11, server 147, runner 132, inventory 316 tests, none skipped or failed.
 - [x] 8.2 The download endpoint and `LicenseFilesZip` are unchanged (diff check against the base branch).
 - [x] 8.3 `runner` still depends on `client` only.
 - [x] 8.4 Every risk in `design.md` is still stated.
@@ -95,3 +95,4 @@
 - [x] 8.10 (added on review) two different names can give the same DMS file name, `<artifactId>-<version>-<classifier>.zip`, and the outer zip then failed on a duplicate entry. The clash check now compares file names at the version, so those files get no name like any other clash. Covered by `LicensePackageTest.fileNameClash`.
 - [x] 8.11 (added on review) a built image with another tag than the declared one was marked declared, so its licenses could be published for the declared image. `CandidateSelector` now also compares the tag when the declared image has one; the declared tag is then looked up as a leftover. Covered by `CandidateSelectorTest.declaredImageWithAnotherTag` and `declaredImageWithItsTag`; spec delta in `specs/license-inventory`.
 - [x] 8.12 (added on review) a name with the group added could equal another file's plain name, which the portal tries first. That file now gets no name. Covered by `DmsLicenseNamingTest.groupNameEqualsAnotherPlainName`.
+- [x] 8.13 (added on review) naming ran over every file read, so another tag of a declared image clashed with it and both names were dropped. Only declared files are named now; an undeclared file keeps its folder name in the outer zip. Covered by `DmsLicenseNamingTest.undeclared`, `undeclaredDoesNotClash` and `LicensePackageTest.layout`.

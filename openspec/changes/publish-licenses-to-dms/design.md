@@ -35,7 +35,7 @@ license-report/
     acme-server-2.4.0-licenses-zip.zip
     acme-server-2.4.0-licenses-tar_gz-linux.zip
     acme-api-2.4.0-licenses-docker.zip
-    acme-tools-2.4.0-licenses-jar.zip
+    acme-tools-2.4.0.jar.zip
   dms/
     acme-server-2.4.0-licenses-zip.zip
     acme-server-2.4.0-licenses-tar_gz-linux.zip
@@ -48,7 +48,7 @@ The runner prints, with `<dms>` the absolute `file:` URI of `license-report/dms/
 ##teamcity[setParameter name='DMS_LICENSES_ARTIFACTS_COORDINATES' value='<dms>/acme-server-2.4.0-licenses-zip.zip?artifactId=acme-server&classifier=licenses-zip,<dms>/acme-server-2.4.0-licenses-tar_gz-linux.zip?artifactId=acme-server&classifier=licenses-tar_gz-linux,<dms>/acme-api-2.4.0-licenses-docker.zip?artifactId=acme-api&classifier=licenses-docker']
 ```
 
-`acme-tools` has no coordinate: the registry does not declare it, so DMS has no distribution artifact to attach it to.
+`acme-tools` has no DMS name and no coordinate: the registry does not declare it, so DMS has no distribution artifact to attach it to. Its zip keeps the folder name.
 
 ## Goals / Non-Goals
 
@@ -89,12 +89,13 @@ The runner prints, with `<dms>` the absolute `file:` URI of `license-report/dms/
 - Every character outside `[A-Za-z0-9_-]` becomes `_`, in artifactId and classifier alike.
 - The extension is in the classifier because one artifactId often ships as both `zip` and `tar.gz`.
 - `licenses` leads the classifier, so the portal can tell a license zip from any other compliance artifact by prefix.
-- Two Maven or image files in one report that map to the same pair: each gets `-<group>` added to its classifier, the groupId for Maven and the image path before the name for an image, with `.` and `/` as `_`. `com.a:app:zip` and `com.b:app:zip` give `licenses-zip-com_a` and `licenses-zip-com_b`.
+- Only declared files are named, because the portal works the names out from the declared distribution. A file that is read but not declared, such as a pattern match or another tag of a declared image, never changes a declared file's name.
+- Two declared Maven or image files in one report that map to the same pair: each gets `-<group>` added to its classifier, the groupId for Maven and the image path before the name for an image, with `.` and `/` as `_`. `com.a:app:zip` and `com.b:app:zip` give `licenses-zip-com_a` and `licenses-zip-com_b`.
   - The portal matches the plain classifier first, then the one with the distribution's group. Both are derived from the distribution artifact alone.
   - Rejected: a counter suffix, which the portal could not reproduce. Rejected: the group in every classifier, which makes every name long for a case no component has today.
   - Names that are still equal with the group added (groups that differ only in characters DMS does not allow, or a group suffix that equals another file's classifier) get no name. So do names whose DMS file names, `<artifactId>-<version>-<classifier>.zip`, are equal, since the outer zip cannot hold two entries with one name. Those files stay out of DMS with a warning, and the release goes on. A file whose name is another file's plain name gets no name either, because the portal tries the plain name first and would find it for that other file.
   - A built image stands for a declared image only when the tags agree, if the declared image has one (`CandidateSelector`). So another tag's licenses are never published for the declared image. In the 2026-12-14 run all 44 declared images in explicit external components had the built tag.
-- The file name in `dms/` and in the outer zip is `<artifactId>-<version>-<classifier>.zip`, the name DMS gives the file. A file with no DMS name (`FILE_SHARE`) keeps `<folder>.zip`.
+- The file name in `dms/` and in the outer zip is `<artifactId>-<version>-<classifier>.zip`, the name DMS gives the file. A file with no DMS name (undeclared, `FILE_SHARE`, or an unresolved clash) keeps `<folder>.zip`.
 - Lives in `DmsLicenseNaming`, a pure object, tested against the table in the proposal.
 
 ### 5. Inner zips are reproducible

@@ -6,12 +6,12 @@ What the license runner writes for a release and how it is published to DMS. Gov
 
 ### Requirement: The license zip holds one zip per released file
 
-For a DONE FULL report, `<component>-<version>-licenses.zip` SHALL hold `license-report.html`, the service's `NOT-CHECKED.txt` when there is one, and one zip per folder of the service's zip, holding that folder's files at its root. The zip of a Maven file or image SHALL be named `<artifactId>-<version>-<classifier>.zip` from its DMS name; any other zip SHALL be `<folder>.zip`.
+For a DONE FULL report, `<component>-<version>-licenses.zip` SHALL hold `license-report.html`, the service's `NOT-CHECKED.txt` when there is one, and one zip per folder of the service's zip, holding that folder's files at its root. The zip of a declared Maven file or image SHALL be named `<artifactId>-<version>-<classifier>.zip` from its DMS name; any other zip SHALL be `<folder>.zip`.
 
 #### Scenario: Two read files
 
 - **WHEN** the service's zip has folders for `com.example.acme:acme-server:zip` and `com.example.acme:acme-tools:jar`, version 2.4.0
-- **THEN** the license zip holds `acme-server-2.4.0-licenses-zip.zip` and `acme-tools-2.4.0-licenses-jar.zip`, each with `THIRD-PARTY.txt` at its root
+- **THEN** the license zip holds `acme-server-2.4.0-licenses-zip.zip` and, since `acme-tools` is not declared, `acme-tools-2.4.0.jar.zip`, each with `THIRD-PARTY.txt` at its root
 
 #### Scenario: A file share entry
 
@@ -89,6 +89,11 @@ A Maven file `g:a:ext[:c]` SHALL get artifactId `a` and classifier `licenses-<ex
 
 - **WHEN** two different names give the same file name at the version, as `g:app:zip:1-licenses-zip` and `g:app-1-licenses-zip:zip` both give `app-1-licenses-zip-1-licenses-zip.zip` at version `1`
 - **THEN** neither gets a DMS name, each keeps its folder name in the outer zip, and every other file is still published
+
+#### Scenario: Another tag of a declared image is read too
+
+- **WHEN** the registry declares `team/app:1` and the build also has `team/app:2`, and both are read
+- **THEN** only `team/app:1` is named, `app : licenses-docker`, and is published; `team/app:2` keeps its folder name and is not in the coordinates
 
 #### Scenario: A name that is another file's plain name
 

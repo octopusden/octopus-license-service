@@ -10,7 +10,8 @@ import org.octopusden.octopus.license.core.dto.ReleasedFileSummary
  * name, and so does a file whose name is another file's plain name: a counter would be unique, but
  * the portal could not derive it.
  *
- * Names every Maven file and image, declared or not; which of them go to DMS is the caller's choice.
+ * Names declared files only: the portal works the names out from the declared distribution, so a
+ * file that is read but not declared, such as another tag of a declared image, must not change them.
  */
 internal object DmsLicenseNaming {
     private const val PREFIX = "licenses"
@@ -21,7 +22,7 @@ internal object DmsLicenseNaming {
         files: List<ReleasedFileSummary>,
         version: String,
     ): Map<String, DmsName> {
-        val candidates = files.mapNotNull { file -> parse(file.entry, file.kind)?.let { file.entry to it } }
+        val candidates = files.filter { it.declared }.mapNotNull { file -> parse(file.entry, file.kind)?.let { file.entry to it } }
         val clashing =
             candidates
                 .groupBy { (_, parsed) -> parsed.plain }

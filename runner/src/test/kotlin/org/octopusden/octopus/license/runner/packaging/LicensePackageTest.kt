@@ -38,7 +38,9 @@ class LicensePackageTest {
         )
 
     @Test
-    @DisplayName("the HTML and NOT-CHECKED.txt lead the zip; each folder becomes a zip named after its DMS name, else after the folder")
+    @DisplayName(
+        "the HTML and NOT-CHECKED.txt lead the zip; a folder becomes a zip named after its DMS name, else (undeclared) after the folder",
+    )
     fun layout() {
         val packaged = LicensePackage.build(serviceZip, VERSION, releasedFiles, html)
 
@@ -49,7 +51,7 @@ class LicensePackageTest {
                 "acme-server-2.4.0-licenses-zip.zip",
                 "acme-server-2.4.0-licenses-tar_gz-linux.zip",
                 "acme-api-2.4.0-licenses-docker.zip",
-                "acme-tools-2.4.0-licenses-jar.zip",
+                "acme-tools-2.4.0.jar.zip",
                 "Builder-2.4.0.exe.zip",
             ),
             entries(packaged.zip).map { it.first },
