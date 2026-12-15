@@ -40,18 +40,19 @@
 
 ## 4. The readable report (Decision 6)
 
-- [ ] 4.1 Failing tests for `LicensesXmlReader`:
-  - [ ] 4.1.1 reads group, artifact, version and license names from the service's `licenses.xml` (fixture from a real report);
-  - [ ] 4.1.2 a library with no license (the plugin's comment) reads as no license;
-  - [ ] 4.1.3 a document with a DTD or an external entity is refused.
-- [ ] 4.2 Failing tests for `LicenseReportHtml`:
-  - [ ] 4.2.1 a DONE FULL report shows trust, counts, violations, disagreements, exceptions, missing texts and each file's libraries;
-  - [ ] 4.2.2 a DONE CHECK report shows no per-file tables;
-  - [ ] 4.2.3 EXCLUDED shows the reason; FAILED shows the error;
-  - [ ] 4.2.4 every value is escaped: a license named `<script>` gives no script element;
-  - [ ] 4.2.5 the page has no `<script` and no `src=`/`href=` to another file.
-- [ ] 4.3 Implement `runner/.../LicensesXmlReader.kt`, `runner/.../LicenseReportHtml.kt`.
-- [ ] 4.4 Confirm the tests pass.
+- [x] 4.1 Failing tests for `LicensesXmlReader`:
+  - [x] 4.1.1 reads group, artifact, version and license names from the service's `licenses.xml` (fixture from a real report);
+  - [x] 4.1.2 a library with no license (the plugin's comment) reads as no license;
+  - [x] 4.1.3 a document with a DTD or an external entity is refused.
+- [x] 4.2 Failing tests for `LicenseReportHtml`:
+  - [x] 4.2.1 a DONE FULL report shows trust, counts, violations, disagreements, exceptions, missing texts and each file's libraries;
+  - [x] 4.2.2 a DONE CHECK report shows no per-file tables;
+  - [x] 4.2.3 EXCLUDED shows the reason; FAILED shows the error;
+  - [x] 4.2.4 every value is escaped: a license named `<script>` gives no script element;
+  - [x] 4.2.5 the page has no `<script` and no `src=`/`href=` to another file.
+- [x] 4.3 Implement `runner/.../LicensesXmlReader.kt`, `runner/.../LicenseReportHtml.kt`.
+- [x] 4.4 Confirm the tests pass. 2 green in `LicensesXmlReaderTest` (fixture cut from dmp-bundle's real `licenses.xml`, 4.1.2 is its first row), 5 in `LicenseReportHtmlTest`; ktlint and detekt clean.
+  - [x] 4.4a (added on review) the page also lists the released files with their kind, whether the distribution declares them and their license folder, so a reader sees why a file has no license zip.
 
 ## 5. Writing the output (Decision 7)
 
