@@ -7,7 +7,7 @@ The license service lists the **third-party libraries in every component version
 - [Why it replaces the license plugins](#why-it-replaces-the-license-plugins)
 - [Where the check runs](#where-the-check-runs): the four stages and what fails a build
 - [How the license list is built](#how-the-license-list-is-built): sources, verdicts and trust levels
-- [Reading the result](#reading-the-result): the build log, the artifacts, DMS
+- [Reading the result](#reading-the-result): the readable report, the build log, the artifacts, DMS
 - [When the check fails](#when-the-check-fails): each failure and its fix
 - [What is skipped](#what-is-skipped): components the service leaves out
 - [Known gaps](#known-gaps)
@@ -84,6 +84,20 @@ Each level below `HIGH` comes with reasons, and each reason says how to fix it. 
 
 ## Reading the result
 
+**Open `license-report.html`.** It is the readable report, one page per component version, and the first place to look.
+
+### The readable report
+
+`license-report.html` is a single page you can open in any browser. It shows:
+
+- the status, the trust level and its reasons;
+- the number of libraries per verdict;
+- every library that **isn't allowed**, with its licenses and the files it ships in;
+- libraries whose sources disagree, libraries allowed by an exception, and missing license texts;
+- every third-party library of each released file, with its licenses.
+
+An excluded or failed report gets a short page that says why.
+
 ### In the build log
 
 The step prints the result: the trust level, the library counts, and one `WARNING:` line for every library that isn't allowed.
@@ -94,18 +108,40 @@ The step prints the result: the trust level, the library counts, and one `WARNIN
 
 ### In the build artifacts
 
-The step writes two files to its output directory, `license-report` by default:
+The step writes its output to the `license-report` folder:
 
 | File | Contents |
 | --- | --- |
-| `license-report.json` | The whole report: status, trust level and reasons, library counts, every library that isn't allowed with its licenses and files, missing license texts, and sources that disagree |
+| `license-report.html` | The readable report |
+| `license-report.json` | The same report as data, for tools |
 | `<component>-<version>-licenses.zip` | The license files, full report only (see below) |
+| `dms/` | What the release publishes to DMS |
 
-Inside the zip, each released file that was read has its own folder with `THIRD-PARTY.txt`, `licenses.xml`, the license texts and `THIRD-PARTY-NOTICES.txt`. A `NOT-CHECKED.txt` at the top lists any released file that could not be read, and why, so "not checked" is never confused with "nothing found".
+The license zip holds:
+
+- `license-report.html`;
+- `NOT-CHECKED.txt`, which lists any released file that could not be read and why, so "not checked" is never confused with "nothing found";
+- **one zip per released file**, with `THIRD-PARTY.txt`, `licenses.xml`, the license texts and `THIRD-PARTY-NOTICES.txt` inside. A Maven file or docker image's zip is named after its name in DMS, such as `acme-server-2.4.0-licenses-zip.zip`.
 
 ### In DMS and the Delivery Portal
 
-The license files are **published to DMS** as a Licenses distribution of the component version, one file per released file. The Delivery Portal will include them in the delivered distribution; that part is not live yet.
+Release Checklist and Release **publish the license files to DMS**, next to the component's distribution.
+
+- Each **distribution artifact the components registry declares** (its Maven coordinates or docker image) gets its own license zip, of type `compliance-artifacts`.
+- The zip's artifactId and classifier follow the distribution artifact:
+
+  | Distribution artifact | License zip in DMS |
+  | --- | --- |
+  | `com.openwaygroup.x:app:zip` | `app` : `licenses-zip` |
+  | `com.openwaygroup.x:app:tar.gz:linux` | `app` : `licenses-tar_gz-linux` |
+  | image `octopusden/app/app-server:1.2` | `app-server` : `licenses-docker` |
+
+- Characters other than letters, digits, `_` and `-` become `_`. When two distribution artifacts would get the same name, the group or image path is added to the classifier, such as `licenses-zip-com_a`.
+- The readable report goes to DMS as well, as type `report` with artifactId `license-report`.
+- Only **explicit external** components publish, as for the rest of the distribution.
+- **Nothing to publish never fails the release**: an excluded component, a failed report, a service that can't be reached, or no declared distribution artifact gives a warning. A failed upload fails the step.
+
+The Delivery Portal will include the license files in the delivered distribution; that part is not live yet.
 
 ## When the check fails
 
@@ -136,4 +172,6 @@ Some components are out of scope. For them the step prints `License report for <
 - **Only files published to Artifactory are checked.** Anything delivered another way isn't analysed.
 - **C/C++ and mobile apps (iOS, Dart)** are mostly invisible to Xray. Without an SBOM from the build the list stays incomplete, and the trust level says so.
 - The quick check at Build only sees what Xray has indexed at that moment, so most of its findings are preliminary. The full answer comes at RC.
+- **No license zip for DEB and RPM distributions, file-share distributions, or files with no libraries** (such as a config file). Their licenses are not published to DMS.
+- **A rerun after the version is published fails if the license content changed**, because DMS doesn't replace a published compliance artifact. A rerun with the same content passes.
 - Publishing to the Delivery Portal is not live yet.
