@@ -11,6 +11,7 @@ import java.time.Instant
  * believed; the verdict in [violations] and [libraryCounts] is the one on all names together.
  * @param exceptions third-party libraries the license registry's exceptions allowed; they are
  * counted [Verdict.ALLOWED] in [libraryCounts] and are never violations.
+ * @param releasedFiles every released file selected for the scan, in listing order.
  */
 data class LicenseReportSummary(
     val inputs: GenerationInputs,
@@ -20,6 +21,23 @@ data class LicenseReportSummary(
     val missingLicenseTexts: List<MissingLicenseText> = emptyList(),
     val licenseDisagreements: List<LicenseDisagreement> = emptyList(),
     val exceptions: List<ExceptedLibrary> = emptyList(),
+    val releasedFiles: List<ReleasedFileSummary> = emptyList(),
+)
+
+/**
+ * A released file and where its license files are, so a caller can match them to the distribution
+ * artifact the file is.
+ *
+ * @param kind `MAVEN`, `DOCKER` or `FILE_SHARE`; a string, like [TrustReason.code], so a client
+ * still reads a kind added after it was built.
+ * @param declared the components registry names it in the distribution's `GAV` or `docker` field.
+ * @param folder its folder in the license files zip; null when it has none, and in a CHECK report.
+ */
+data class ReleasedFileSummary(
+    val entry: String,
+    val kind: String,
+    val declared: Boolean,
+    val folder: String?,
 )
 
 /**

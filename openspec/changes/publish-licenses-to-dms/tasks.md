@@ -1,14 +1,14 @@
 ## 1. Released files in the summary (Decision 2)
 
-- [ ] 1.1 Failing tests for `SummaryMapper`:
-  - [ ] 1.1.1 every selected file is listed in listing order, with `entry`, `kind` and `declared`;
-  - [ ] 1.1.2 a read file's `folder` is the zip's folder name for it, including a suffixed name (`a_b_2-2`);
-  - [ ] 1.1.3 a file with no folder, and every file of a CHECK report, has `folder` null;
-  - [ ] 1.1.4 a `NOT_SELECTED` file is not listed.
-- [ ] 1.2 Implement:
-  - [ ] 1.2.1 `core/.../dto/LicenseReportSummary.kt`: `releasedFiles`, defaulted to empty; `ReleasedFileSummary`;
-  - [ ] 1.2.2 `SummaryMapper`: map from the inventory and the license files' folders.
-- [ ] 1.3 Confirm `:core`, `:license-service` tests pass.
+- [x] 1.1 Failing tests for `SummaryMapper`:
+  - [x] 1.1.1 every selected file is listed in listing order, with `entry`, `kind` and `declared`;
+  - [x] 1.1.2 a read file's `folder` is the zip's folder name for it, including a suffixed name (`a_b_2-2`);
+  - [x] 1.1.3 a file with no folder, and every file of a CHECK report, has `folder` null;
+  - [x] 1.1.4 a `NOT_SELECTED` file is not listed.
+- [x] 1.2 Implement:
+  - [x] 1.2.1 `core/.../dto/LicenseReportSummary.kt`: `releasedFiles`, defaulted to empty; `ReleasedFileSummary`;
+  - [x] 1.2.2 `SummaryMapper`: map from the inventory and the license files' folders.
+- [x] 1.3 Confirm `:core`, `:license-service` tests pass. `:license-service` 147 green, `:client` 11 green (a decode test for `releasedFiles` and an unknown `kind` added), `qualityCheck` clean. `:core` has no tests.
 
 ## 2. DMS naming (Decisions 3, 4)
 

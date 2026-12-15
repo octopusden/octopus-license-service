@@ -7,6 +7,7 @@ import org.octopusden.octopus.license.core.dto.LicenseDisagreement
 import org.octopusden.octopus.license.core.dto.LicenseReportMode
 import org.octopusden.octopus.license.core.dto.LicenseReportSummary
 import org.octopusden.octopus.license.core.dto.MissingLicenseText
+import org.octopusden.octopus.license.core.dto.ReleasedFileSummary
 import org.octopusden.octopus.license.core.dto.Trust
 import org.octopusden.octopus.license.core.dto.TrustLevel
 import org.octopusden.octopus.license.core.dto.TrustReason
@@ -14,8 +15,10 @@ import org.octopusden.octopus.license.core.dto.Verdict
 import org.octopusden.octopus.license.core.dto.Violation
 import org.octopusden.octopus.license.evaluation.model.LibraryVerdict
 import org.octopusden.octopus.license.evaluation.model.LicenseAssessment
+import org.octopusden.octopus.license.files.model.FileFolder
 import org.octopusden.octopus.license.files.model.MissingText
 import org.octopusden.octopus.license.inventory.model.Evidence
+import org.octopusden.octopus.license.inventory.model.FileStatus
 import org.octopusden.octopus.license.trust.model.TrustGrade
 import org.octopusden.octopus.license.trust.model.TrustLevel as GradedLevel
 
@@ -29,12 +32,15 @@ import org.octopusden.octopus.license.trust.model.TrustLevel as GradedLevel
  * license lookup failed in a file Xray did scan is not marked yet (TD-003).
  */
 internal object SummaryMapper {
+    private val UNSELECTED = setOf(FileStatus.NOT_SELECTED, FileStatus.METADATA)
+
     fun map(
         assessment: LicenseAssessment,
         grade: TrustGrade,
         inputs: GenerationInputs,
         mode: LicenseReportMode = LicenseReportMode.FULL,
         missingTexts: List<MissingText> = emptyList(),
+        folders: List<FileFolder> = emptyList(),
     ): LicenseReportSummary {
         val scannedFiles =
             assessment.inventory.releasedFiles
@@ -78,7 +84,18 @@ internal object SummaryMapper {
                             ExceptedLibrary(library.library.id.toString(), library.licenses, it, library.library.foundIn.sorted())
                         }
                     }.sortedBy { it.library },
+            releasedFiles = releasedFiles(assessment, folders),
         )
+    }
+
+    private fun releasedFiles(
+        assessment: LicenseAssessment,
+        folders: List<FileFolder>,
+    ): List<ReleasedFileSummary> {
+        val folderOf = folders.associate { it.releasedFile to it.name }
+        return assessment.inventory.releasedFiles
+            .filter { it.status !in UNSELECTED }
+            .map { ReleasedFileSummary(it.entry, it.kind.name, it.declared, folderOf[it.entry]) }
     }
 
     private fun trust(grade: TrustGrade) =

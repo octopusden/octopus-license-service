@@ -11,6 +11,7 @@ import org.octopusden.octopus.license.core.dto.GenerationInputs
 import org.octopusden.octopus.license.core.dto.LicenseDisagreement
 import org.octopusden.octopus.license.core.dto.LicenseReportMode
 import org.octopusden.octopus.license.core.dto.MissingLicenseText
+import org.octopusden.octopus.license.core.dto.ReleasedFileSummary
 import org.octopusden.octopus.license.core.dto.Trust
 import org.octopusden.octopus.license.core.dto.TrustLevel
 import org.octopusden.octopus.license.core.dto.TrustReason
@@ -21,6 +22,7 @@ import org.octopusden.octopus.license.evaluation.model.LibraryVerdict
 import org.octopusden.octopus.license.evaluation.model.LicenseAssessment
 import org.octopusden.octopus.license.evaluation.model.SkippedPackages
 import org.octopusden.octopus.license.evaluation.model.SourceDisagreement
+import org.octopusden.octopus.license.files.model.FileFolder
 import org.octopusden.octopus.license.files.model.MissingText
 import org.octopusden.octopus.license.inventory.model.Evidence
 import org.octopusden.octopus.license.inventory.model.FileKind
@@ -296,9 +298,75 @@ class SummaryMapperTest {
         )
     }
 
+    private fun released(
+        entry: String,
+        kind: FileKind = FileKind.MAVEN,
+        selectedBy: Set<SelectionReason> = setOf(SelectionReason.DECLARED),
+        status: FileStatus = FileStatus.READ,
+    ) = ReleasedFile(entry, kind, selectedBy, status = status)
+
+    private fun listing() =
+        withReleased(
+            released(ZIP),
+            released(IMAGE, FileKind.DOCKER, setOf(SelectionReason.DECLARED, SelectionReason.DOCKER_BUILD)),
+            released(TOOLS, selectedBy = setOf(SelectionReason.PATTERN)),
+            released(SHARE, FileKind.FILE_SHARE, status = FileStatus.NOT_FOUND),
+        )
+
+    private fun withReleased(vararg files: ReleasedFile) =
+        LicenseAssessment(
+            LicenseInventory(ComponentVersion("sample-portal", "2.4.0"), emptyList(), files.toList(), emptyList(), emptyList()),
+            emptyList(),
+            SkippedPackages(0, 0, emptyMap()),
+        )
+
+    @Test
+    @DisplayName("every selected released file is listed in listing order, with its kind and whether the registry declares it")
+    fun releasedFiles() {
+        assertEquals(
+            listOf(
+                ReleasedFileSummary(ZIP, "MAVEN", true, null),
+                ReleasedFileSummary(IMAGE, "DOCKER", true, null),
+                ReleasedFileSummary(TOOLS, "MAVEN", false, null),
+                ReleasedFileSummary(SHARE, "FILE_SHARE", true, null),
+            ),
+            SummaryMapper.map(listing(), high, inputs, LicenseReportMode.CHECK).releasedFiles,
+        )
+    }
+
+    @Test
+    @DisplayName("a read file's folder is the zip's folder for it, a suffixed name included; a file with no folder has none")
+    fun releasedFileFolders() {
+        val folders =
+            listOf(
+                FileFolder("sample-portal-2.4.0.zip", ZIP, emptyList()),
+                FileFolder("sample_portal_2.4.0-118-2", IMAGE, emptyList()),
+            )
+
+        assertEquals(
+            listOf("sample-portal-2.4.0.zip", "sample_portal_2.4.0-118-2", null, null),
+            SummaryMapper.map(listing(), high, inputs, folders = folders).releasedFiles.map { it.folder },
+        )
+    }
+
+    @Test
+    @DisplayName("NOT_SELECTED and METADATA files are not listed")
+    fun releasedFilesNotSelected() {
+        val assessment =
+            withReleased(
+                released(ZIP),
+                released("org.example.portal:sample-portal:pom", selectedBy = emptySet(), status = FileStatus.NOT_SELECTED),
+                released("org.example.portal:sample-portal:module", status = FileStatus.METADATA),
+            )
+
+        assertEquals(listOf(ZIP), SummaryMapper.map(assessment, high, inputs).releasedFiles.map { it.entry })
+    }
+
     private companion object {
         const val ZIP = "org.example.portal:sample-portal:zip"
         const val IMAGE = "sample/portal:2.4.0-118"
         const val OS_TOOLS = "Tools of the operating-system base image"
+        const val TOOLS = "org.example.portal:sample-tools:jar"
+        const val SHARE = "file:///share/sample-portal/Builder-2.4.0.exe"
     }
 }

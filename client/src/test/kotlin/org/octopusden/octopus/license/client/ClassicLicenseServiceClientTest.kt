@@ -13,6 +13,7 @@ import org.octopusden.octopus.license.client.impl.LicenseServiceClientParameters
 import org.octopusden.octopus.license.core.dto.ExceptedLibrary
 import org.octopusden.octopus.license.core.dto.LicenseReportRequest
 import org.octopusden.octopus.license.core.dto.LicenseReportStatus
+import org.octopusden.octopus.license.core.dto.ReleasedFileSummary
 import org.octopusden.octopus.license.core.dto.TrustLevel
 import org.octopusden.octopus.license.core.dto.Verdict
 import org.octopusden.octopus.license.core.exception.InvalidRequestException
@@ -64,11 +65,36 @@ class ClassicLicenseServiceClientTest {
         assertEquals(mapOf(Verdict.ALLOWED to 3), summary.libraryCounts)
         assertEquals(TrustLevel.MEDIUM, summary.trust.level)
         assertEquals(emptyList<ExceptedLibrary>(), summary.exceptions)
+        assertEquals(emptyList<ReleasedFileSummary>(), summary.releasedFiles)
         assertEquals(
             listOf("NO_BUILD_RECORD"),
             summary.trust.files
                 .single()
                 .reasons,
+        )
+    }
+
+    @Test
+    @DisplayName("a summary's released files decode with their kind, declaration and folder")
+    fun decodesReleasedFiles() {
+        answer(
+            "/rest/api/1/license-reports/$REPORT_ID",
+            HTTP_OK,
+            """
+            {"id":"$REPORT_ID","component":"c","version":"1","status":"DONE",
+             "summary":{"inputs":{"licenseRegistryCommit":"abc123","generatedAt":"2026-11-04T10:00:00Z",
+             "serviceVersion":"1.0.0"},"trust":{"level":"HIGH","reasons":[],"files":[]},"libraryCounts":{},"violations":[],
+             "releasedFiles":[{"entry":"g:app:zip","kind":"MAVEN","declared":true,"folder":"app-1.zip"},
+             {"entry":"team/app:1","kind":"NEW_KIND","declared":false,"folder":null}]}}
+            """.trimIndent(),
+        )
+
+        assertEquals(
+            listOf(
+                ReleasedFileSummary("g:app:zip", "MAVEN", true, "app-1.zip"),
+                ReleasedFileSummary("team/app:1", "NEW_KIND", false, null),
+            ),
+            requireNotNull(client.getReport(REPORT_ID).summary).releasedFiles,
         )
     }
 

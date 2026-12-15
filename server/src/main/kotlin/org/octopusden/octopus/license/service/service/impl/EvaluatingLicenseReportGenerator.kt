@@ -81,7 +81,7 @@ class EvaluatingLicenseReportGenerator(
                 LicenseReportMode.CHECK -> null
             }
         return GeneratedReport(
-            SummaryMapper.map(assessment, grade, inputs, mode, files?.missingTexts.orEmpty()),
+            SummaryMapper.map(assessment, grade, inputs, mode, files?.missingTexts.orEmpty(), files?.folders.orEmpty()),
             files?.let(LicenseFilesZip::zip),
         )
     }
