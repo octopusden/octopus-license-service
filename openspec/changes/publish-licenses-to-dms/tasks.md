@@ -56,15 +56,16 @@
 
 ## 5. Writing the output (Decision 7)
 
-- [ ] 5.1 Failing tests for `LicenseRunnerCommand` output, with a fake client:
-  - [ ] 5.1.1 DONE FULL writes the JSON, the HTML, the new zip and `dms/` with the worked example's manifest;
-  - [ ] 5.1.2 DONE CHECK writes the JSON and the HTML, no zip, no `dms/`;
-  - [ ] 5.1.3 EXCLUDED and FAILED write the JSON and the HTML, no `dms/`;
-  - [ ] 5.1.4 service unavailable writes nothing, and an earlier `dms/` and HTML are removed;
-  - [ ] 5.1.5 a clash gives both files group classifiers in the manifest;
-  - [ ] 5.1.6 the exit code is the same as before for every outcome.
-- [ ] 5.2 Implement in `LicenseRunnerCommand.write` and `removePreviousOutput`.
-- [ ] 5.3 Confirm `:license-runner` tests pass.
+- [x] 5.1 Failing tests for `LicenseRunnerCommand` output, with a fake client:
+  - [x] 5.1.1 DONE FULL writes the JSON, the HTML, the new zip and `dms/` with the worked example's manifest;
+  - [x] 5.1.2 DONE CHECK writes the JSON and the HTML, no zip, no `dms/`;
+  - [x] 5.1.3 EXCLUDED and FAILED write the JSON and the HTML, no `dms/`;
+  - [x] 5.1.4 service unavailable writes nothing, and an earlier `dms/` and HTML are removed;
+  - [x] 5.1.5 a clash gives both files group classifiers in the manifest;
+  - [x] 5.1.6 the exit code is the same as before for every outcome.
+- [x] 5.2 Implement in `LicenseRunnerCommand.write` and `removePreviousOutput`.
+- [x] 5.3 Confirm `:license-runner` tests pass. 122 green, 0 failed; 5.1.6 is held by the existing exit-code tests, unchanged and green. Tests use a local HTTP server, not a fake client, like the existing ones.
+  - [x] 5.3a (added on review) the HTML's per-file tables come from each folder's `licenses.xml`; one that does not parse is a warning and that file's table is left out, the run carries on.
 
 ## 6. Publish metarunner (Decision 8)
 

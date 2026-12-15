@@ -12,11 +12,15 @@ import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.net.InetSocketAddress
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 class LicenseRunnerCommandTest {
     @TempDir
@@ -33,12 +37,17 @@ class LicenseRunnerCommandTest {
         val outputDir = Files.createDirectories(workDir.resolve("license-report"))
         val oldReport = Files.writeString(outputDir.resolve("license-report.json"), "{}")
         val oldZip = Files.write(outputDir.resolve("other-component-0.9-licenses.zip"), byteArrayOf(1))
+        val oldHtml = Files.writeString(outputDir.resolve("license-report.html"), "<html/>")
+        val oldDms = Files.createDirectories(outputDir.resolve("dms"))
+        Files.writeString(oldDms.resolve("dms-artifacts.txt"), "report license-report.html license-report -")
 
         val result = LicenseRunnerCommand().test(args(url = UNREACHABLE_URL, outputDir = outputDir))
 
         assertEquals(0, result.statusCode)
         assertFalse(Files.exists(oldReport))
         assertFalse(Files.exists(oldZip))
+        assertFalse(Files.exists(oldHtml))
+        assertFalse(Files.exists(oldDms))
         assertTrue(result.stdout.contains("WARNING: License service unavailable"), result.stdout)
     }
 
@@ -225,6 +234,141 @@ class LicenseRunnerCommandTest {
         assertFalse(LicenseRunnerCommand.failsOnUnreadableArguments(arguments.split(" ").toTypedArray()))
     }
 
+    @Test
+    @DisplayName("D7: a DONE FULL report writes the JSON, the HTML, one zip per released file, and dms/ for the declared ones")
+    fun fullWritesPackageAndDms() {
+        serveFullReport(WORKED_EXAMPLE_FILES)
+        val outputDir = workDir.resolve("out")
+
+        val result = LicenseRunnerCommand().test(args(url = serverUrl(), outputDir = outputDir))
+
+        assertEquals(0, result.statusCode, result.stderr)
+        assertTrue(Files.exists(outputDir.resolve("license-report.json")))
+        assertTrue(Files.readString(outputDir.resolve("license-report.html")).contains("ch.qos.logback:logback-classic:1.5.19"))
+        assertEquals(
+            listOf(
+                "license-report.html",
+                "$SERVER_ZIP_NAME",
+                "acme-api-$VERSION-licenses-docker.zip",
+                "acme-tools-$VERSION-licenses-jar.zip",
+            ),
+            zipEntries(Files.readAllBytes(outputDir.resolve("$COMPONENT-$VERSION-licenses.zip"))),
+        )
+        assertEquals(
+            listOf(
+                "compliance-artifacts $SERVER_ZIP_NAME acme-server licenses-zip",
+                "compliance-artifacts acme-api-$VERSION-licenses-docker.zip acme-api licenses-docker",
+                "report license-report.html license-report -",
+            ),
+            Files.readAllLines(outputDir.resolve("dms/dms-artifacts.txt")),
+        )
+        assertEquals(
+            setOf("dms-artifacts.txt", "license-report.html", SERVER_ZIP_NAME, "acme-api-$VERSION-licenses-docker.zip"),
+            Files.list(outputDir.resolve("dms")).use { files -> files.map { it.fileName.toString() }.toList().toSet() },
+        )
+    }
+
+    @Test
+    @DisplayName("two declared files with the same name from different groups both go to DMS, each with its group")
+    fun clashInManifest() {
+        serveFullReport(
+            """
+            [{"entry":"com.a:app:zip","kind":"MAVEN","declared":true,"folder":"a"},
+             {"entry":"com.b:app:zip","kind":"MAVEN","declared":true,"folder":"b"}]
+            """.trimIndent(),
+            folders = listOf("a", "b"),
+        )
+        val outputDir = workDir.resolve("out")
+
+        LicenseRunnerCommand().test(args(url = serverUrl(), outputDir = outputDir))
+
+        assertEquals(
+            listOf(
+                "compliance-artifacts app-$VERSION-licenses-zip-com_a.zip app licenses-zip-com_a",
+                "compliance-artifacts app-$VERSION-licenses-zip-com_b.zip app licenses-zip-com_b",
+                "report license-report.html license-report -",
+            ),
+            Files.readAllLines(outputDir.resolve("dms/dms-artifacts.txt")),
+        )
+    }
+
+    @Test
+    @DisplayName("a DONE CHECK report writes the JSON and the HTML, and no zip or dms/")
+    fun checkWritesHtmlOnly() {
+        answer("/rest/api/1/license-reports", report("RUNNING"))
+        answer("/rest/api/1/license-reports/$REPORT_ID", REPORT_WITH_UNKNOWN.replace("\"mode\":\"FULL\"", "\"mode\":\"CHECK\""))
+        val outputDir = workDir.resolve("out")
+
+        LicenseRunnerCommand().test(args(url = serverUrl(), outputDir = outputDir) + "--check-only")
+
+        assertTrue(Files.exists(outputDir.resolve("license-report.json")))
+        assertTrue(Files.exists(outputDir.resolve("license-report.html")))
+        assertFalse(Files.exists(outputDir.resolve("$COMPONENT-$VERSION-licenses.zip")))
+        assertFalse(Files.exists(outputDir.resolve("dms")))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["EXCLUDED", "FAILED"])
+    @DisplayName("an EXCLUDED or FAILED report writes the JSON and an HTML that says why, and no dms/")
+    fun notDoneWritesHtmlOnly(status: String) {
+        answer("/rest/api/1/license-reports", report("RUNNING"))
+        answer(
+            "/rest/api/1/license-reports/$REPORT_ID",
+            """{"id":"$REPORT_ID","component":"$COMPONENT","version":"$VERSION","status":"$status",""" +
+                """"exclusionReason":"Built with WHISKEY","error":"Xray did not answer"}""",
+        )
+        val outputDir = workDir.resolve("out")
+
+        val result = LicenseRunnerCommand().test(args(url = serverUrl(), outputDir = outputDir))
+
+        assertEquals(0, result.statusCode, result.stderr)
+        assertTrue(Files.exists(outputDir.resolve("license-report.json")))
+        assertTrue(
+            Files.readString(outputDir.resolve("license-report.html")).contains(
+                if (status ==
+                    "EXCLUDED"
+                ) {
+                    "Built with WHISKEY"
+                } else {
+                    "Xray did not answer"
+                },
+            ),
+        )
+        assertFalse(Files.exists(outputDir.resolve("dms")))
+    }
+
+    private fun serveFullReport(
+        releasedFiles: String,
+        folders: List<String> = listOf("acme-server-$VERSION.zip", "octopusden_acme-api_$VERSION", "acme-tools-$VERSION.jar"),
+    ) {
+        answer("/rest/api/1/license-reports", report("RUNNING"))
+        answer(
+            "/rest/api/1/license-reports/$REPORT_ID",
+            REPORT_WITH_UNKNOWN.replace("\"missingLicenseTexts\":[]", "\"missingLicenseTexts\":[],\"releasedFiles\":$releasedFiles"),
+        )
+        val zip = serviceZip(folders)
+        server.createContext("/rest/api/1/license-reports/$REPORT_ID/files") { exchange ->
+            exchange.sendResponseHeaders(HTTP_OK, zip.size.toLong())
+            exchange.responseBody.use { it.write(zip) }
+        }
+    }
+
+    private fun serviceZip(folders: List<String>): ByteArray {
+        val xml = requireNotNull(javaClass.getResourceAsStream("/licenses.xml")).use { it.readAllBytes() }
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zip ->
+            folders.forEach { folder ->
+                zip.putNextEntry(ZipEntry("$folder/licenses.xml"))
+                zip.write(xml)
+                zip.closeEntry()
+            }
+        }
+        return out.toByteArray()
+    }
+
+    private fun zipEntries(zip: ByteArray) =
+        ZipInputStream(ByteArrayInputStream(zip)).use { input -> generateSequence { input.nextEntry }.map { it.name }.toList() }
+
     private fun serveDoneReportWithUnknownLibrary() {
         answer("/rest/api/1/license-reports", report("RUNNING"))
         answer("/rest/api/1/license-reports/$REPORT_ID", REPORT_WITH_UNKNOWN)
@@ -293,6 +437,15 @@ class LicenseRunnerCommandTest {
               "libraryCounts":{"ALLOWED":0,"NOT_ALLOWED":0,"UNKNOWN":1,"UNIDENTIFIED":0},
               "violations":[{"library":"$UNKNOWN_LIBRARY","verdict":"UNKNOWN","licenses":[],"files":["app.jar"],"preliminary":false}],
               "missingLicenseTexts":[]}}
+            """.trimIndent()
+
+        const val SERVER_ZIP_NAME = "acme-server-$VERSION-licenses-zip.zip"
+        val WORKED_EXAMPLE_FILES =
+            """
+            [{"entry":"com.openwaygroup.acme:acme-server:zip","kind":"MAVEN","declared":true,"folder":"acme-server-$VERSION.zip"},
+             {"entry":"octopusden/acme-api:$VERSION","kind":"DOCKER","declared":true,"folder":"octopusden_acme-api_$VERSION"},
+             {"entry":"com.openwaygroup.acme:acme-tools:jar","kind":"MAVEN","declared":false,"folder":"acme-tools-$VERSION.jar"},
+             {"entry":"com.openwaygroup.acme:acme-docs:zip","kind":"MAVEN","declared":true,"folder":null}]
             """.trimIndent()
 
         fun report(status: String) = """{"id":"$REPORT_ID","component":"$COMPONENT","version":"$VERSION","status":"$status"}"""

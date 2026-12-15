@@ -34,6 +34,7 @@ internal class PackagedLicenses(
  */
 internal object LicensePackage {
     const val HTML_FILE = "license-report.html"
+    private const val LICENSES_XML = "licenses.xml"
 
     // DOS time, written without a zone: the same bytes on every agent, whatever its time zone.
     private val FIXED_TIME = LocalDateTime.of(2000, 1, 1, 0, 0)
@@ -56,6 +57,12 @@ internal object LicensePackage {
         val outer = listOf(HTML_FILE to html) + topLevel + innerZips.map { it.name to it.bytes }
         return PackagedLicenses(zip(outer), innerZips)
     }
+
+    /** Each folder's `licenses.xml`, by folder, in the service's order. */
+    fun licensesXml(serviceZip: ByteArray): List<Pair<String, ByteArray>> =
+        read(serviceZip).second.mapNotNull { (folder, files) ->
+            files.firstOrNull { it.first == LICENSES_XML }?.let { folder to it.second }
+        }
 
     private fun read(serviceZip: ByteArray): Pair<List<Pair<String, ByteArray>>, Map<String, List<Pair<String, ByteArray>>>> {
         val topLevel = mutableListOf<Pair<String, ByteArray>>()
