@@ -1,30 +1,12 @@
-package org.octopusden.octopus.license.runner
+package org.octopusden.octopus.license.runner.build
 
 import org.octopusden.octopus.license.core.dto.LicenseDisagreement
 import org.octopusden.octopus.license.core.dto.LicenseReportMode
 import org.octopusden.octopus.license.core.dto.LicenseReportStatus
 import org.octopusden.octopus.license.core.dto.LicenseReportSummary
 import org.octopusden.octopus.license.core.dto.TrustLevel
-import org.octopusden.octopus.license.core.dto.Verdict
 import org.octopusden.octopus.license.core.dto.Violation
-
-/** Which violation verdicts fail the build; all off unless the step asks (license files design, D11). */
-data class FailOn(
-    val notAllowed: Boolean,
-    val unknown: Boolean,
-    val unidentified: Boolean,
-    val disagreement: Boolean,
-) {
-    val any get() = notAllowed || unknown || unidentified || disagreement
-
-    fun covers(verdict: Verdict) =
-        when (verdict) {
-            Verdict.NOT_ALLOWED -> notAllowed
-            Verdict.UNKNOWN -> unknown
-            Verdict.UNIDENTIFIED -> unidentified
-            Verdict.ALLOWED -> false
-        }
-}
+import org.octopusden.octopus.license.runner.polling.RunOutcome
 
 /**
  * Whether the build passes, decided from the verdicts and, with its flag, from the sources that

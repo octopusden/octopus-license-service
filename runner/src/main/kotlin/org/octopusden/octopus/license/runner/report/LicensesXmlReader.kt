@@ -1,24 +1,10 @@
-package org.octopusden.octopus.license.runner
+package org.octopusden.octopus.license.runner.report
 
 import org.w3c.dom.Element
 import org.xml.sax.SAXException
 import java.io.ByteArrayInputStream
 import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
-
-/** @param licenses empty when the service found none: `licenses.xml` then holds only a comment. */
-internal data class ListedLibrary(
-    val groupId: String,
-    val artifactId: String,
-    val version: String?,
-    val licenses: List<String>,
-)
-
-/** The libraries one released file ships, as its `licenses.xml` lists them. */
-internal data class FileLibraries(
-    val file: String,
-    val libraries: List<ListedLibrary>,
-)
 
 /** Reads the `licenses.xml` the service writes into each released file's folder. */
 internal object LicensesXmlReader {

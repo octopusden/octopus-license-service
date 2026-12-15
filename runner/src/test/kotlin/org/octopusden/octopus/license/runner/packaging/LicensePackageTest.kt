@@ -1,4 +1,4 @@
-package org.octopusden.octopus.license.runner
+package org.octopusden.octopus.license.runner.packaging
 
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals

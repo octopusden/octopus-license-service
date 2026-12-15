@@ -1,4 +1,4 @@
-package org.octopusden.octopus.license.runner
+package org.octopusden.octopus.license.runner.packaging
 
 import org.octopusden.octopus.license.core.dto.ReleasedFileSummary
 import java.io.ByteArrayInputStream
@@ -7,24 +7,6 @@ import java.time.LocalDateTime
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
-
-/**
- * One released file's license files, zipped on their own.
- *
- * @param entry the released file it is for; null for a folder the summary does not list.
- * @param dmsName its `compliance-artifacts` name; null when it has none, as for a file share.
- */
-internal class InnerZip(
-    val name: String,
-    val entry: String?,
-    val dmsName: DmsName?,
-    val bytes: ByteArray,
-)
-
-internal class PackagedLicenses(
-    val zip: ByteArray,
-    val innerZips: List<InnerZip>,
-)
 
 /**
  * Turns the service's zip, one folder per released file, into one zip per released file so each

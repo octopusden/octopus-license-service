@@ -1,4 +1,4 @@
-package org.octopusden.octopus.license.runner
+package org.octopusden.octopus.license.runner.report
 
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
