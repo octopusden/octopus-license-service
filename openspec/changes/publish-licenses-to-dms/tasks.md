@@ -79,6 +79,7 @@
 - [x] 6.3 `zipMetarunners` packs both metarunners: check `metarunners.zip`. Both are in it; the publish one byte for byte, `LicenseRunner.xml` with its tokens filled in.
   - [x] 6.3a (added on review) `zipMetarunners` expanded every file as a Groovy template, which breaks on the shell's `$`; it now expands only `LicenseRunner.xml`.
   - [x] 6.2.5 (added on review) the script check is a JUnit test, `PublishLicenseFilesToDmsTest`: it reads the script out of the XML, fills in the parameters as TeamCity would, and runs it with `bash` against a stub `mvn`. 4 green.
+  - [x] 6.2.5a (added on review) a published version uploads nothing: before uploading, the step reads the component's versions from DMS and skips with a warning when this one is `published`. A failed status check warns and uploads as before. Tested with a stub `curl`: published (no uploads), another version published (all uploads), the check failing (warning, all uploads), token and user/password credentials. `PublishLicenseFilesToDmsTest` 8 green.
 
 ## 7. Docs and template proposal
 
@@ -87,7 +88,7 @@
 
 ## 8. Finalization
 
-- [x] 8.1 `./gradlew build` and `./gradlew qualityCheck` green: client 11, server 147, runner 126 tests, none skipped or failed.
+- [x] 8.1 `./gradlew build` and `./gradlew qualityCheck` green: client 11, server 147, runner 130 tests, none skipped or failed.
 - [x] 8.2 The download endpoint and `LicenseFilesZip` are unchanged (diff check against the base branch).
 - [x] 8.3 `runner` still depends on `client` only.
 - [x] 8.4 Every risk in `design.md` is still stated.

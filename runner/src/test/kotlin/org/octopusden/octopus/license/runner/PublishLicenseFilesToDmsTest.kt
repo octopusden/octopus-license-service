@@ -81,14 +81,90 @@ class PublishLicenseFilesToDmsTest {
         assertTrue("Upload of $API_ZIP to DMS failed" in run.output, run.output)
     }
 
+    @Test
+    @DisplayName("a version already published in DMS: one warning, the step passes, nothing is uploaded")
+    fun publishedVersionUploadsNothing() {
+        manifest(SERVER_LINE, API_LINE, REPORT_LINE)
+
+        val run = publish(versions = versionsJson(published = true))
+
+        assertEquals(0, run.exitCode, run.output)
+        assertEquals(1, run.output.lines().count { "status='WARNING'" in it }, run.output)
+        assertTrue("already published" in run.output, run.output)
+        assertEquals(emptyList<String>(), run.calls)
+    }
+
+    @Test
+    @DisplayName("another version published, this one not: every line is uploaded")
+    fun otherPublishedVersionDoesNotCount() {
+        manifest(SERVER_LINE, REPORT_LINE)
+
+        val run = publish(versions = versionsJson(published = false, otherPublished = "2.4.0.1"))
+
+        assertEquals(0, run.exitCode, run.output)
+        assertEquals(2, run.calls.size, run.output)
+    }
+
+    @Test
+    @DisplayName("DMS can't say whether the version is published: one warning, every line is uploaded")
+    fun unknownStatusStillUploads() {
+        manifest(SERVER_LINE, REPORT_LINE)
+
+        val run = publish(versions = null)
+
+        assertEquals(0, run.exitCode, run.output)
+        assertTrue("Could not read the DMS status" in run.output, run.output)
+        assertEquals(2, run.calls.size, run.output)
+    }
+
+    @Test
+    @DisplayName("the status check asks the component's versions with the token, or user and password without one")
+    fun statusCheckCredentials() {
+        manifest(REPORT_LINE)
+
+        val withToken = publish(token = "t0k3n")
+        assertEquals(listOf("$DMS_URL/rest/api/3/components/acme/versions"), withToken.curlUrls)
+        assertEquals(listOf("header = \"Authorization: Bearer t0k3n\""), withToken.curlConfig)
+
+        val withUser = publish(token = "")
+        assertEquals(listOf("user = \"publisher:secret\""), withUser.curlConfig)
+    }
+
+    private fun versionsJson(
+        published: Boolean,
+        otherPublished: String? = null,
+    ): String {
+        val other = otherPublished?.let { """,{"component":"acme","version":"$it","published":true}""" } ?: ""
+        return """{"versions":[{"component":"acme","version":"2.4.0","published":$published,"status":"RELEASE"}$other]}"""
+    }
+
     private fun manifest(vararg lines: String) {
         val dms = Files.createDirectories(workDir.resolve("license-report/dms"))
         Files.write(dms.resolve("dms-artifacts.txt"), lines.toList())
     }
 
-    private fun publish(failOn: String? = null): Run {
+    private fun publish(
+        failOn: String? = null,
+        versions: String? = versionsJson(published = false),
+        token: String = "t0k3n",
+    ): Run {
         val buildEnv = workDir.resolve("build-env")
         val calls = workDir.resolve("mvn-calls.txt")
+        val curlCalls = workDir.resolve("curl-calls.txt")
+        Files.deleteIfExists(curlCalls)
+        Files.deleteIfExists(Paths.get("$curlCalls.config"))
+        val tools = Files.createDirectories(workDir.resolve("tools"))
+        val curl = tools.resolve("curl")
+        Files.writeString(
+            curl,
+            """
+            #!/bin/bash
+            cat >> "$curlCalls.config"
+            echo "${'$'}{@: -1}" >> "$curlCalls"
+            ${if (versions == null) "exit 22" else "cat <<'JSON'\n$versions\nJSON"}
+            """.trimIndent(),
+        )
+        Files.setPosixFilePermissions(curl, PosixFilePermissions.fromString("rwxr-xr-x"))
         val mvn = Files.createDirectories(buildEnv.resolve("MAVEN/3.6.0/bin")).resolve("mvn")
         Files.writeString(
             mvn,
@@ -104,7 +180,8 @@ class PublishLicenseFilesToDmsTest {
         )
         Files.setPosixFilePermissions(mvn, PosixFilePermissions.fromString("rwxr-xr-x"))
         val script =
-            PARAMETERS.entries
+            (PARAMETERS + ("DMS_PUBLISHER_TOKEN" to token))
+                .entries
                 .fold(scriptContent()) { text, (name, value) -> text.replace("%$name%", value) }
                 .replace("%env.BUILD_ENV%", buildEnv.toString())
         require('%' !in script) { "A TeamCity parameter is left in the script: $script" }
@@ -113,13 +190,21 @@ class PublishLicenseFilesToDmsTest {
         val process =
             ProcessBuilder("bash", scriptFile.toString())
                 .directory(workDir.toFile())
+                .apply { environment()["PATH"] = "$tools:${System.getenv("PATH")}" }
                 .redirectErrorStream(true)
                 .start()
         val output = process.inputStream.bufferedReader().readText()
         check(process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) { "The step did not finish" }
 
         fun lines(file: Path) = if (Files.exists(file)) Files.readAllLines(file) else emptyList()
-        return Run(process.exitValue(), output, lines(calls), lines(Paths.get("$calls.args")))
+        return Run(
+            process.exitValue(),
+            output,
+            lines(calls),
+            lines(Paths.get("$calls.args")),
+            lines(curlCalls),
+            lines(Paths.get("$curlCalls.config")),
+        )
     }
 
     private fun scriptContent(): String {
@@ -140,10 +225,13 @@ class PublishLicenseFilesToDmsTest {
         val output: String,
         val calls: List<String>,
         val args: List<String>,
+        val curlUrls: List<String>,
+        val curlConfig: List<String>,
     )
 
     private companion object {
         const val TIMEOUT_SECONDS = 30L
+        const val DMS_URL = "https://dms.example.com/dms-service"
         const val SERVER_ZIP = "acme-server-2.4.0-licenses-zip.zip"
         const val API_ZIP = "acme-api-2.4.0-licenses-docker.zip"
         const val SERVER_LINE = "compliance-artifacts $SERVER_ZIP acme-server licenses-zip"
@@ -161,6 +249,9 @@ class PublishLicenseFilesToDmsTest {
                 "DMS_STANDARD_PARAMETERS" to "-B -Pstaging",
                 "DMS_JVM_OPTS" to "",
                 "teamcity.agent.jvm.user.home" to "/home/agent",
+                "DMS_SERVICE_URL" to DMS_URL,
+                "DMS_PUBLISHER_USERNAME" to "publisher",
+                "DMS_PUBLISHER_PASSWORD" to "secret",
             )
     }
 }

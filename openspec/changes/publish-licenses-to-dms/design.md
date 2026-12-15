@@ -6,7 +6,7 @@
   - a `file:///path?artifactId=A&classifier=C` upload gets the GAV `<prefix>.<component>.<type>:A:<version>:<ext>:C`;
   - only `artifactId` and `classifier` can be set, each `[a-zA-Z0-9_,-]+`;
   - a missing file fails the step; empty coordinates are a warning;
-  - after publishing, a type other than `notes`, `report`, `documentation` fails, unless the same GAV comes again with the same sha256;
+  - after publishing, a type other than `notes`, `report`, `manuals` fails, unless the same GAV comes again with the same sha256;
   - before publishing, an upload overwrites (`failOnAlreadyExists` is false by default).
 - `ACCESS_COMPLIANCE_ARTIFACTS` belongs to `ROLE_DMS_USER`, a default role of the F1 realm, and to `ROLE_ADMIN`.
 - Both release templates run every step only if all previous steps succeeded. No step there is soft.
@@ -103,8 +103,8 @@ report license-report.html license-report -
 ### 5. Inner zips are reproducible
 
 - Every entry gets the same fixed time; entries keep the service's order; no extra fields.
-- Why: after publishing, DMS accepts a `compliance-artifacts` upload only when the sha256 matches. Same content gives the same bytes, so a rerun of a published release passes.
-- The HTML holds the generation time, so it is never in an inner zip. It goes to DMS as `report`, which DMS lets a published version replace.
+- Why: a checklist and a release, or two release runs before publishing, upload the same bytes when nothing changed, so DMS keeps one stable sha256 per license zip.
+- The HTML holds the generation time, so it is never in an inner zip.
 
 ### 6. The HTML is rendered by the runner from the JSON and `licenses.xml`
 
@@ -128,6 +128,11 @@ report license-report.html license-report -
   - per line: `mvn` with `maven-dms-plugin:%DMS_CLIENT_VERSION%:upload-artifacts`, `%DMS_STANDARD_PARAMETERS%`, `-Dtype`, `-Dartifacts.coordinates=file:///…?artifactId=…[&classifier=…]`, `-DvalidationLog`;
   - a non-zero exit is a `##teamcity[buildProblem …]` naming the file, and the loop goes on;
   - exit 1 when any upload failed, after the last line.
+- Before uploading, it reads `%DMS_SERVICE_URL%/rest/api/3/components/<component>/versions` with the publisher's token, or user and password without one:
+  - this version `published: true`: one warning, nothing uploaded, exit 0;
+  - the call fails: one warning, and the uploads go ahead as before;
+  - the credentials go to `curl` on stdin, so they stay out of the agent's process list.
+- Why skip everything once published: a published version is the delivered record. DMS would reject changed license zips, while it would still take a new `report`, so the report would stop matching the zips. A real correction goes through unpublish, rerun, publish.
 - Uses the DMS metarunner's own `env.BUILD_ENV/MAVEN/%DMS_MAVEN_VERSION%` and `env.BUILD_ENV/JDK/%DMS_JDK_VERSION%`, so it runs wherever DMS uploads run today.
 - One call per file: one bad file does not stop the others, and the log names every failed one.
 - Rejected: the DMS `UploadArtifactsToDMS` metarunner. It takes one coordinate list per step, so the manifest would have to become TeamCity parameters, and it fails on a missing file where this step needs to pass with a warning.
@@ -155,7 +160,7 @@ The version is not published yet at the checklist, so this upload overwrites any
 2. `Publish_License_Files_to_DMS`, as above.
 3. The same `ARTIFACT_PATH` line.
 
-Before `Publish_Status_in_DMS`, the release's upload replaces the checklist's. After it, a rerun re-uploads the same inner zips (Decision 5) and a new HTML (`report`).
+Before `Publish_Status_in_DMS`, the release's upload replaces the checklist's. After it, a rerun (for example to update the release notes) uploads nothing and keeps the license files and report of the first release (Decision 8).
 
 ## Out of Scope
 
@@ -166,7 +171,8 @@ Before `Publish_Status_in_DMS`, the release's upload replaces the checklist's. A
 
 - **The portal must follow the naming rule.** It is a convention, not a link DMS stores. Mitigation: one rule, in the spec, with the proposal's table as its test.
 - **A change in the registry's GAV between checklist and release** leaves the checklist's license zip in DMS under the old name. It is not published yet, so a release manager can delete it; the release uploads the right one.
-- **A rerun after publishing with different license content** (the registry changed) cannot replace a compliance artifact, so the step fails. The same content reuploads the same bytes and passes. Accepted: changed license content for a published version needs a release manager anyway.
+- **A rerun after publishing keeps the first release's license files**, even when Xray or the registry has changed since. Accepted: a published version is the delivered record; a correction goes through unpublish, rerun, publish.
+- **The published check needs the versions endpoint.** When it can't be read, the step uploads as before: a version that turns out to be published rejects changed license zips and fails the step, which is the safe side.
 - **Not every declared file gets a license zip.** In the 2026-12-14 run, 260 of 275 declared files of explicit external components had one. The rest:
   - 12 are old releases whose file is no longer in Artifactory. A release validates its distribution first, so a new release has the file.
   - 1 is a `file:///` share path (`FILE_SHARE`), with no artifactId to match.

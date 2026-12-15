@@ -23,7 +23,7 @@ The release templates do not run the license runner, and publish nothing to DMS.
   - `license-report.html`;
   - `NOT-CHECKED.txt`, when the service wrote one;
   - one zip per released file that has a folder, its files at the root. A Maven file or image is named `<artifactId>-<version>-<classifier>.zip` after its DMS name (`acme-server-2.4.0-licenses-zip.zip`); any other file is `<folder>.zip`.
-- The inner zips are byte-identical for the same content: fixed entry times, entries in the service's order. A rerun after the version is published re-uploads the same bytes, which DMS accepts.
+- The inner zips are byte-identical for the same content: fixed entry times, entries in the service's order.
 - The runner also writes `dms/` next to the zip, for the publishing step:
   - one license zip per released file the registry declares as a Maven artifact or docker image;
   - the HTML report;
@@ -42,7 +42,8 @@ The release templates do not run the license runner, and publish nothing to DMS.
 - Any character outside `[A-Za-z0-9_-]` becomes `_`, because DMS accepts no other.
 - An image path such as `octopusden/app/app-server:1.2` gives artifactId `app-server`, the last segment.
 - Two files that would get the same artifactId and classifier (same name, different group or image path) each get their group added to the classifier: `com.a:app:zip` gets `licenses-zip-com_a`, and `team/app:1` gets `licenses-docker-team`. The portal looks for the plain classifier first, then the one with the distribution's group. No component in the 2026-12-14 run has such a clash.
-- The HTML report goes to DMS as `report`, artifactId `license-report`. DMS accepts a `report` again after publishing, so a rerun can always replace it.
+- The HTML report goes to DMS as `report`, artifactId `license-report`.
+- Once the version is published in DMS, the publish step uploads nothing and warns: a rerun keeps the license files and report of the first release, so the two always match.
 
 **Part D: the readable report**
 

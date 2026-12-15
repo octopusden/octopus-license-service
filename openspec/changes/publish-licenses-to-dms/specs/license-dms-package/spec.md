@@ -117,6 +117,25 @@ The runner SHALL NOT write `dms/` unless the report is DONE in FULL mode, and SH
 - **WHEN** a CHECK report is DONE
 - **THEN** the page shows the summary sections and no per-file library tables
 
+### Requirement: A published version keeps its first license files
+
+Before uploading, the `Publish License Files to DMS` step SHALL ask DMS whether the component version is published. When it is, the step SHALL upload nothing, neither the license zips nor the report, and SHALL pass with a warning. When DMS can't answer, the step SHALL warn and upload as for an unpublished version.
+
+#### Scenario: Rerun of a published release
+
+- **WHEN** the step runs for a version DMS lists as published
+- **THEN** it warns that the version is already published, uploads nothing, and passes
+
+#### Scenario: Another version is published
+
+- **WHEN** DMS lists a different version of the component as published, and this one as not published
+- **THEN** the step uploads every manifest line
+
+#### Scenario: DMS can't say
+
+- **WHEN** the versions request fails
+- **THEN** the step warns and uploads every manifest line
+
 ### Requirement: Publishing fails only on a failed upload
 
 The `Publish License Files to DMS` step SHALL pass with a warning when there is nothing to publish: no `dms/` directory or an empty manifest. It SHALL upload each manifest line on its own, and when any upload fails it SHALL try the remaining lines, then fail naming every file that failed.

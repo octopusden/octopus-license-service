@@ -5,9 +5,12 @@
         Each distribution file's license zip goes to compliance-artifacts under the distribution's artifactId, with classifier licenses-&lt;ext&gt;[-&lt;classifier&gt;];
         the HTML report goes to report as license-report.
         Nothing to publish (component excluded, report failed, service unavailable, --check-only) is a warning and the step passes.
+        A version already published in DMS keeps the license files and report of its first release: the step uploads nothing, warns and passes.
+        If DMS can't say whether the version is published, the step warns and uploads as usual.
         A failed upload fails the step, after every other file has been tried.
         Depends on the TeamCity parameters the DMS upload steps use:
         * DMS_CLIENT_VERSION, DMS_STANDARD_PARAMETERS, DMS_JVM_OPTS, DMS_JDK_VERSION, DMS_MAVEN_VERSION
+        * DMS_SERVICE_URL, DMS_PUBLISHER_TOKEN, DMS_PUBLISHER_USERNAME, DMS_PUBLISHER_PASSWORD
         * env.BUILD_ENV
     </description>
     <settings>
@@ -26,6 +29,20 @@ manifest="$dms_dir/dms-artifacts.txt"
 if [ ! -s "$manifest" ]; then
     echo "##teamcity[message text='No license files to publish to DMS: $manifest is missing or empty' status='WARNING']"
     exit 0
+fi
+if [ -n "%DMS_PUBLISHER_TOKEN%" ]; then
+    auth='header = "Authorization: Bearer %DMS_PUBLISHER_TOKEN%"'
+else
+    auth='user = "%DMS_PUBLISHER_USERNAME%:%DMS_PUBLISHER_PASSWORD%"'
+fi
+# Credentials go through stdin so they stay out of the agent's process list.
+if versions=$(echo "$auth" | curl -sSf --max-time 60 -K - "%DMS_SERVICE_URL%/rest/api/3/components/%COMPONENT_NAME%/versions"); then
+    if echo "$versions" | tr -d ' \n' | tr '{' '\n' | grep -F '"version":"%BUILD_VERSION%"' | grep -q '"published":true'; then
+        echo "##teamcity[message text='%COMPONENT_NAME% %BUILD_VERSION% is already published in DMS: its license files and report stay as first released, nothing is uploaded' status='WARNING']"
+        exit 0
+    fi
+else
+    echo "##teamcity[message text='Could not read the DMS status of %COMPONENT_NAME% %BUILD_VERSION%, uploading the license files anyway' status='WARNING']"
 fi
 dms_abs=$(cd "$dms_dir" && pwd)
 mvn="%env.BUILD_ENV%/MAVEN/%DMS_MAVEN_VERSION%/bin/mvn"
