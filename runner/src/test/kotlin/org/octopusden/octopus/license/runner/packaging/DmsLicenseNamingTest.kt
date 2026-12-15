@@ -63,7 +63,7 @@ class DmsLicenseNamingTest {
     }
 
     @Test
-    @DisplayName("an undeclared Maven file gets a name too: only the manifest is limited to declared files")
+    @DisplayName("an undeclared Maven file gets a name too: only the DMS coordinates are limited to declared files")
     fun undeclared() {
         assertEquals(DmsName("tools", "licenses-jar"), nameOf(file("com.x:tools:jar", declared = false)))
     }

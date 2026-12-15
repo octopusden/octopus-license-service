@@ -55,11 +55,11 @@ The runner prints, with `<dms>` the absolute `file:` URI of `license-report/dms/
 **Goals:**
 - Each distribution artifact in DMS has a license zip the Delivery Portal finds by a fixed rule.
 - A person can read a release's license state without opening JSON.
-- No license outcome, service state or DMS answer fails a release through the publish step.
+- No license outcome or service state fails a release through the upload step; only a failed upload does.
 
 **Non-Goals:**
 - Deciding whether a release fails on a violation: that stays with the runner's `--fail-on-*` flags.
-- A new DMS artifact type, or changes to DMS.
+- A new DMS artifact type. The one DMS change, `skipIfPublished` on `upload-artifacts`, is its own change in octopus-dms-service.
 
 ## Decisions
 
@@ -79,8 +79,8 @@ The runner prints, with `<dms>` the absolute `file:` URI of `license-report/dms/
 ### 3. Only declared Maven files and images get a DMS license zip
 
 - Declared = the registry's `GAV` and `docker` fields, which is what the release templates publish as the distribution.
-- `PATTERN` and `DOCKER_BUILD` files keep their inner zip in the build's zip, with no DMS line.
-- `FILE_SHARE` entries have no artifactId to match on, so no DMS line either.
+- `PATTERN` and `DOCKER_BUILD` files keep their inner zip in the build's zip, with no DMS coordinate.
+- `FILE_SHARE` entries have no artifactId to match on, so no DMS coordinate either.
 
 ### 4. The naming rule
 

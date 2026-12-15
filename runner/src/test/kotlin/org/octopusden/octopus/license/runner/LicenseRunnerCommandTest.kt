@@ -272,7 +272,7 @@ class LicenseRunnerCommandTest {
 
     @Test
     @DisplayName("two declared files with the same name from different groups both go to DMS, each with its group")
-    fun clashInManifest() {
+    fun clashInCoordinates() {
         serveFullReport(
             """
             [{"entry":"com.a:app:zip","kind":"MAVEN","declared":true,"folder":"a"},

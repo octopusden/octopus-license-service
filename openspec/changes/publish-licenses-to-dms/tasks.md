@@ -87,5 +87,6 @@
 - [x] 8.2 The download endpoint and `LicenseFilesZip` are unchanged (diff check against the base branch).
 - [x] 8.3 `runner` still depends on `client` only.
 - [x] 8.4 Every risk in `design.md` is still stated.
-- [x] 8.5 (added on review) the template proposal and rollout note pass `--fail-on-not-allowed`, matching the user guide The guide's DMS section, in the user guide's own change, should say that with no declared distribution artifact nothing is uploaded, which is what the runner does.
+- [x] 8.5 (added on review) the template proposal and rollout note pass `--fail-on-not-allowed`, matching the user guide. The guide's DMS section, in the user guide's own change, should say that with no declared distribution artifact nothing is uploaded, which is what the runner does.
 - [x] 8.6 (added on review) examples use `com.example` group ids: the whitelabel check rejects the company name anywhere in the repository.
+- [x] 8.7 (added on review) the runner is split into packages, one class per file: `build` (build log, outcome, TeamCity messages), `packaging` (license zips, DMS naming), `polling` (the service poller), `report` (`licenses.xml` reading, the HTML). The command stays at the root; tests follow their class.

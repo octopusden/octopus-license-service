@@ -78,4 +78,4 @@ The release templates do not run the license runner, and publish nothing to DMS.
 ## Rollout note
 
 - Release Checklist and `CDRelease` run the license runner with `--fail-on-not-allowed`, as the user guide states: a license that is not allowed, or nothing that could be checked, fails the release. Nothing to publish to DMS never does.
-- The publish step only runs where the other DMS uploads run: `DISTRIBUTION_EXPLICIT=true`, `DISTRIBUTION_EXTERNAL=true`, `RELENG_SKIP=false`, `DISTRIBUTION_DEPLOY_DISABLED=false`.
+- The upload step only runs where the other DMS uploads run: `DISTRIBUTION_EXPLICIT=true`, `DISTRIBUTION_EXTERNAL=true`, `RELENG_SKIP=false`, `DISTRIBUTION_DEPLOY_DISABLED=false`.
