@@ -1,0 +1,87 @@
+## 1. Released files in the summary (Decision 2)
+
+- [ ] 1.1 Failing tests for `SummaryMapper`:
+  - [ ] 1.1.1 every selected file is listed in listing order, with `entry`, `kind` and `declared`;
+  - [ ] 1.1.2 a read file's `folder` is the zip's folder name for it, including a suffixed name (`a_b_2-2`);
+  - [ ] 1.1.3 a file with no folder, and every file of a CHECK report, has `folder` null;
+  - [ ] 1.1.4 a `NOT_SELECTED` file is not listed.
+- [ ] 1.2 Implement:
+  - [ ] 1.2.1 `core/.../dto/LicenseReportSummary.kt`: `releasedFiles`, defaulted to empty; `ReleasedFileSummary`;
+  - [ ] 1.2.2 `SummaryMapper`: map from the inventory and the license files' folders.
+- [ ] 1.3 Confirm `:core`, `:license-service` tests pass.
+
+## 2. DMS naming (Decisions 3, 4)
+
+- [ ] 2.1 Failing tests for `DmsLicenseNaming`:
+  - [ ] 2.1.1 the three rows of the proposal's table;
+  - [ ] 2.1.2 a character outside `[A-Za-z0-9_-]` becomes `_`, in artifactId and classifier;
+  - [ ] 2.1.3 an image with a registry host and port (`docker.example.com:5000/team/app:1.2`) gets artifactId `app`;
+  - [ ] 2.1.4 an image with no tag;
+  - [ ] 2.1.5 a `FILE_SHARE` gets no name; an undeclared Maven file gets a name but no manifest line;
+  - [ ] 2.1.6 two Maven files with the same pair and different groups get `-<group>` classifiers; two images with the same name and different paths get `-<path>` classifiers; a third file without a clash keeps its plain name;
+  - [ ] 2.1.6a an image with a longer path (`octopusden/app/app-server:1.2`) gets artifactId `app-server`;
+  - [ ] 2.1.7 an unknown `kind` string gets no name.
+- [ ] 2.2 Implement `runner/.../DmsLicenseNaming.kt`.
+- [ ] 2.3 Confirm the tests pass.
+
+## 3. Reproducible repackaging (Decisions 1, 5)
+
+- [ ] 3.1 Failing tests for `LicensePackage`:
+  - [ ] 3.1.1 each Maven or image folder becomes `<artifactId>-<version>-<classifier>.zip`, any other `<folder>.zip`, its files at the root, in the service's order;
+  - [ ] 3.1.2 `NOT-CHECKED.txt` is kept at the top;
+  - [ ] 3.1.3 the HTML is at the top of the outer zip and in no inner zip;
+  - [ ] 3.1.4 the same folder content gives the same inner bytes on two calls;
+  - [ ] 3.1.5 a zip with no folder gives an outer zip with no inner zip;
+  - [ ] 3.1.6 an entry path with `..` or a leading `/` is rejected.
+- [ ] 3.2 Implement `runner/.../LicensePackage.kt`.
+- [ ] 3.3 Confirm the tests pass.
+
+## 4. The readable report (Decision 6)
+
+- [ ] 4.1 Failing tests for `LicensesXmlReader`:
+  - [ ] 4.1.1 reads group, artifact, version and license names from the service's `licenses.xml` (fixture from a real report);
+  - [ ] 4.1.2 a library with no license (the plugin's comment) reads as no license;
+  - [ ] 4.1.3 a document with a DTD or an external entity is refused.
+- [ ] 4.2 Failing tests for `LicenseReportHtml`:
+  - [ ] 4.2.1 a DONE FULL report shows trust, counts, violations, disagreements, exceptions, missing texts and each file's libraries;
+  - [ ] 4.2.2 a DONE CHECK report shows no per-file tables;
+  - [ ] 4.2.3 EXCLUDED shows the reason; FAILED shows the error;
+  - [ ] 4.2.4 every value is escaped: a license named `<script>` gives no script element;
+  - [ ] 4.2.5 the page has no `<script` and no `src=`/`href=` to another file.
+- [ ] 4.3 Implement `runner/.../LicensesXmlReader.kt`, `runner/.../LicenseReportHtml.kt`.
+- [ ] 4.4 Confirm the tests pass.
+
+## 5. Writing the output (Decision 7)
+
+- [ ] 5.1 Failing tests for `LicenseRunnerCommand` output, with a fake client:
+  - [ ] 5.1.1 DONE FULL writes the JSON, the HTML, the new zip and `dms/` with the worked example's manifest;
+  - [ ] 5.1.2 DONE CHECK writes the JSON and the HTML, no zip, no `dms/`;
+  - [ ] 5.1.3 EXCLUDED and FAILED write the JSON and the HTML, no `dms/`;
+  - [ ] 5.1.4 service unavailable writes nothing, and an earlier `dms/` and HTML are removed;
+  - [ ] 5.1.5 a clash gives both files group classifiers in the manifest;
+  - [ ] 5.1.6 the exit code is the same as before for every outcome.
+- [ ] 5.2 Implement in `LicenseRunnerCommand.write` and `removePreviousOutput`.
+- [ ] 5.3 Confirm `:license-runner` tests pass.
+
+## 6. Publish metarunner (Decision 8)
+
+- [ ] 6.1 `runner/metarunners/PublishLicenseFilesToDMS.xml`: parameters `COMPONENT_NAME`, `BUILD_VERSION`, `LICENSE_OUTPUT_DIR`, `DMS_PUBLISH_VALIDATION_LOG_FILE`; one command-line step; fails only when an upload fails.
+- [ ] 6.2 Run the step's script locally against a stub `mvn`:
+  - [ ] 6.2.1 no `dms/`: one warning, exit 0;
+  - [ ] 6.2.2 an empty manifest: one warning, exit 0;
+  - [ ] 6.2.3 three lines, the second's `mvn` fails: three calls, one build problem naming the second, exit 1;
+  - [ ] 6.2.3a three lines, all succeed: three calls, exit 0;
+  - [ ] 6.2.4 the coordinates passed: `file:///<abs>/dms/<file>?artifactId=<a>&classifier=<c>`, and no `classifier` for `-`.
+- [ ] 6.3 `zipMetarunners` packs both metarunners: check `metarunners.zip`.
+
+## 7. Docs and template proposal
+
+- [ ] 7.1 `docs/`: the user guide from the base branch gains the package layout, the DMS naming rule and where the HTML is.
+- [ ] 7.2 The TeamCity proposal in `design.md` is checked against the templates once more before handing over.
+
+## 8. Finalization
+
+- [ ] 8.1 `./gradlew build` and `./gradlew qualityCheck` green.
+- [ ] 8.2 The download endpoint and `LicenseFilesZip` are unchanged (diff check).
+- [ ] 8.3 `runner` still depends on `client` only.
+- [ ] 8.4 Every risk in `design.md` is still stated.
