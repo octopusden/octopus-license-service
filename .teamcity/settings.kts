@@ -161,6 +161,10 @@ object DeployToOkdProd : BuildType({
         param("DEPLOYMENT_ENVIRONMENT", "production")
         param("BUILD_NUMBER", "${DeployToOkdQa.depParamRefs.buildNumber}")
         text("OKD_SA_TOKEN", "%OKD_SA_PROD_TOKEN%", display = ParameterDisplay.HIDDEN, allowEmpty = true)
+        // Empty until the page exists: the publish step then only warns.
+        param("env.WIKI_URL", "")
+        param("env.WIKI_PAGE_ID", "")
+        password("env.WIKI_TOKEN", "", display = ParameterDisplay.HIDDEN)
     }
 
     steps {
@@ -184,6 +188,13 @@ object DeployToOkdProd : BuildType({
                 "file://%teamcity.build.checkoutDir%/license-runner-%BUILD_NUMBER%-metarunners.zip",
             )
             param("TEAMCITY_PROJECT_ID", "%RELEASE_MANAGEMENT_ROOT_PROJECT_ID%")
+        }
+        step {
+            name = "Publish User Guide"
+            id = "Publish_User_Guide"
+            type = "simpleRunner"
+            param("script.content", "VERSION=%BUILD_NUMBER% python3 .teamcity/scripts/publish-user-guide.py")
+            param("use.custom.script", "true")
         }
     }
 
