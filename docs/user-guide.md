@@ -1,20 +1,20 @@
-# Third-party licenses: user guide
+# Third-Party Licenses: User Guide
 
 ## TL;DR
 
 The license service lists the **third-party libraries in every component version you ship**, judges each library's license against the license registry, and writes the license files for the delivery. 
 
-A step in the TeamCity **Build, RC, Release Checklist and Release** templates runs it, so **you don't set anything up**. Build runs a quick check; RC and later produce the license files and **fail the build on a license that is not allowed**. When a build fails, the log line tells you which library and why, and [When the check fails](#when-the-check-fails) says what to do.
+A step in the TeamCity **Build, RC, Release Checklist and Release** templates runs it, so **you don't set anything up**. Build runs a quick check; RC and later produce the license files and **fail the build on a license that is not allowed**. When a build fails, the log line tells you which library and why, and [When the Check Fails](#when-the-check-fails) says what to do.
 
-- [Why it replaces the license plugins](#why-it-replaces-the-license-plugins)
-- [Where the check runs](#where-the-check-runs): the four stages and what fails a build
-- [How the license list is built](#how-the-license-list-is-built): sources, verdicts and trust levels
-- [Reading the result](#reading-the-result): the readable report, the build log, the artifacts, DMS
-- [When the check fails](#when-the-check-fails): each failure and its fix
-- [What is skipped](#what-is-skipped): components the service leaves out
-- [Known gaps](#known-gaps)
+- [Why It Replaces the License Plugins](#why-it-replaces-the-license-plugins)
+- [Where the Check Runs](#where-the-check-runs): the four stages and what fails a build
+- [How the License List Is Built](#how-the-license-list-is-built): sources, verdicts and trust levels
+- [Reading the Result](#reading-the-result): the readable report, the build log, the artifacts, DMS
+- [When the Check Fails](#when-the-check-fails): each failure and its fix
+- [What Is Skipped](#what-is-skipped): components the service leaves out
+- [Known Gaps](#known-gaps)
 
-## Why it replaces the license plugins
+## Why It Replaces the License Plugins
 
 The license Maven and Gradle plugins only covered part of what we ship. The service covers **every component that publishes to Artifactory**, with nothing for you to configure.
 
@@ -24,9 +24,9 @@ The license Maven and Gradle plugins only covered part of what we ship. The serv
 | Setup | Each component owner has to add and configure the plugin | Nothing to set up |
 | Build systems | Maven and Gradle only | Anything published to Artifactory: Maven, Gradle, docker images, npm, Go and more |
 
-The plugins will be removed from the components that still use them in a separate change soon. **WHISKEY components keep the plugins**, see [What is skipped](#what-is-skipped).
+The plugins will be removed from the components that still use them in a separate change soon. **WHISKEY components keep the plugins**, see [What Is Skipped](#what-is-skipped).
 
-## Where the check runs
+## Where the Check Runs
 
 | Stage | What runs | Can it fail the build? |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ Every stage prints the result in the build log. RC, Release Checklist and Releas
 
 A missing license text is printed as a warning and never fails the build.
 
-## How the license list is built
+## How the License List Is Built
 
 **You build, you publish to Artifactory, and the service reads what you published.** It never looks at your source code or your build machine.
 
@@ -58,7 +58,7 @@ For each published file, the service then writes the license files: `THIRD-PARTY
 | `UNKNOWN` | No source knows the library's license. |
 | `UNIDENTIFIED` | A file was found, but nobody could name the library it is. |
 
-### Trust levels
+### Trust Levels
 
 The trust level says **whether the library list is complete**. It never fails a build by itself.
 
@@ -84,11 +84,11 @@ Each level below `HIGH` comes with reasons, and each reason says how to fix it. 
 | Some files couldn't be identified | 10% or more of the outside files were recognised only by checksum | Review those files and add registry overrides for the ones that matter, or fix how you build; **consult the F1/RDPA team** |
 | No build record | Xray scanned the file, but no build was found for it | Publish build-info for the build, or set its `build.name` and `build.number` properties |
 
-## Reading the result
+## Reading the Result
 
 **Open `license-report.html`.** It is the readable report, one page per component version, and the first place to look.
 
-### The readable report
+### The Readable Report
 
 `license-report.html` is a single page you can open in any browser. It shows:
 
@@ -100,7 +100,7 @@ Each level below `HIGH` comes with reasons, and each reason says how to fix it. 
 
 An excluded or failed report gets a short page that says why.
 
-### In the build log
+### In the Build Log
 
 The step prints the result: the trust level, the library counts, and one `WARNING:` line for every library that isn't allowed.
 
@@ -108,7 +108,7 @@ The step prints the result: the trust level, the library counts, and one `WARNIN
 - Lines starting with `ERROR: License check fails the build:` say **why the build failed**.
 - A violation marked `(preliminary: Xray has not scanned these files yet)` comes from a quick check and never fails a build.
 
-### In the build artifacts
+### In the Build Artifacts
 
 The step writes its output to the `license-report` folder:
 
@@ -134,18 +134,18 @@ Release Checklist and Release **publish the license files to DMS**, next to the 
 
 The Delivery Portal will include the license files in the delivered distribution; that part is not live yet.
 
-## When the check fails
+## When the Check Fails
 
 RC, Release Checklist and Release fail on a **license that is not allowed**, and when **nothing could be checked**, so nothing ships unchecked.
 
 | What you see | What it means | What to do |
 | --- | --- | --- |
 | `... is NOT_ALLOWED (...)` | A library's license is not allowed | **Replace the library**, or ask for an exception in the license registry if its use is acceptable |
-| `no released file could be read (trust NONE)` | The service found nothing it could check for this version | Fix the reason printed above it, usually the build name or the registered coordinates (see [Trust levels](#trust-levels)) |
+| `no released file could be read (trust NONE)` | The service found nothing it could check for this version | Fix the reason printed above it, usually the build name or the registered coordinates (see [Trust Levels](#trust-levels)) |
 | `License service unavailable for ...` | The service could not be reached, was busy, or the report timed out | **Rerun the build, and report the problem to the F1/RDPA team.** At Build this never fails |
 | `License report for ... FAILED: ...` | Artifactory or Xray could not be read | **Rerun the build, and report the problem to the F1/RDPA team** |
 
-## What is skipped
+## What Is Skipped
 
 Some components are out of scope. For them the step prints `License report for <component>:<version> skipped: <reason>`, and **the build passes**. The first rule that matches wins:
 
@@ -158,7 +158,7 @@ Some components are out of scope. For them the step prints `License report for <
 | `Documentation component` | The component id starts with `doc_` or `doc-` |
 | A reason from the service's configuration | The component is listed in the service's configured exclusions, such as document formats that ship no code |
 
-## Known gaps
+## Known Gaps
 
 - **Only files published to Artifactory are checked.** Anything delivered another way isn't analysed.
 - **C/C++ and mobile apps (iOS, Dart)** are mostly invisible to Xray. Without an SBOM from the build the list stays incomplete, and the trust level says so.
