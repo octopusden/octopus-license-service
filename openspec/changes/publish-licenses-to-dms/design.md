@@ -37,23 +37,18 @@ license-report/
     acme-api-2.4.0-licenses-docker.zip
     acme-tools-2.4.0-licenses-jar.zip
   dms/
-    dms-artifacts.txt
-    license-report.html
     acme-server-2.4.0-licenses-zip.zip
     acme-server-2.4.0-licenses-tar_gz-linux.zip
     acme-api-2.4.0-licenses-docker.zip
 ```
 
-`dms-artifacts.txt`:
+The runner prints, with `<dms>` the absolute `file:` URI of `license-report/dms/`:
 
 ```
-compliance-artifacts acme-server-2.4.0-licenses-zip.zip acme-server licenses-zip
-compliance-artifacts acme-server-2.4.0-licenses-tar_gz-linux.zip acme-server licenses-tar_gz-linux
-compliance-artifacts acme-api-2.4.0-licenses-docker.zip acme-api licenses-docker
-report license-report.html license-report -
+##teamcity[setParameter name='DMS_LICENSES_ARTIFACTS_COORDINATES' value='<dms>/acme-server-2.4.0-licenses-zip.zip?artifactId=acme-server&classifier=licenses-zip,<dms>/acme-server-2.4.0-licenses-tar_gz-linux.zip?artifactId=acme-server&classifier=licenses-tar_gz-linux,<dms>/acme-api-2.4.0-licenses-docker.zip?artifactId=acme-api&classifier=licenses-docker']
 ```
 
-`acme-tools` has no DMS line: the registry does not declare it, so DMS has no distribution artifact to attach it to.
+`acme-tools` has no coordinate: the registry does not declare it, so DMS has no distribution artifact to attach it to.
 
 ## Goals / Non-Goals
 
@@ -116,39 +111,38 @@ report license-report.html license-report -
 
 ### 7. `dms/` is written loose, and the outer zip is not uploaded
 
-- The publish step reads files, never unpacks: no `unzip` needed on the agent.
-- `dms-artifacts.txt`: one line per upload, `<type> <file> <artifactId> <classifier or ->`, space-separated. Every field is from `[A-Za-z0-9_.-]`, so the shell needs no quoting rules.
-- No `dms/` directory when the report is not DONE in FULL mode. An empty manifest when no declared file has a folder.
+- `UploadArtifactsToDMS` uploads files, never unpacks, so the declared license zips are written loose in `dms/`.
+- No `dms/` directory when the report is not DONE in FULL mode, or when no declared file has a folder.
 - `removePreviousOutput` also removes `dms/` and `license-report.html`, so a reused directory never publishes an earlier run.
 
-### 8. The publish metarunner fails only on a failed upload
+### 8. The runner hands DMS coordinates to the build; DMS's own metarunner uploads
 
-- `PublishLicenseFilesToDMS.xml`, a command-line step:
-  - no manifest, or an empty one: one warning, exit 0;
-  - per line: `mvn` with `maven-dms-plugin:%DMS_CLIENT_VERSION%:upload-artifacts`, `%DMS_STANDARD_PARAMETERS%`, `-Dtype`, `-Dartifacts.coordinates=file:///…?artifactId=…[&classifier=…]`, `-DvalidationLog`;
-  - a non-zero exit is a `##teamcity[buildProblem …]` naming the file, and the loop goes on;
-  - exit 1 when any upload failed, after the last line.
-- Before uploading, it reads `%DMS_SERVICE_URL%/rest/api/3/components/<component>/versions` with the publisher's token, or user and password without one:
-  - this version `published: true`: one warning, nothing uploaded, exit 0;
-  - the call fails: one warning, and the uploads go ahead as before;
-  - the credentials go to `curl` on stdin, so they stay out of the agent's process list.
-- Why skip everything once published: a published version is the delivered record. DMS would reject changed license zips, while it would still take a new `report`, so the report would stop matching the zips. A real correction goes through unpublish, rerun, publish.
-- Uses the DMS metarunner's own `env.BUILD_ENV/MAVEN/%DMS_MAVEN_VERSION%` and `env.BUILD_ENV/JDK/%DMS_JDK_VERSION%`, so it runs wherever DMS uploads run today.
-- One call per file: one bad file does not stop the others, and the log names every failed one.
-- Rejected: the DMS `UploadArtifactsToDMS` metarunner. It takes one coordinate list per step, so the manifest would have to become TeamCity parameters, and it fails on a missing file where this step needs to pass with a warning.
+- After writing `dms/`, the runner prints `##teamcity[setParameter name='DMS_LICENSES_ARTIFACTS_COORDINATES' value='…']`.
+  - Each coordinate is `<file URI>?artifactId=<a>&classifier=<c>`, comma separated: the `file:` form `upload-artifacts` parses with `URI.create`.
+  - The URI comes from `Path.toUri()`, so spaces and Windows drive letters are encoded the way the plugin expects.
+  - The value is escaped for TeamCity (`|`, `'`, `[`, `]`, line breaks) by `TeamCityMessage`.
+- Nothing to publish prints nothing. The template's empty default stays, and `upload-artifacts` with no coordinates does nothing and passes.
+- The templates upload with `UploadArtifactsToDMS`, `ARTIFACT_TYPE=compliance-artifacts`. It reads each file from the agent's disk and sends it to DMS, which stores it; nothing goes to Artifactory first.
+  - The plugin builds every target before it uploads anything, so a missing file fails the step with nothing uploaded.
+  - A failed upload fails the step.
+- A published version is skipped by `skipIfPublished=true` on the upload step (`SKIP_IF_PUBLISHED` on the metarunner, a separate change in octopus-dms-service). A published version is the delivered record; a correction goes through unpublish, rerun, publish.
+  - `failOnAlreadyExists` can't do it: `false` still fails on a published version with changed zips, and `true` fails the release's re-upload of what the checklist uploaded.
+- Only `compliance-artifacts` go to DMS. The HTML is not uploaded: as a `report` it would stay replaceable after publishing while the zips are not, so the two could stop matching.
+- Rejected: our own publish metarunner reading a manifest with a shell loop. It duplicated what `UploadArtifactsToDMS` does.
 
 ## TeamCity template proposal (applied by hand)
 
 Both templates already inherit `env.LICENSE_SERVICE_URL`. Neither defines `env.LICENSE_RUNNER_JAVA_HOME`; set it on the templates' project to `%env.JDK_25_0_x64%` (or the agent's JDK 25 variable).
+
+On both templates, add the parameter `DMS_LICENSES_ARTIFACTS_COORDINATES` with an empty value, so the upload step's reference resolves when the runner sets nothing.
 
 **`CdReleaeChecklistValidation`**, after `Upload_CRN_HTML_to_DMS`:
 
 1. `Generate_License_Files`, metarunner `Generate License Files`
    - `COMPONENT_NAME=%COMPONENT_NAME%`, `BUILD_VERSION=%BUILD_VERSION%`, `LICENSE_OUTPUT_DIR=license-report`, `LICENSE_RUNNER_ARGS=--fail-on-not-allowed`
    - condition: `RELENG_SKIP=false`, `DISTRIBUTION_EXPLICIT=true`, `DISTRIBUTION_EXTERNAL=true`
-2. `Publish_License_Files_to_DMS`, metarunner `Publish License Files to DMS`
-   - `COMPONENT_NAME=%COMPONENT_NAME%`, `BUILD_VERSION=%BUILD_VERSION%` (the values the template's other DMS uploads pass), `LICENSE_OUTPUT_DIR=license-report`, `DMS_PUBLISH_VALIDATION_LOG_FILE=%DMS_PUBLISH_VALIDATION_LOG_FILE%`
-   - reads `DMS_CLIENT_VERSION`, `DMS_STANDARD_PARAMETERS`, `DMS_JVM_OPTS`, `DMS_JDK_VERSION` and `DMS_MAVEN_VERSION`, which both templates already inherit (checked 2026-12-15: client 2.1.5, Maven 3.6.0, JDK 1.8)
+2. `Upload_License_Files_to_DMS`, metarunner `UploadArtifactsToDMS` (octopus-dms-service)
+   - `COMPONENT_NAME=%COMPONENT_NAME%`, `BUILD_VERSION=%BUILD_VERSION%`, `ARTIFACT_TYPE=compliance-artifacts`, `ARTIFACTS_COORDINATES=%DMS_LICENSES_ARTIFACTS_COORDINATES%`, `DMS_PUBLISH_VALIDATION_LOG_FILE=%DMS_PUBLISH_VALIDATION_LOG_FILE%`, `SKIP_IF_PUBLISHED=true` once the DMS client that has it is released
    - condition: as step 1, plus `DISTRIBUTION_DEPLOY_DISABLED=false`
 3. Add `license-report => license-report` to `ARTIFACT_PATH`.
 
@@ -157,10 +151,10 @@ The version is not published yet at the checklist, so this upload overwrites any
 **`CDRelease`**, after `Upload_doc_to_DMS` / `RUNNER_1657` and before `Publish_Status_in_DMS`:
 
 1. `Generate_License_Files`, as above.
-2. `Publish_License_Files_to_DMS`, as above.
+2. `Upload_License_Files_to_DMS`, as above.
 3. The same `ARTIFACT_PATH` line.
 
-Before `Publish_Status_in_DMS`, the release's upload replaces the checklist's. After it, a rerun (for example to update the release notes) uploads nothing and keeps the license files and report of the first release (Decision 8).
+Before `Publish_Status_in_DMS`, the release's upload replaces the checklist's. After it, a rerun (for example to update the release notes) uploads nothing and keeps the license files of the first release (Decision 8).
 
 ## Out of Scope
 
@@ -172,10 +166,10 @@ Before `Publish_Status_in_DMS`, the release's upload replaces the checklist's. A
 - **The portal must follow the naming rule.** It is a convention, not a link DMS stores. Mitigation: one rule, in the spec, with the proposal's table as its test.
 - **A change in the registry's GAV between checklist and release** leaves the checklist's license zip in DMS under the old name. It is not published yet, so a release manager can delete it; the release uploads the right one.
 - **A rerun after publishing keeps the first release's license files**, even when Xray or the registry has changed since. Accepted: a published version is the delivered record; a correction goes through unpublish, rerun, publish.
-- **The published check needs the versions endpoint.** When it can't be read, the step uploads as before: a version that turns out to be published rejects changed license zips and fails the step, which is the safe side.
+- **The published skip needs a DMS client release.** Until the templates run a `DMS_CLIENT_VERSION` with `skipIfPublished`, a rerun of a published release passes when the license zips are unchanged (Decision 5) and fails when they changed.
 - **Not every declared file gets a license zip.** In the 2026-12-14 run, 260 of 275 declared files of explicit external components had one. The rest:
   - 12 are old releases whose file is no longer in Artifactory. A release validates its distribution first, so a new release has the file.
   - 1 is a `file:///` share path (`FILE_SHARE`), with no artifactId to match.
   - 1 is a config `yaml` with no libraries, so the service makes no folder for it.
   - 1 is a plain `zip` that the service resolved to a file of another classifier. That is a service bug, separate from this change.
-- **Agent tools:** the metarunner needs `bash` and the DMS Maven and JDK paths. It uses the same ones as the DMS upload steps, so an agent that can publish a release has them.
+- **Same agent, same build:** the coordinates are paths on the agent that ran the runner, so the upload step must follow it in the same build. Both templates run their steps in one build on one agent.

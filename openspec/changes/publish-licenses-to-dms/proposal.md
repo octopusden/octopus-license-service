@@ -24,10 +24,8 @@ The release templates do not run the license runner, and publish nothing to DMS.
   - `NOT-CHECKED.txt`, when the service wrote one;
   - one zip per released file that has a folder, its files at the root. A Maven file or image is named `<artifactId>-<version>-<classifier>.zip` after its DMS name (`acme-server-2.4.0-licenses-zip.zip`); any other file is `<folder>.zip`.
 - The inner zips are byte-identical for the same content: fixed entry times, entries in the service's order.
-- The runner also writes `dms/` next to the zip, for the publishing step:
-  - one license zip per released file the registry declares as a Maven artifact or docker image;
-  - the HTML report;
-  - `dms-artifacts.txt`, one line per file to upload, with its DMS type, artifactId and classifier.
+- The runner also writes `dms/` next to the zip: one license zip per released file the registry declares as a Maven artifact or docker image.
+- It hands their DMS coordinates to the build as the TeamCity parameter `DMS_LICENSES_ARTIFACTS_COORDINATES`, with `##teamcity[setParameter]`: `file:` URIs with `artifactId` and `classifier`, comma separated, the format `UploadArtifactsToDMS` takes.
 
 **Part C: the naming the Delivery Portal matches on**
 
@@ -42,8 +40,8 @@ The release templates do not run the license runner, and publish nothing to DMS.
 - Any character outside `[A-Za-z0-9_-]` becomes `_`, because DMS accepts no other.
 - An image path such as `octopusden/app/app-server:1.2` gives artifactId `app-server`, the last segment.
 - Two files that would get the same artifactId and classifier (same name, different group or image path) each get their group added to the classifier: `com.a:app:zip` gets `licenses-zip-com_a`, and `team/app:1` gets `licenses-docker-team`. The portal looks for the plain classifier first, then the one with the distribution's group. No component in the 2026-12-14 run has such a clash.
-- The HTML report goes to DMS as `report`, artifactId `license-report`.
-- Once the version is published in DMS, the publish step uploads nothing and warns: a rerun keeps the license files and report of the first release, so the two always match.
+- Only the license zips go to DMS. The HTML report stays in the build's artifacts and in the outer zip.
+- Once the version is published in DMS, the upload step uploads nothing and warns, through `skipIfPublished` on `upload-artifacts` (a separate change in octopus-dms-service). A rerun keeps the license files of the first release.
 
 **Part D: the readable report**
 
@@ -54,9 +52,9 @@ The release templates do not run the license runner, and publish nothing to DMS.
 
 **Part E: publishing to DMS**
 
-- New metarunner `Publish License Files to DMS` in `runner/metarunners`. It uploads each line of `dms-artifacts.txt` through `maven-dms-plugin:upload-artifacts`, one call per file.
-- Nothing to publish is a warning and the step passes: no `dms/` directory (excluded, failed, service down, CHECK) or an empty manifest.
-- A failed upload fails the step, after it has tried every other line, so the log lists every failure. In `CDRelease` that stops `Publish_Status_in_DMS`, as a failed distribution upload does today.
+- The templates upload with DMS's own `UploadArtifactsToDMS` metarunner: `ARTIFACT_TYPE=compliance-artifacts`, `ARTIFACTS_COORDINATES=%DMS_LICENSES_ARTIFACTS_COORDINATES%`.
+- Nothing to publish (excluded, failed, service down, CHECK, no declared file read) leaves the parameter empty. The plugin then logs "Artifacts coordinates are not set. Do nothing" and the step passes.
+- A failed upload fails the step. In `CDRelease` that stops `Publish_Status_in_DMS`, as a failed distribution upload does today.
 - The template changes are a written proposal in `design.md`. They are applied by hand.
 
 ## Affected areas
@@ -64,7 +62,8 @@ The release templates do not run the license runner, and publish nothing to DMS.
 - `core`: `LicenseReportSummary.releasedFiles`, new `ReleasedFileSummary`. Additive; older clients ignore it.
 - `server`: `SummaryMapper` fills `releasedFiles`.
 - `runner`: the zip's layout changes. **Behavior change** for anyone reading `<component>-<version>-licenses.zip` from a build: folders become inner zips. No consumer reads it today.
-- `runner/metarunners`: new `PublishLicenseFilesToDMS.xml`. `LicenseRunner.xml` is unchanged.
+- `runner/metarunners`: unchanged. Publishing uses DMS's `UploadArtifactsToDMS`.
+- octopus-dms-service: `skipIfPublished` on `upload-artifacts` and `SKIP_IF_PUBLISHED` on `UploadArtifactsToDMS`, in its own change. The templates need a DMS client release that has it.
 - TeamCity templates `CDRelease` and `CdReleaeChecklistValidation`: new steps, per the proposal in `design.md`.
 
 ## Out of scope
@@ -73,6 +72,7 @@ The release templates do not run the license runner, and publish nothing to DMS.
 - DEB and RPM distributions: the service does not read the registry's `deb` and `rpm` fields, so it has no license files for them.
 - Files the service finds through Maven artifact patterns or the docker build but the registry does not declare: DMS does not publish them, so their license zip stays in the build's zip only.
 - The Delivery Portal mapping: its own change, matching on the naming in Part C.
+- Uploading the HTML report to DMS: the license zips are the compliance record, and a `report` would stay replaceable after publishing while the zips are not.
 - Changing what the service selects to scan.
 
 ## Rollout note

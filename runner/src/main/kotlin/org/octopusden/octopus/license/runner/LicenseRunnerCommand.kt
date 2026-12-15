@@ -106,7 +106,7 @@ class LicenseRunnerCommand : CliktCommand(name = "license-runner") {
         val packaged = LicensePackage.build(files, version, releasedFiles, html)
         Files.write(outputDir.resolve("$component-$version$ZIP_SUFFIX"), packaged.zip)
         if (report.status == LicenseReportStatus.DONE && report.mode == LicenseReportMode.FULL && report.summary != null) {
-            writeDms(packaged, releasedFiles.filter { it.declared }.map { it.entry }.toSet(), html)
+            publishCoordinates(packaged, releasedFiles.filter { it.declared }.map { it.entry }.toSet())
         }
     }
 
@@ -122,22 +122,26 @@ class LicenseRunnerCommand : CliktCommand(name = "license-runner") {
         }
     }
 
-    /** Only declared files go to DMS: those are the distribution artifacts the portal matches on (publish design, D3). */
-    private fun writeDms(
+    /**
+     * Writes the declared files' license zips to `dms/` and hands their DMS coordinates to the build
+     * as [DMS_COORDINATES_PARAMETER], for the `UploadArtifactsToDMS` step. Only declared files go to
+     * DMS: those are the distribution artifacts the portal matches on (publish design, D3). With
+     * none, the parameter is left unset and the upload step does nothing.
+     */
+    private fun publishCoordinates(
         packaged: PackagedLicenses,
         declared: Set<String>,
-        html: ByteArray,
     ) {
-        val dms = Files.createDirectories(outputDir.resolve(DMS_DIR))
-        val lines =
-            packaged.innerZips.mapNotNull { inner ->
-                val name = inner.dmsName?.takeIf { inner.entry in declared } ?: return@mapNotNull null
-                Files.write(dms.resolve(inner.name), inner.bytes)
-                "$COMPLIANCE_TYPE ${inner.name} ${name.artifactId} ${name.classifier}"
+        val toPublish = packaged.innerZips.filter { it.dmsName != null && it.entry in declared }
+        if (toPublish.isEmpty()) return
+        val dms = Files.createDirectories(outputDir.resolve(DMS_DIR)).toRealPath()
+        val coordinates =
+            toPublish.map { inner ->
+                val name = requireNotNull(inner.dmsName)
+                val file = Files.write(dms.resolve(inner.name), inner.bytes)
+                "${file.toUri()}?artifactId=${name.artifactId}&classifier=${name.classifier}"
             }
-        Files.write(dms.resolve(LicensePackage.HTML_FILE), html)
-        val reportLine = "$REPORT_TYPE ${LicensePackage.HTML_FILE} $REPORT_ARTIFACT_ID $NO_CLASSIFIER"
-        Files.write(dms.resolve(MANIFEST_FILE), lines + reportLine)
+        echo(TeamCityMessage.setParameter(DMS_COORDINATES_PARAMETER, coordinates.joinToString(",")))
     }
 
     companion object {
@@ -153,11 +157,7 @@ class LicenseRunnerCommand : CliktCommand(name = "license-runner") {
         private const val REPORT_FILE = "license-report.json"
         private const val ZIP_SUFFIX = "-licenses.zip"
         private const val DMS_DIR = "dms"
-        private const val MANIFEST_FILE = "dms-artifacts.txt"
-        private const val COMPLIANCE_TYPE = "compliance-artifacts"
-        private const val REPORT_TYPE = "report"
-        private const val REPORT_ARTIFACT_ID = "license-report"
-        private const val NO_CLASSIFIER = "-"
+        const val DMS_COORDINATES_PARAMETER = "DMS_LICENSES_ARTIFACTS_COORDINATES"
 
         private val jsonMapper: JsonMapper = JsonMapper
             .builder()

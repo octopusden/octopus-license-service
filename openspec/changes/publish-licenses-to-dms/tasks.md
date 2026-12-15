@@ -17,7 +17,7 @@
   - [x] 2.1.2 a character outside `[A-Za-z0-9_-]` becomes `_`, in artifactId and classifier;
   - [x] 2.1.3 an image with a registry host and port (`docker.example.com:5000/team/app:1.2`) gets artifactId `app`;
   - [x] 2.1.4 an image with no tag;
-  - [x] 2.1.5 a `FILE_SHARE` gets no name; an undeclared Maven file gets a name but no manifest line;
+  - [x] 2.1.5 a `FILE_SHARE` gets no name; an undeclared Maven file gets a name but no DMS coordinate;
   - [x] 2.1.6 two Maven files with the same pair and different groups get `-<group>` classifiers; two images with the same name and different paths get `-<path>` classifiers; a third file without a clash keeps its plain name;
   - [x] 2.1.6a an image with a longer path (`octopusden/app/app-server:1.2`) gets artifactId `app-server`;
   - [x] 2.1.7 an unknown `kind` string gets no name.
@@ -57,40 +57,35 @@
 ## 5. Writing the output (Decision 7)
 
 - [x] 5.1 Failing tests for `LicenseRunnerCommand` output, with a fake client:
-  - [x] 5.1.1 DONE FULL writes the JSON, the HTML, the new zip and `dms/` with the worked example's manifest;
+  - [x] 5.1.1 DONE FULL writes the JSON, the HTML, the new zip and `dms/` with the worked example's declared zips;
   - [x] 5.1.2 DONE CHECK writes the JSON and the HTML, no zip, no `dms/`;
   - [x] 5.1.3 EXCLUDED and FAILED write the JSON and the HTML, no `dms/`;
   - [x] 5.1.4 service unavailable writes nothing, and an earlier `dms/` and HTML are removed;
-  - [x] 5.1.5 a clash gives both files group classifiers in the manifest;
+  - [x] 5.1.5 a clash gives both files group classifiers in their DMS names;
   - [x] 5.1.6 the exit code is the same as before for every outcome.
 - [x] 5.2 Implement in `LicenseRunnerCommand.write` and `removePreviousOutput`.
 - [x] 5.3 Confirm `:license-runner` tests pass. 122 green, 0 failed; 5.1.6 is held by the existing exit-code tests, unchanged and green. Tests use a local HTTP server, not a fake client, like the existing ones.
   - [x] 5.3a (added on review) the HTML's per-file tables come from each folder's `licenses.xml`; one that does not parse is a warning and that file's table is left out, the run carries on.
 
-## 6. Publish metarunner (Decision 8)
+## 6. Publishing (Decision 8)
 
-- [x] 6.1 `runner/metarunners/PublishLicenseFilesToDMS.xml`: parameters `COMPONENT_NAME`, `BUILD_VERSION`, `LICENSE_OUTPUT_DIR`, `DMS_PUBLISH_VALIDATION_LOG_FILE`; one command-line step; fails only when an upload fails.
-- [x] 6.2 Run the step's script locally against a stub `mvn`:
-  - [x] 6.2.1 no `dms/`: one warning, exit 0;
-  - [x] 6.2.2 an empty manifest: one warning, exit 0;
-  - [x] 6.2.3 three lines, the second's `mvn` fails: three calls, one build problem naming the second, exit 1;
-  - [x] 6.2.3a three lines, all succeed: three calls, exit 0;
-  - [x] 6.2.4 the coordinates passed: `file:///<abs>/dms/<file>?artifactId=<a>&classifier=<c>`, and no `classifier` for `-`.
-- [x] 6.3 `zipMetarunners` packs both metarunners: check `metarunners.zip`. Both are in it; the publish one byte for byte, `LicenseRunner.xml` with its tokens filled in.
-  - [x] 6.3a (added on review) `zipMetarunners` expanded every file as a Groovy template, which breaks on the shell's `$`; it now expands only `LicenseRunner.xml`.
-  - [x] 6.2.5 (added on review) the script check is a JUnit test, `PublishLicenseFilesToDmsTest`: it reads the script out of the XML, fills in the parameters as TeamCity would, and runs it with `bash` against a stub `mvn`. 4 green.
-  - [x] 6.2.5a (added on review) a published version uploads nothing: before uploading, the step reads the component's versions from DMS and skips with a warning when this one is `published`. A failed status check warns and uploads as before. Tested with a stub `curl`: published (no uploads), another version published (all uploads), the check failing (warning, all uploads), token and user/password credentials. `PublishLicenseFilesToDmsTest` 8 green.
+- [x] 6.1 (changed on review) the runner sets `DMS_LICENSES_ARTIFACTS_COORDINATES` with `##teamcity[setParameter]`, and the templates upload with DMS's `UploadArtifactsToDMS`. The first version had its own `PublishLicenseFilesToDMS` metarunner, a shell loop over a `dms-artifacts.txt` manifest; it is removed with its test, and `zipMetarunners` is back to its original form.
+  - [x] 6.1.1 `TeamCityMessage.setParameter` escapes `| ' [ ]` and line breaks: `TeamCityMessageTest` 2 green.
+  - [x] 6.1.2 DONE FULL prints the parameter with each declared zip's `file:` URI, `artifactId` and `classifier`; a clash gives both their group classifiers.
+  - [x] 6.1.3 no declared file read, CHECK, EXCLUDED and FAILED print no parameter.
+- [x] 6.2 (changed on review) the HTML report is not uploaded to DMS. The license zips are the compliance record; the HTML stays in the build's artifacts and the outer zip.
+- [x] 6.3 (changed on review) a published version is skipped by `skipIfPublished` on `upload-artifacts`, a separate change in octopus-dms-service. `failOnAlreadyExists` can't express it. The step's own `curl` check is removed with the metarunner.
 
 ## 7. Docs and template proposal
 
 - [x] 7.1 `docs/`: the user guide gains the package layout, the DMS naming rule and where the HTML is. Written in the user guide's own change, which adds `docs/user-guide.md`; this branch does not touch it.
-- [x] 7.2 The TeamCity proposal in `design.md` is checked against the templates once more before handing over. Both templates inherit every `DMS_*` parameter the step reads; the publish step's `COMPONENT_NAME` and `BUILD_VERSION` were missing from the proposal and are added.
+- [x] 7.2 The TeamCity proposal in `design.md` is checked against the templates once more before handing over. Both templates inherit every `DMS_*` parameter `UploadArtifactsToDMS` reads.
 
 ## 8. Finalization
 
-- [x] 8.1 `./gradlew build` and `./gradlew qualityCheck` green: client 11, server 147, runner 130 tests, none skipped or failed.
+- [x] 8.1 `./gradlew build` and `./gradlew qualityCheck` green: client 11, server 147, runner 125 tests, none skipped or failed.
 - [x] 8.2 The download endpoint and `LicenseFilesZip` are unchanged (diff check against the base branch).
 - [x] 8.3 `runner` still depends on `client` only.
 - [x] 8.4 Every risk in `design.md` is still stated.
-- [x] 8.5 (added on review) the template proposal and rollout note pass `--fail-on-not-allowed`, matching the user guide The guide's DMS section, in the user guide's own change, should say that with no declared distribution artifact only the readable report is uploaded, which is what the runner does.
+- [x] 8.5 (added on review) the template proposal and rollout note pass `--fail-on-not-allowed`, matching the user guide The guide's DMS section, in the user guide's own change, should say that with no declared distribution artifact nothing is uploaded, which is what the runner does.
 - [x] 8.6 (added on review) examples use `com.example` group ids: the whitelabel check rejects the company name anywhere in the repository.

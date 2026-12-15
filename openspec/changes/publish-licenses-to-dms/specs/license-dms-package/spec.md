@@ -1,6 +1,6 @@
 ## Purpose
 
-What the license runner writes for a release and how it is published to DMS. Governs the runner's output directory and the `Publish License Files to DMS` metarunner; it does not govern whether a build fails on a violation.
+What the license runner writes for a release and how it is published to DMS. Governs the runner's output directory and the DMS coordinates it hands the build; it does not govern whether a build fails on a violation.
 
 ## ADDED Requirements
 
@@ -34,17 +34,17 @@ The runner SHALL write the same bytes for an inner zip whenever the folder's fil
 
 ### Requirement: Declared Maven files and images get a DMS license zip
 
-The runner SHALL write `dms/` with one license zip per released file that the registry declares, that has a folder, and whose kind is `MAVEN` or `DOCKER`, and a line for it in `dms/dms-artifacts.txt` of type `compliance-artifacts`.
+The runner SHALL write `dms/` with one license zip per released file that the registry declares, that has a folder, and whose kind is `MAVEN` or `DOCKER`, and SHALL set the TeamCity parameter `DMS_LICENSES_ARTIFACTS_COORDINATES` to their `file:` coordinates with `artifactId` and `classifier`, comma separated.
 
 #### Scenario: A file found through a pattern
 
 - **WHEN** `com.example.acme:acme-tools:jar` has a folder but is not declared
-- **THEN** `dms/` has no license zip for it and the manifest has no line for it
+- **THEN** `dms/` has no license zip for it and the coordinates leave it out
 
 #### Scenario: A declared file that was not read
 
 - **WHEN** a declared file has no folder
-- **THEN** the manifest has no line for it
+- **THEN** the coordinates leave it out
 
 ### Requirement: The DMS name follows the distribution artifact
 
@@ -80,14 +80,14 @@ A Maven file `g:a:ext[:c]` SHALL get artifactId `a` and classifier `licenses-<ex
 - **WHEN** `team-a/app:1.2` and `team-b/app:1.2` are both declared and read
 - **THEN** their license zips are artifactId `app` with classifiers `licenses-docker-team_a` and `licenses-docker-team_b`
 
-### Requirement: The HTML report goes to DMS as a report
+### Requirement: Nothing to publish sets no coordinates
 
-When `dms/` is written, it SHALL hold `license-report.html` and a manifest line of type `report`, artifactId `license-report`, no classifier.
+The runner SHALL NOT set `DMS_LICENSES_ARTIFACTS_COORDINATES` when no declared file has a license zip, so the upload step finds no coordinates and does nothing. The HTML report SHALL NOT be among the coordinates.
 
 #### Scenario: No declared file was read
 
 - **WHEN** a DONE FULL report has no declared file with a folder
-- **THEN** the manifest holds the `report` line only
+- **THEN** the runner prints no `setParameter` message and writes no `dms/`
 
 ### Requirement: No DMS output without a full report
 
@@ -96,7 +96,7 @@ The runner SHALL NOT write `dms/` unless the report is DONE in FULL mode, and SH
 #### Scenario: Excluded component
 
 - **WHEN** the report is EXCLUDED
-- **THEN** there is no `dms/` directory, and `license-report.html` gives the exclusion reason
+- **THEN** there is no `dms/` directory, no coordinates are set, and `license-report.html` gives the exclusion reason
 
 #### Scenario: Reused output directory
 
@@ -117,35 +117,11 @@ The runner SHALL NOT write `dms/` unless the report is DONE in FULL mode, and SH
 - **WHEN** a CHECK report is DONE
 - **THEN** the page shows the summary sections and no per-file library tables
 
-### Requirement: A published version keeps its first license files
+### Requirement: The coordinates are a valid TeamCity service message
 
-Before uploading, the `Publish License Files to DMS` step SHALL ask DMS whether the component version is published. When it is, the step SHALL upload nothing, neither the license zips nor the report, and SHALL pass with a warning. When DMS can't answer, the step SHALL warn and upload as for an unpublished version.
+The runner SHALL print the parameter as `##teamcity[setParameter name='DMS_LICENSES_ARTIFACTS_COORDINATES' value='…']`, with `|`, `'`, `[`, `]` and line breaks escaped as TeamCity requires.
 
-#### Scenario: Rerun of a published release
+#### Scenario: A value with reserved characters
 
-- **WHEN** the step runs for a version DMS lists as published
-- **THEN** it warns that the version is already published, uploads nothing, and passes
-
-#### Scenario: Another version is published
-
-- **WHEN** DMS lists a different version of the component as published, and this one as not published
-- **THEN** the step uploads every manifest line
-
-#### Scenario: DMS can't say
-
-- **WHEN** the versions request fails
-- **THEN** the step warns and uploads every manifest line
-
-### Requirement: Publishing fails only on a failed upload
-
-The `Publish License Files to DMS` step SHALL pass with a warning when there is nothing to publish: no `dms/` directory or an empty manifest. It SHALL upload each manifest line on its own, and when any upload fails it SHALL try the remaining lines, then fail naming every file that failed.
-
-#### Scenario: No DMS directory
-
-- **WHEN** the step runs and `dms/` does not exist
-- **THEN** it warns that there is nothing to publish and passes
-
-#### Scenario: One upload fails
-
-- **WHEN** the second of three uploads fails
-- **THEN** the step uploads the third, reports a build problem naming the second, and fails
+- **WHEN** the value holds `|`, `'`, `[`, `]` or a line break
+- **THEN** each is written as `||`, `|'`, `|[`, `|]`, `|n` or `|r`

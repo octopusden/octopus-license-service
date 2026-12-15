@@ -39,7 +39,7 @@ class LicenseRunnerCommandTest {
         val oldZip = Files.write(outputDir.resolve("other-component-0.9-licenses.zip"), byteArrayOf(1))
         val oldHtml = Files.writeString(outputDir.resolve("license-report.html"), "<html/>")
         val oldDms = Files.createDirectories(outputDir.resolve("dms"))
-        Files.writeString(oldDms.resolve("dms-artifacts.txt"), "report license-report.html license-report -")
+        Files.writeString(oldDms.resolve("acme-server-1.2.3-licenses-zip.zip"), "old")
 
         val result = LicenseRunnerCommand().test(args(url = UNREACHABLE_URL, outputDir = outputDir))
 
@@ -235,7 +235,7 @@ class LicenseRunnerCommandTest {
     }
 
     @Test
-    @DisplayName("D7: a DONE FULL report writes the JSON, the HTML, one zip per released file, and dms/ for the declared ones")
+    @DisplayName("D7: a DONE FULL report writes the JSON, the HTML, one zip per released file, and the declared ones' zips in dms/ for DMS")
     fun fullWritesPackageAndDms() {
         serveFullReport(WORKED_EXAMPLE_FILES)
         val outputDir = workDir.resolve("out")
@@ -254,17 +254,19 @@ class LicenseRunnerCommandTest {
             ),
             zipEntries(Files.readAllBytes(outputDir.resolve("$COMPONENT-$VERSION-licenses.zip"))),
         )
+        val dms = outputDir.resolve("dms").toRealPath()
         assertEquals(
-            listOf(
-                "compliance-artifacts $SERVER_ZIP_NAME acme-server licenses-zip",
-                "compliance-artifacts acme-api-$VERSION-licenses-docker.zip acme-api licenses-docker",
-                "report license-report.html license-report -",
-            ),
-            Files.readAllLines(outputDir.resolve("dms/dms-artifacts.txt")),
+            setOf(SERVER_ZIP_NAME, "acme-api-$VERSION-licenses-docker.zip"),
+            Files.list(dms).use { files -> files.map { it.fileName.toString() }.toList().toSet() },
         )
         assertEquals(
-            setOf("dms-artifacts.txt", "license-report.html", SERVER_ZIP_NAME, "acme-api-$VERSION-licenses-docker.zip"),
-            Files.list(outputDir.resolve("dms")).use { files -> files.map { it.fileName.toString() }.toList().toSet() },
+            listOf(
+                coordinatesMessage(
+                    "${dms.resolve(SERVER_ZIP_NAME).toUri()}?artifactId=acme-server&classifier=licenses-zip",
+                    "${dms.resolve("acme-api-$VERSION-licenses-docker.zip").toUri()}?artifactId=acme-api&classifier=licenses-docker",
+                ),
+            ),
+            coordinatesMessages(result.stdout),
         )
     }
 
@@ -280,16 +282,34 @@ class LicenseRunnerCommandTest {
         )
         val outputDir = workDir.resolve("out")
 
-        LicenseRunnerCommand().test(args(url = serverUrl(), outputDir = outputDir))
+        val result = LicenseRunnerCommand().test(args(url = serverUrl(), outputDir = outputDir))
 
+        val dms = outputDir.resolve("dms").toRealPath()
         assertEquals(
             listOf(
-                "compliance-artifacts app-$VERSION-licenses-zip-com_a.zip app licenses-zip-com_a",
-                "compliance-artifacts app-$VERSION-licenses-zip-com_b.zip app licenses-zip-com_b",
-                "report license-report.html license-report -",
+                coordinatesMessage(
+                    "${dms.resolve("app-$VERSION-licenses-zip-com_a.zip").toUri()}?artifactId=app&classifier=licenses-zip-com_a",
+                    "${dms.resolve("app-$VERSION-licenses-zip-com_b.zip").toUri()}?artifactId=app&classifier=licenses-zip-com_b",
+                ),
             ),
-            Files.readAllLines(outputDir.resolve("dms/dms-artifacts.txt")),
+            coordinatesMessages(result.stdout),
         )
+    }
+
+    @Test
+    @DisplayName("a DONE FULL report with no declared file read leaves the coordinates parameter unset, so DMS uploads nothing")
+    fun noDeclaredFileSetsNoCoordinates() {
+        serveFullReport(
+            """[{"entry":"com.a:tools:jar","kind":"MAVEN","declared":false,"folder":"a"}]""",
+            folders = listOf("a"),
+        )
+        val outputDir = workDir.resolve("out")
+
+        val result = LicenseRunnerCommand().test(args(url = serverUrl(), outputDir = outputDir))
+
+        assertEquals(0, result.statusCode, result.stderr)
+        assertEquals(emptyList<String>(), coordinatesMessages(result.stdout))
+        assertFalse(Files.exists(outputDir.resolve("dms")))
     }
 
     @Test
@@ -299,8 +319,9 @@ class LicenseRunnerCommandTest {
         answer("/rest/api/1/license-reports/$REPORT_ID", REPORT_WITH_UNKNOWN.replace("\"mode\":\"FULL\"", "\"mode\":\"CHECK\""))
         val outputDir = workDir.resolve("out")
 
-        LicenseRunnerCommand().test(args(url = serverUrl(), outputDir = outputDir) + "--check-only")
+        val result = LicenseRunnerCommand().test(args(url = serverUrl(), outputDir = outputDir) + "--check-only")
 
+        assertEquals(emptyList<String>(), coordinatesMessages(result.stdout))
         assertTrue(Files.exists(outputDir.resolve("license-report.json")))
         assertTrue(Files.exists(outputDir.resolve("license-report.html")))
         assertFalse(Files.exists(outputDir.resolve("$COMPONENT-$VERSION-licenses.zip")))
@@ -335,7 +356,13 @@ class LicenseRunnerCommandTest {
             ),
         )
         assertFalse(Files.exists(outputDir.resolve("dms")))
+        assertEquals(emptyList<String>(), coordinatesMessages(result.stdout))
     }
+
+    private fun coordinatesMessage(vararg coordinates: String) =
+        "##teamcity[setParameter name='DMS_LICENSES_ARTIFACTS_COORDINATES' value='${coordinates.joinToString(",")}']"
+
+    private fun coordinatesMessages(stdout: String) = stdout.lines().filter { "DMS_LICENSES_ARTIFACTS_COORDINATES" in it }
 
     private fun serveFullReport(
         releasedFiles: String,
