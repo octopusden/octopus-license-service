@@ -2,7 +2,9 @@
 
 ## TL;DR
 
-The license service lists the **third-party libraries in every component version you ship**, judges each library's license against the license registry, and writes the license files for the delivery. A step in the TeamCity **Build, RC, Release Checklist and Release** templates runs it, so **you don't set anything up**. Build runs a quick check; RC and later produce the license files and **fail the build on a license that is not allowed**. When a build fails, the log line tells you which library and why, and [When the check fails](#when-the-check-fails) says what to do.
+The license service lists the **third-party libraries in every component version you ship**, judges each library's license against the license registry, and writes the license files for the delivery. 
+
+A step in the TeamCity **Build, RC, Release Checklist and Release** templates runs it, so **you don't set anything up**. Build runs a quick check; RC and later produce the license files and **fail the build on a license that is not allowed**. When a build fails, the log line tells you which library and why, and [When the check fails](#when-the-check-fails) says what to do.
 
 - [Why it replaces the license plugins](#why-it-replaces-the-license-plugins)
 - [Where the check runs](#where-the-check-runs): the four stages and what fails a build
@@ -22,7 +24,7 @@ The license Maven and Gradle plugins only covered part of what we ship. The serv
 | Setup | Each component owner has to add and configure the plugin | Nothing to set up |
 | Build systems | Maven and Gradle only | Anything published to Artifactory: Maven, Gradle, docker images, npm, Go and more |
 
-The plugins will be removed from the components that still use them in a separate change soon. **WHISKEY components keep the plugins**, because the service skips them (see [What is skipped](#what-is-skipped)).
+The plugins will be removed from the components that still use them in a separate change soon. **WHISKEY components keep the plugins**, see [What is skipped](#what-is-skipped).
 
 ## Where the check runs
 
@@ -45,7 +47,7 @@ A missing license text is printed as a warning and never fails the build.
 - **Which libraries and licenses:** JFrog **Xray** scans each file. The **build info** of your build, and an **SBOM** if your build generates one, add the libraries Xray can't see.
 - **When that isn't enough:** the **license registry** overrides a wrong or missing license, and its exceptions allow a not-allowed license for a named library or component.
 
-Our own libraries, image layers and OS packages are left out. For each published file, the service then writes the license files: `THIRD-PARTY.txt`, `licenses.xml`, the license texts with the copyright holders, and `THIRD-PARTY-NOTICES.txt`, in the same format as the license plugins.
+For each published file, the service then writes the license files: `THIRD-PARTY.txt`, `licenses.xml`, the license texts with the copyright holders, and `THIRD-PARTY-NOTICES.txt`, in the same format as the license plugins.
 
 ### Verdicts
 
