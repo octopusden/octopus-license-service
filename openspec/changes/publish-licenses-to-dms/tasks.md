@@ -87,7 +87,8 @@
 
 ## 8. Finalization
 
-- [ ] 8.1 `./gradlew build` and `./gradlew qualityCheck` green.
-- [ ] 8.2 The download endpoint and `LicenseFilesZip` are unchanged (diff check).
-- [ ] 8.3 `runner` still depends on `client` only.
-- [ ] 8.4 Every risk in `design.md` is still stated.
+- [x] 8.1 `./gradlew build` and `./gradlew qualityCheck` green: client 11, server 147, runner 126 tests, none skipped or failed.
+- [x] 8.2 The download endpoint and `LicenseFilesZip` are unchanged (diff check against the base branch).
+- [x] 8.3 `runner` still depends on `client` only.
+- [x] 8.4 Every risk in `design.md` is still stated.
+- [x] 8.5 (added on review) the template proposal and rollout note pass `--fail-on-not-allowed`, matching the user guide; the guide's DMS section now says that with no declared distribution artifact only the readable report is uploaded, which is what the runner does.

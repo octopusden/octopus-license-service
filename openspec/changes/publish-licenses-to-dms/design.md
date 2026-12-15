@@ -139,7 +139,7 @@ Both templates already inherit `env.LICENSE_SERVICE_URL`. Neither defines `env.L
 **`CdReleaeChecklistValidation`**, after `Upload_CRN_HTML_to_DMS`:
 
 1. `Generate_License_Files`, metarunner `Generate License Files`
-   - `COMPONENT_NAME=%COMPONENT_NAME%`, `BUILD_VERSION=%BUILD_VERSION%`, `LICENSE_OUTPUT_DIR=license-report`, `LICENSE_RUNNER_ARGS=` (empty at first)
+   - `COMPONENT_NAME=%COMPONENT_NAME%`, `BUILD_VERSION=%BUILD_VERSION%`, `LICENSE_OUTPUT_DIR=license-report`, `LICENSE_RUNNER_ARGS=--fail-on-not-allowed`
    - condition: `RELENG_SKIP=false`, `DISTRIBUTION_EXPLICIT=true`, `DISTRIBUTION_EXTERNAL=true`
 2. `Publish_License_Files_to_DMS`, metarunner `Publish License Files to DMS`
    - `COMPONENT_NAME=%COMPONENT_NAME%`, `BUILD_VERSION=%BUILD_VERSION%` (the values the template's other DMS uploads pass), `LICENSE_OUTPUT_DIR=license-report`, `DMS_PUBLISH_VALIDATION_LOG_FILE=%DMS_PUBLISH_VALIDATION_LOG_FILE%`
@@ -160,7 +160,6 @@ Before `Publish_Status_in_DMS`, the release's upload replaces the checklist's. A
 ## Out of Scope
 
 - DEB and RPM: no license files exist for them (see proposal).
-- `--fail-on-*` in the release templates: an enforcement decision, separate from publishing.
 - Uploading the outer zip to DMS: it repeats the inner zips and holds non-distribution files.
 
 ## Risks / Trade-offs
