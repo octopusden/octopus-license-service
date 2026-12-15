@@ -69,14 +69,16 @@
 
 ## 6. Publish metarunner (Decision 8)
 
-- [ ] 6.1 `runner/metarunners/PublishLicenseFilesToDMS.xml`: parameters `COMPONENT_NAME`, `BUILD_VERSION`, `LICENSE_OUTPUT_DIR`, `DMS_PUBLISH_VALIDATION_LOG_FILE`; one command-line step; fails only when an upload fails.
-- [ ] 6.2 Run the step's script locally against a stub `mvn`:
-  - [ ] 6.2.1 no `dms/`: one warning, exit 0;
-  - [ ] 6.2.2 an empty manifest: one warning, exit 0;
-  - [ ] 6.2.3 three lines, the second's `mvn` fails: three calls, one build problem naming the second, exit 1;
-  - [ ] 6.2.3a three lines, all succeed: three calls, exit 0;
-  - [ ] 6.2.4 the coordinates passed: `file:///<abs>/dms/<file>?artifactId=<a>&classifier=<c>`, and no `classifier` for `-`.
-- [ ] 6.3 `zipMetarunners` packs both metarunners: check `metarunners.zip`.
+- [x] 6.1 `runner/metarunners/PublishLicenseFilesToDMS.xml`: parameters `COMPONENT_NAME`, `BUILD_VERSION`, `LICENSE_OUTPUT_DIR`, `DMS_PUBLISH_VALIDATION_LOG_FILE`; one command-line step; fails only when an upload fails.
+- [x] 6.2 Run the step's script locally against a stub `mvn`:
+  - [x] 6.2.1 no `dms/`: one warning, exit 0;
+  - [x] 6.2.2 an empty manifest: one warning, exit 0;
+  - [x] 6.2.3 three lines, the second's `mvn` fails: three calls, one build problem naming the second, exit 1;
+  - [x] 6.2.3a three lines, all succeed: three calls, exit 0;
+  - [x] 6.2.4 the coordinates passed: `file:///<abs>/dms/<file>?artifactId=<a>&classifier=<c>`, and no `classifier` for `-`.
+- [x] 6.3 `zipMetarunners` packs both metarunners: check `metarunners.zip`. Both are in it; the publish one byte for byte, `LicenseRunner.xml` with its tokens filled in.
+  - [x] 6.3a (added on review) `zipMetarunners` expanded every file as a Groovy template, which breaks on the shell's `$`; it now expands only `LicenseRunner.xml`.
+  - [x] 6.2.5 (added on review) the script check is a JUnit test, `PublishLicenseFilesToDmsTest`: it reads the script out of the XML, fills in the parameters as TeamCity would, and runs it with `bash` against a stub `mvn`. 4 green.
 
 ## 7. Docs and template proposal
 

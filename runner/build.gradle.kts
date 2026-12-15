@@ -28,7 +28,8 @@ val zipMetarunners = tasks.register<Zip>("zipMetarunners") {
     val tokens = mapOf("group" to project.group.toString(), "name" to project.name, "version" to project.version.toString())
     inputs.properties(tokens)
     from(layout.projectDirectory.dir("metarunners")) {
-        expand(tokens)
+        // Only the runner's own metarunner takes tokens; the others hold shell code full of '$'.
+        filesMatching("LicenseRunner.xml") { expand(tokens) }
     }
 }
 

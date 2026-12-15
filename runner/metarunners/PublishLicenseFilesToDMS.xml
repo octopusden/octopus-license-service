@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<meta-runner name="Publish License Files to DMS">
+    <description>
+        Upload the license files written by "Generate License Files" to DMS, one upload per line of LICENSE_OUTPUT_DIR/dms/dms-artifacts.txt.
+        Each distribution file's license zip goes to compliance-artifacts under the distribution's artifactId, with classifier licenses-&lt;ext&gt;[-&lt;classifier&gt;];
+        the HTML report goes to report as license-report.
+        Nothing to publish (component excluded, report failed, service unavailable, --check-only) is a warning and the step passes.
+        A failed upload fails the step, after every other file has been tried.
+        Depends on the TeamCity parameters the DMS upload steps use:
+        * DMS_CLIENT_VERSION, DMS_STANDARD_PARAMETERS, DMS_JVM_OPTS, DMS_JDK_VERSION, DMS_MAVEN_VERSION
+        * env.BUILD_ENV
+    </description>
+    <settings>
+        <parameters>
+            <param name="COMPONENT_NAME" value="" spec="text description='Component name in the components registry' validationMode='not_empty' display='normal'"/>
+            <param name="BUILD_VERSION" value="" spec="text description='Component version' validationMode='not_empty' display='normal'"/>
+            <param name="LICENSE_OUTPUT_DIR" value="license-report" spec="text description='The output directory given to Generate License Files' validationMode='not_empty' display='normal'"/>
+            <param name="DMS_PUBLISH_VALIDATION_LOG_FILE" value="" spec="text description='Path to dms log file' validationMode='not_empty' display='normal'"/>
+        </parameters>
+        <build-runners>
+            <runner name="Publish license files to DMS" type="simpleRunner">
+                <parameters>
+                    <param name="script.content"><![CDATA[#!/bin/bash
+dms_dir="%LICENSE_OUTPUT_DIR%/dms"
+manifest="$dms_dir/dms-artifacts.txt"
+if [ ! -s "$manifest" ]; then
+    echo "##teamcity[message text='No license files to publish to DMS: $manifest is missing or empty' status='WARNING']"
+    exit 0
+fi
+dms_abs=$(cd "$dms_dir" && pwd)
+mvn="%env.BUILD_ENV%/MAVEN/%DMS_MAVEN_VERSION%/bin/mvn"
+export JAVA_HOME="%env.BUILD_ENV%/JDK/%DMS_JDK_VERSION%"
+export MAVEN_OPTS="-Duser.home=%teamcity.agent.jvm.user.home% %DMS_JVM_OPTS%"
+failed=0
+while read -r type file artifact_id classifier; do
+    [ -z "$type" ] && continue
+    coordinate="file:///${dms_abs#/}/$file?artifactId=$artifact_id"
+    [ "$classifier" != "-" ] && coordinate="$coordinate&classifier=$classifier"
+    echo "Uploading $file to DMS as $type"
+    if ! "$mvn" org.octopusden.octopus.dms:maven-dms-plugin:%DMS_CLIENT_VERSION%:upload-artifacts %DMS_STANDARD_PARAMETERS% \
+        -Dcomponent="%COMPONENT_NAME%" -Dversion="%BUILD_VERSION%" -Dtype="$type" \
+        -Dartifacts.coordinates="$coordinate" -DvalidationLog="%DMS_PUBLISH_VALIDATION_LOG_FILE%" </dev/null; then
+        echo "##teamcity[buildProblem description='Upload of $file to DMS failed' identity='license-dms-$file']"
+        failed=1
+    fi
+done < "$manifest"
+exit $failed
+]]></param>
+                    <param name="teamcity.step.mode" value="default"/>
+                    <param name="use.custom.script" value="true"/>
+                </parameters>
+            </runner>
+        </build-runners>
+        <requirements/>
+    </settings>
+</meta-runner>
