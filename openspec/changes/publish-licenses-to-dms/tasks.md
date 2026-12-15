@@ -82,7 +82,7 @@
 
 ## 7. Docs and template proposal
 
-- [x] 7.1 `docs/`: the user guide from the base branch gains the package layout, the DMS naming rule and where the HTML is. Written on the base branch itself (`docs/user-guide.md`, "In the build artifacts" and "In DMS and the Delivery Portal"); this branch is rebased onto it.
+- [x] 7.1 `docs/`: the user guide gains the package layout, the DMS naming rule and where the HTML is. Written in the user guide's own change, which adds `docs/user-guide.md`; this branch does not touch it.
 - [x] 7.2 The TeamCity proposal in `design.md` is checked against the templates once more before handing over. Both templates inherit every `DMS_*` parameter the step reads; the publish step's `COMPONENT_NAME` and `BUILD_VERSION` were missing from the proposal and are added.
 
 ## 8. Finalization
@@ -91,4 +91,5 @@
 - [x] 8.2 The download endpoint and `LicenseFilesZip` are unchanged (diff check against the base branch).
 - [x] 8.3 `runner` still depends on `client` only.
 - [x] 8.4 Every risk in `design.md` is still stated.
-- [x] 8.5 (added on review) the template proposal and rollout note pass `--fail-on-not-allowed`, matching the user guide; the guide's DMS section now says that with no declared distribution artifact only the readable report is uploaded, which is what the runner does.
+- [x] 8.5 (added on review) the template proposal and rollout note pass `--fail-on-not-allowed`, matching the user guide The guide's DMS section, in the user guide's own change, should say that with no declared distribution artifact only the readable report is uploaded, which is what the runner does.
+- [x] 8.6 (added on review) examples use `com.example` group ids: the whitelabel check rejects the company name anywhere in the repository.

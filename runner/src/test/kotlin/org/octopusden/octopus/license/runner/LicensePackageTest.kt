@@ -30,10 +30,10 @@ class LicensePackageTest {
         )
     private val releasedFiles =
         listOf(
-            released("com.openwaygroup.acme:acme-server:zip", "MAVEN", "acme-server-2.4.0.zip"),
-            released("com.openwaygroup.acme:acme-server:tar.gz:linux", "MAVEN", "acme-server-2.4.0-linux.tar.gz"),
+            released("com.example.acme:acme-server:zip", "MAVEN", "acme-server-2.4.0.zip"),
+            released("com.example.acme:acme-server:tar.gz:linux", "MAVEN", "acme-server-2.4.0-linux.tar.gz"),
             released("octopusden/acme-api:2.4.0", "DOCKER", "octopusden_acme-api_2.4.0"),
-            released("com.openwaygroup.acme:acme-tools:jar", "MAVEN", "acme-tools-2.4.0.jar", declared = false),
+            released("com.example.acme:acme-tools:jar", "MAVEN", "acme-tools-2.4.0.jar", declared = false),
             released("file:///share/acme/Builder-2.4.0.exe", "FILE_SHARE", "Builder-2.4.0.exe"),
         )
 
@@ -62,7 +62,7 @@ class LicensePackageTest {
     fun innerZip() {
         val server = LicensePackage.build(serviceZip, VERSION, releasedFiles, html).innerZips.first()
 
-        assertEquals("com.openwaygroup.acme:acme-server:zip", server.entry)
+        assertEquals("com.example.acme:acme-server:zip", server.entry)
         assertEquals(DmsName("acme-server", "licenses-zip"), server.dmsName)
         assertEquals(
             listOf("THIRD-PARTY.txt" to "server libs", "licenses.xml" to "<licenseSummary/>"),

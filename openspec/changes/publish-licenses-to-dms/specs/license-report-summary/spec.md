@@ -10,12 +10,12 @@ A DONE report's summary SHALL list every released file selected for the scan, in
 
 #### Scenario: A read, declared Maven file
 
-- **WHEN** the registry declares `com.openwaygroup.acme:acme-server:zip` and the file is read
-- **THEN** `releasedFiles` holds `entry` `com.openwaygroup.acme:acme-server:zip`, `kind` `MAVEN`, `declared` true, and the folder name the zip uses for it
+- **WHEN** the registry declares `com.example.acme:acme-server:zip` and the file is read
+- **THEN** `releasedFiles` holds `entry` `com.example.acme:acme-server:zip`, `kind` `MAVEN`, `declared` true, and the folder name the zip uses for it
 
 #### Scenario: A file found through a pattern
 
-- **WHEN** a Maven artifact pattern selects `com.openwaygroup.acme:acme-tools:jar` and the registry does not declare it
+- **WHEN** a Maven artifact pattern selects `com.example.acme:acme-tools:jar` and the registry does not declare it
 - **THEN** its entry has `declared` false
 
 #### Scenario: A file that was not read

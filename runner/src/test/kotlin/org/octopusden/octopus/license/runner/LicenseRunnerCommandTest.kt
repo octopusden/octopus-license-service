@@ -442,10 +442,10 @@ class LicenseRunnerCommandTest {
         const val SERVER_ZIP_NAME = "acme-server-$VERSION-licenses-zip.zip"
         val WORKED_EXAMPLE_FILES =
             """
-            [{"entry":"com.openwaygroup.acme:acme-server:zip","kind":"MAVEN","declared":true,"folder":"acme-server-$VERSION.zip"},
+            [{"entry":"com.example.acme:acme-server:zip","kind":"MAVEN","declared":true,"folder":"acme-server-$VERSION.zip"},
              {"entry":"octopusden/acme-api:$VERSION","kind":"DOCKER","declared":true,"folder":"octopusden_acme-api_$VERSION"},
-             {"entry":"com.openwaygroup.acme:acme-tools:jar","kind":"MAVEN","declared":false,"folder":"acme-tools-$VERSION.jar"},
-             {"entry":"com.openwaygroup.acme:acme-docs:zip","kind":"MAVEN","declared":true,"folder":null}]
+             {"entry":"com.example.acme:acme-tools:jar","kind":"MAVEN","declared":false,"folder":"acme-tools-$VERSION.jar"},
+             {"entry":"com.example.acme:acme-docs:zip","kind":"MAVEN","declared":true,"folder":null}]
             """.trimIndent()
 
         fun report(status: String) = """{"id":"$REPORT_ID","component":"$COMPONENT","version":"$VERSION","status":"$status"}"""

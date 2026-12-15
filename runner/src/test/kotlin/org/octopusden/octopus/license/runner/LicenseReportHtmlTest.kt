@@ -125,6 +125,6 @@ class LicenseReportHtmlTest {
     }
 
     private companion object {
-        const val SERVER = "com.openwaygroup.acme:acme-server:zip"
+        const val SERVER = "com.example.acme:acme-server:zip"
     }
 }

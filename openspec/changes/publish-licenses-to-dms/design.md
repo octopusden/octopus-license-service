@@ -13,16 +13,16 @@
 
 ## Worked example
 
-Component `acme`, version `2.4.0`. The registry declares `com.openwaygroup.acme:acme-server:zip`, `com.openwaygroup.acme:acme-server:tar.gz:linux` and image `octopusden/acme-api`. A Maven pattern also selects `com.openwaygroup.acme:acme-tools:jar`.
+Component `acme`, version `2.4.0`. The registry declares `com.example.acme:acme-server:zip`, `com.example.acme:acme-server:tar.gz:linux` and image `octopusden/acme-api`. A Maven pattern also selects `com.example.acme:acme-tools:jar`.
 
 The summary's `releasedFiles`:
 
 | entry | kind | declared | folder |
 |---|---|---|---|
-| `com.openwaygroup.acme:acme-server:zip` | MAVEN | true | `acme-server-2.4.0.zip` |
-| `com.openwaygroup.acme:acme-server:tar.gz:linux` | MAVEN | true | `acme-server-2.4.0-linux.tar.gz` |
+| `com.example.acme:acme-server:zip` | MAVEN | true | `acme-server-2.4.0.zip` |
+| `com.example.acme:acme-server:tar.gz:linux` | MAVEN | true | `acme-server-2.4.0-linux.tar.gz` |
 | `octopusden/acme-api:2.4.0` | DOCKER | true | `octopusden_acme-api_2.4.0` |
-| `com.openwaygroup.acme:acme-tools:jar` | MAVEN | false | `acme-tools-2.4.0.jar` |
+| `com.example.acme:acme-tools:jar` | MAVEN | false | `acme-tools-2.4.0.jar` |
 
 The runner writes:
 

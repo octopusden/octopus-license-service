@@ -35,8 +35,8 @@ The release templates do not run the license runner, and publish nothing to DMS.
 
   | Distribution artifact | License zip |
   |---|---|
-  | `com.openwaygroup.x:app:zip` | `app` : `licenses-zip` |
-  | `com.openwaygroup.x:app:tar.gz:linux` | `app` : `licenses-tar_gz-linux` |
+  | `com.example.x:app:zip` | `app` : `licenses-zip` |
+  | `com.example.x:app:tar.gz:linux` | `app` : `licenses-tar_gz-linux` |
   | image `octopusden/app-server:1.2` | `app-server` : `licenses-docker` |
 
 - Any character outside `[A-Za-z0-9_-]` becomes `_`, because DMS accepts no other.

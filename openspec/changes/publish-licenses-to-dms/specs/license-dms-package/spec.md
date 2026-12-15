@@ -10,7 +10,7 @@ For a DONE FULL report, `<component>-<version>-licenses.zip` SHALL hold `license
 
 #### Scenario: Two read files
 
-- **WHEN** the service's zip has folders for `com.openwaygroup.acme:acme-server:zip` and `com.openwaygroup.acme:acme-tools:jar`, version 2.4.0
+- **WHEN** the service's zip has folders for `com.example.acme:acme-server:zip` and `com.example.acme:acme-tools:jar`, version 2.4.0
 - **THEN** the license zip holds `acme-server-2.4.0-licenses-zip.zip` and `acme-tools-2.4.0-licenses-jar.zip`, each with `THIRD-PARTY.txt` at its root
 
 #### Scenario: A file share entry
@@ -38,7 +38,7 @@ The runner SHALL write `dms/` with one license zip per released file that the re
 
 #### Scenario: A file found through a pattern
 
-- **WHEN** `com.openwaygroup.acme:acme-tools:jar` has a folder but is not declared
+- **WHEN** `com.example.acme:acme-tools:jar` has a folder but is not declared
 - **THEN** `dms/` has no license zip for it and the manifest has no line for it
 
 #### Scenario: A declared file that was not read
@@ -52,12 +52,12 @@ A Maven file `g:a:ext[:c]` SHALL get artifactId `a` and classifier `licenses-<ex
 
 #### Scenario: A zip
 
-- **WHEN** the entry is `com.openwaygroup.x:app:zip`
+- **WHEN** the entry is `com.example.x:app:zip`
 - **THEN** the license zip is artifactId `app`, classifier `licenses-zip`
 
 #### Scenario: A tar.gz with a classifier
 
-- **WHEN** the entry is `com.openwaygroup.x:app:tar.gz:linux`
+- **WHEN** the entry is `com.example.x:app:tar.gz:linux`
 - **THEN** the license zip is artifactId `app`, classifier `licenses-tar_gz-linux`
 
 #### Scenario: An image

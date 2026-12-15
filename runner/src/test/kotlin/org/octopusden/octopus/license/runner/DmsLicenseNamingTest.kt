@@ -10,8 +10,8 @@ import org.octopusden.octopus.license.core.dto.ReleasedFileSummary
 class DmsLicenseNamingTest {
     @ParameterizedTest(name = "{0} -> {2} : {3}")
     @CsvSource(
-        "com.openwaygroup.x:app:zip, MAVEN, app, licenses-zip",
-        "com.openwaygroup.x:app:tar.gz:linux, MAVEN, app, licenses-tar_gz-linux",
+        "com.example.x:app:zip, MAVEN, app, licenses-zip",
+        "com.example.x:app:tar.gz:linux, MAVEN, app, licenses-tar_gz-linux",
         "octopusden/app-server:1.2, DOCKER, app-server, licenses-docker",
     )
     @DisplayName("the proposal's table: the license zip takes the distribution artifact's artifactId, and its extension and classifier")
