@@ -79,9 +79,9 @@ Each level below `HIGH` comes with reasons, and each reason says how to fix it. 
 | Nothing found inside | No outside libraries found; for C/C++ and mobile apps this usually means they are compiled in | Publish an SBOM from the build, or confirm it uses no outside code |
 | Expected libraries are missing | The registry says the component contains a language, but no library of that kind was found | Publish an SBOM for that part, or correct the registry label |
 | Full library list not available | Mobile app (iOS, Dart) or compiled C/C++ code that our sources can't list completely | Publish an SBOM from the build |
-| Only the build's list used | Xray hasn't indexed the file | **Report it to us**, so we can trigger the scan and find out why Xray didn't scan it |
+| Only the build's list used | Xray hasn't indexed the file | **Report it to the F1/RDPA team**, so they can trigger the scan and find out why Xray didn't scan it |
 | Licenses unknown | Xray has no license for 10% or more of the libraries | Add licenses through registry overrides, or publish an SBOM that carries them |
-| Some files couldn't be identified | 10% or more of the outside files were recognised only by checksum | Review those files and add registry overrides for the ones that matter, or fix how you build; **consult us** |
+| Some files couldn't be identified | 10% or more of the outside files were recognised only by checksum | Review those files and add registry overrides for the ones that matter, or fix how you build; **consult the F1/RDPA team** |
 | No build record | Xray scanned the file, but no build was found for it | Publish build-info for the build, or set its `build.name` and `build.number` properties |
 
 ## Reading the result
@@ -117,31 +117,20 @@ The step writes its output to the `license-report` folder:
 | `license-report.html` | The readable report |
 | `license-report.json` | The same report as data, for tools |
 | `<component>-<version>-licenses.zip` | The license files, full report only (see below) |
-| `dms/` | What the release publishes to DMS |
 
 The license zip holds:
 
 - `license-report.html`;
 - `NOT-CHECKED.txt`, which lists any released file that could not be read and why, so "not checked" is never confused with "nothing found";
-- **one zip per released file**, with `THIRD-PARTY.txt`, `licenses.xml`, the license texts and `THIRD-PARTY-NOTICES.txt` inside. A Maven file or docker image's zip is named after its name in DMS, such as `acme-server-2.4.0-licenses-zip.zip`.
+- **one zip per released file**, with `THIRD-PARTY.txt`, `licenses.xml`, the license texts and `THIRD-PARTY-NOTICES.txt` inside.
 
 ### In DMS and the Delivery Portal
 
 Release Checklist and Release **publish the license files to DMS**, next to the component's distribution.
 
-- Each **distribution artifact the components registry declares** (its Maven coordinates or docker image) gets its own license zip, of type `compliance-artifacts`.
-- The zip's artifactId and classifier follow the distribution artifact:
-
-  | Distribution artifact | License zip in DMS |
-  | --- | --- |
-  | `com.openwaygroup.x:app:zip` | `app` : `licenses-zip` |
-  | `com.openwaygroup.x:app:tar.gz:linux` | `app` : `licenses-tar_gz-linux` |
-  | image `octopusden/app/app-server:1.2` | `app-server` : `licenses-docker` |
-
-- Characters other than letters, digits, `_` and `-` become `_`. When two distribution artifacts would get the same name, the group or image path is added to the classifier, such as `licenses-zip-com_a`.
-- The readable report goes to DMS as well, as type `report` with artifactId `license-report`.
+- Each **distribution artifact the components registry declares** (its Maven coordinates or docker image) gets its own license zip.
+- The readable report goes to DMS as well.
 - Only **explicit external** components publish, as for the rest of the distribution.
-- **Nothing to publish never fails the release**: an excluded component, a failed report, a service that can't be reached, or no declared distribution artifact gives a warning. A failed upload fails the step.
 
 The Delivery Portal will include the license files in the delivered distribution; that part is not live yet.
 
@@ -153,8 +142,8 @@ RC, Release Checklist and Release fail on a **license that is not allowed**, and
 | --- | --- | --- |
 | `... is NOT_ALLOWED (...)` | A library's license is not allowed | **Replace the library**, or ask for an exception in the license registry if its use is acceptable |
 | `no released file could be read (trust NONE)` | The service found nothing it could check for this version | Fix the reason printed above it, usually the build name or the registered coordinates (see [Trust levels](#trust-levels)) |
-| `License service unavailable for ...` | The service could not be reached, was busy, or the report timed out | **Rerun the build, and report the problem to us.** At Build this never fails |
-| `License report for ... FAILED: ...` | Artifactory or Xray could not be read | **Rerun the build, and report the problem to us** |
+| `License service unavailable for ...` | The service could not be reached, was busy, or the report timed out | **Rerun the build, and report the problem to the F1/RDPA team.** At Build this never fails |
+| `License report for ... FAILED: ...` | Artifactory or Xray could not be read | **Rerun the build, and report the problem to the F1/RDPA team** |
 
 ## What is skipped
 
