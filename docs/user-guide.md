@@ -164,5 +164,5 @@ Some components are out of scope. For them the step prints `License report for <
 - **C/C++ and mobile apps (iOS, Dart)** are mostly invisible to Xray. Without an SBOM from the build the list stays incomplete, and the trust level says so.
 - The quick check at Build only sees what Xray has indexed at that moment, so most of its findings are preliminary. The full answer comes at RC.
 - **No license zip for DEB and RPM distributions, file-share distributions, or files with no libraries** (such as a config file). Their licenses are not published to DMS.
-- **A rerun after the version is published fails if the license content changed**, because DMS doesn't replace a published compliance artifact. A rerun with the same content passes.
+- **After the version is published, a rerun keeps the license files and readable report from the first release.** To correct them, the release manager unpublishes the version, reruns the release and publishes again.
 - Publishing to the Delivery Portal is not live yet.
