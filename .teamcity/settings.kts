@@ -13,6 +13,7 @@ project {
     buildType(ReleasePostProcessing)
     buildType(DeployToOkdQa)
     buildType(DeployToOkdProd)
+    buildType(PublishUserGuide)
     buildType(WlValidation)
 
     params {
@@ -191,6 +192,62 @@ object DeployToOkdProd : BuildType({
         snapshot(DeployToOkdQa) {
             onDependencyFailure = FailureAction.FAIL_TO_START
         }
+    }
+})
+
+object PublishUserGuide : BuildType({
+    id("PublishUserGuide")
+    name = "[8.0] Publish User Guide [AUTO]"
+    buildNumberPattern = "%BUILD_NUMBER%"
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    params {
+        param("BUILD_NUMBER", "${DeployToOkdProd.depParamRefs.buildNumber}")
+        param("USER_GUIDE_WIKI_PAGE_ID", "")
+        // Environment, not Gradle arguments: a process list on the agent would show the arguments.
+        param("env.WIKI_USERNAME", "%WIKI_RELENG_USER%")
+        param("env.WIKI_PASSWORD", "%WIKI_RELENG_PASSWORD%")
+        param("LICENSE_REGISTRY_URL", "")
+    }
+
+    steps {
+        step {
+            name = "Publish User Guide"
+            id = "Publish_User_Guide"
+            type = "gradle-runner"
+            param("ui.gradleRunner.gradle.tasks.names", "publishToWiki")
+            param("teamcity.build.workingDir", "docs/user-guide")
+            param("ui.gradleRunner.gradle.wrapper.useWrapper", "true")
+            param("ui.gradleRunner.gradle.wrapper.path", "../..")
+            param(
+                "ui.gradleRunner.additional.gradle.cmd.params",
+                """
+                -PWIKI_URL=%WIKI_URL%
+                -PUSER_GUIDE_WIKI_PAGE_ID=%USER_GUIDE_WIKI_PAGE_ID%
+                -PLICENSE_REGISTRY_URL=%LICENSE_REGISTRY_URL%
+                """.trimIndent(),
+            )
+        }
+    }
+
+    triggers {
+        finishBuildTrigger {
+            buildType = "${DeployToOkdProd.id}"
+            successfulOnly = true
+        }
+    }
+
+    dependencies {
+        snapshot(DeployToOkdProd) {
+            onDependencyFailure = FailureAction.FAIL_TO_START
+        }
+    }
+
+    requirements {
+        exists("docker.server.version")
     }
 })
 

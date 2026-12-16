@@ -30,10 +30,35 @@ jobs:
       # binary. Re-enable once the shared workflow installs Trivy from its GitHub release.
       enable-trivy: false
 
+  user-guide:
+    name: user guide build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      # The guide's publishing build is separate from the root build. Convert-only runs the real publisher
+      # wiring and converts the guide without contacting Confluence.
+      - name: Convert the guide
+        env:
+          WIKI_USERNAME: ci
+          WIKI_PASSWORD: ci
+        run: ./gradlew -p docs/user-guide publishToWiki -PconvertOnly=true -PWIKI_URL=https://wiki.invalid -PUSER_GUIDE_WIKI_PAGE_ID=0
+      - name: A missing credential fails the publish
+        env:
+          WIKI_USERNAME: ci
+        run: |
+          if ./gradlew -p docs/user-guide publishToWiki -PconvertOnly=true -PWIKI_URL=https://wiki.invalid -PUSER_GUIDE_WIKI_PAGE_ID=0 > out.log 2>&1; then
+            echo "publishToWiki passed without WIKI_PASSWORD"; exit 1
+          fi
+          grep -q "Environment variable WIKI_PASSWORD is not set" out.log
+
   gate-merge:
     name: gate/merge
     if: ${{ always() }}
-    needs: [ build, quality, security ]
+    needs: [ build, quality, security, user-guide ]
     runs-on: ubuntu-latest
     steps:
       - uses: octopusden/octopus-base/.github/actions/merge-gate@v3.4.1
