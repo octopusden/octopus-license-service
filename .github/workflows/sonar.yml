@@ -9,7 +9,7 @@ on:
 
 jobs:
   sonar:
-    uses: octopusden/octopus-base/.github/workflows/common-java-gradle-sonar.yml@2a2e89b39943e7a2279904f19d0bd3d415fca076
+    uses: octopusden/octopus-base/.github/workflows/common-java-gradle-sonar.yml@e32f87684d61b1f331bce193294d16c4748f3cb9
     with:
       java-version: '25'
     secrets: inherit

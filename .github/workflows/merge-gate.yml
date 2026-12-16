@@ -14,7 +14,7 @@ jobs:
     uses: ./.github/workflows/build.yml
 
   quality:
-    uses: octopusden/octopus-base/.github/workflows/common-java-gradle-quality-gates.yml@2a2e89b39943e7a2279904f19d0bd3d415fca076
+    uses: octopusden/octopus-base/.github/workflows/common-java-gradle-quality-gates.yml@e32f87684d61b1f331bce193294d16c4748f3cb9
     with:
       java-version: '25'
 
@@ -22,7 +22,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: octopusden/octopus-base/.github/workflows/common-java-gradle-security-reports.yml@2a2e89b39943e7a2279904f19d0bd3d415fca076
+    uses: octopusden/octopus-base/.github/workflows/common-java-gradle-security-reports.yml@e32f87684d61b1f331bce193294d16c4748f3cb9
     with:
       java-version: '25'
       codeql-category: /license-service-codeql
@@ -63,6 +63,6 @@ jobs:
     needs: [ build, quality, security, user-guide ]
     runs-on: ubuntu-latest
     steps:
-      - uses: octopusden/octopus-base/.github/actions/merge-gate@2a2e89b39943e7a2279904f19d0bd3d415fca076
+      - uses: octopusden/octopus-base/.github/actions/merge-gate@e32f87684d61b1f331bce193294d16c4748f3cb9
         with:
           needs: ${{ toJson(needs) }}
