@@ -45,12 +45,12 @@ jobs:
         env:
           WIKI_USERNAME: ci
           WIKI_PASSWORD: ci
-        run: ./gradlew -p docs/user-guide publishToWiki -PconvertOnly=true -PWIKI_URL=https://wiki.invalid -PUSER_GUIDE_WIKI_PAGE_ID=0
+        run: ./gradlew -p docs/user-guide publishToWiki -PconvertOnly=true -PWIKI_URL=https://wiki.invalid -POCTOPUS_LICENSE_SERVICE_WIKI_PAGE_ID=0
       - name: A missing credential fails the publish
         env:
           WIKI_USERNAME: ci
         run: |
-          if ./gradlew -p docs/user-guide publishToWiki -PconvertOnly=true -PWIKI_URL=https://wiki.invalid -PUSER_GUIDE_WIKI_PAGE_ID=0 > out.log 2>&1; then
+          if ./gradlew -p docs/user-guide publishToWiki -PconvertOnly=true -PWIKI_URL=https://wiki.invalid -POCTOPUS_LICENSE_SERVICE_WIKI_PAGE_ID=0 > out.log 2>&1; then
             echo "publishToWiki passed without WIKI_PASSWORD"; exit 1
           fi
           grep -q "Environment variable WIKI_PASSWORD is not set" out.log

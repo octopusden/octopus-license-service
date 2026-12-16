@@ -1,5 +1,10 @@
-import groovy.json.JsonOutput
-import org.sahli.asciidoc.confluence.publisher.cli.AsciidocConfluencePublisherCommandLineClient
+import org.sahli.asciidoc.confluence.publisher.client.ConfluencePublisher
+import org.sahli.asciidoc.confluence.publisher.client.OrphanRemovalStrategy
+import org.sahli.asciidoc.confluence.publisher.client.PublishingStrategy
+import org.sahli.asciidoc.confluence.publisher.client.http.ConfluenceAttachment
+import org.sahli.asciidoc.confluence.publisher.client.http.ConfluenceRestClient
+import org.sahli.asciidoc.confluence.publisher.converter.AsciidocConfluenceConverter
+import org.sahli.asciidoc.confluence.publisher.converter.FolderBasedAsciidocPagesStructureProvider
 
 buildscript {
     repositories {
@@ -23,37 +28,62 @@ val attributes =
         ?.let { mapOf("license-registry" to "$it[license registry]") }
         .orEmpty()
 
+val MAX_REQUESTS_PER_SECOND = 10.0
+
 val convertOnly = (findProperty("convertOnly") as String?).toBoolean()
 
+/**
+ * REPLACE_ANCESTOR deletes every attachment of the page that the guide doesn't have, so people's own
+ * attachments would go with each publish. The publisher lists attachments only for that cleanup.
+ */
+class AttachmentKeepingClient(
+    wikiUrl: String,
+    username: String,
+    password: String,
+) : ConfluenceRestClient(wikiUrl, true, true, MAX_REQUESTS_PER_SECOND, username, password) {
+    override fun getAttachments(contentId: String): List<ConfluenceAttachment> = emptyList()
+}
+
 tasks.register("publishToWiki") {
-    description = "Publishes src/ as a child page of the Confluence page USER_GUIDE_WIKI_PAGE_ID with confluence-publisher. " +
+    description = "Replaces the content and title of the Confluence page OCTOPUS_LICENSE_SERVICE_WIKI_PAGE_ID with the guide in src/. " +
         "-PconvertOnly=true converts the guide without contacting Confluence."
-    val sourceFolder = file("src").absolutePath
+    val sourceFolder = file("src").toPath()
+    val convertedFolder = layout.buildDirectory.dir("confluence").get().asFile
     val nativeLibraryFolder = layout.buildDirectory.dir("tmp/jffi").get().asFile
     doLast {
         // JRuby, which the converter runs on, otherwise unpacks its native library into the working directory.
         nativeLibraryFolder.mkdirs()
         System.setProperty("jffi.extract.dir", nativeLibraryFolder.absolutePath)
+        convertedFolder.deleteRecursively()
+        convertedFolder.mkdirs()
+
+        val wikiUrl = stringProperty("WIKI_URL")
+        val pageId = stringProperty("OCTOPUS_LICENSE_SERVICE_WIKI_PAGE_ID")
+        val username = environmentVariable("WIKI_USERNAME")
+        val password = environmentVariable("WIKI_PASSWORD")
+        val spaceKey = findProperty("WIKI_SPACE_KEY") as String? ?: "RD"
+        val guide =
+            AsciidocConfluenceConverter(spaceKey, pageId).convert(
+                FolderBasedAsciidocPagesStructureProvider(sourceFolder, Charsets.UTF_8),
+                convertedFolder.toPath(),
+                attributes,
+            )
+        val title = guide.pages.single().title
+        if (convertOnly) {
+            println("Converted \"$title\", not published (convertOnly)")
+            return@doLast
+        }
         // Called inside this JVM, not through the publisher's Docker image or CLI: both take the password as
         // a process argument, which other processes on the agent can read.
-        // APPEND_TO_ANCESTOR, because REPLACE_ANCESTOR deletes every attachment of the given page that the
-        // guide doesn't have. The child page belongs to the publisher, so that cleanup only touches the guide.
-        AsciidocConfluencePublisherCommandLineClient.main(
-            arrayOf(
-                "asciidocRootFolder=$sourceFolder",
-                "rootConfluenceUrl=${stringProperty("WIKI_URL")}",
-                "spaceKey=${findProperty("WIKI_SPACE_KEY") ?: "RD"}",
-                "ancestorId=${stringProperty("USER_GUIDE_WIKI_PAGE_ID")}",
-                "username=${environmentVariable("WIKI_USERNAME")}",
-                "password=${environmentVariable("WIKI_PASSWORD")}",
-                "attributes=${JsonOutput.toJson(attributes)}",
-                "publishingStrategy=APPEND_TO_ANCESTOR",
-                "orphanRemovalStrategy=KEEP_ORPHANS",
-                "notifyWatchers=false",
-                "skipSslVerification=true",
-                "maxRequestsPerSecond=10",
-                "convertOnly=$convertOnly",
-            ),
-        )
+        ConfluencePublisher(
+            guide,
+            PublishingStrategy.REPLACE_ANCESTOR,
+            OrphanRemovalStrategy.KEEP_ORPHANS,
+            AttachmentKeepingClient(wikiUrl, username, password),
+            null,
+            null,
+            false,
+        ).publish()
+        println("Page $pageId is up to date: \"$title\"")
     }
 }
