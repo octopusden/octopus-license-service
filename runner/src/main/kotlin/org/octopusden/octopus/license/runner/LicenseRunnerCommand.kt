@@ -15,6 +15,20 @@ import com.github.ajalt.clikt.parameters.types.path
 import org.octopusden.octopus.license.client.impl.ClassicLicenseServiceClient
 import org.octopusden.octopus.license.client.impl.LicenseServiceClientParametersProvider
 import org.octopusden.octopus.license.core.dto.LicenseReportMode
+import org.octopusden.octopus.license.core.dto.LicenseReportStatus
+import org.octopusden.octopus.license.core.dto.ReleasedFileSummary
+import org.octopusden.octopus.license.runner.buildstep.BuildLog
+import org.octopusden.octopus.license.runner.buildstep.BuildOutcome
+import org.octopusden.octopus.license.runner.buildstep.FailOn
+import org.octopusden.octopus.license.runner.buildstep.LogLine
+import org.octopusden.octopus.license.runner.buildstep.TeamCityMessage
+import org.octopusden.octopus.license.runner.packaging.LicensePackage
+import org.octopusden.octopus.license.runner.packaging.PackagedLicenses
+import org.octopusden.octopus.license.runner.polling.LicenseReportRunner
+import org.octopusden.octopus.license.runner.polling.RunOutcome
+import org.octopusden.octopus.license.runner.report.FileLibraries
+import org.octopusden.octopus.license.runner.report.LicenseReportHtml
+import org.octopusden.octopus.license.runner.report.LicensesXmlReader
 import tools.jackson.databind.SerializationFeature
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.KotlinModule
@@ -95,12 +109,63 @@ class LicenseRunnerCommand : CliktCommand(name = "license-runner") {
     private fun write(outcome: RunOutcome) {
         if (outcome !is RunOutcome.Finished) return
         Files.createDirectories(outputDir)
-        jsonMapper.writeValue(outputDir.resolve(REPORT_FILE).toFile(), outcome.report)
-        outcome.files?.let { Files.write(outputDir.resolve("$component-$version$ZIP_SUFFIX"), it) }
+        val report = outcome.report
+        jsonMapper.writeValue(outputDir.resolve(REPORT_FILE).toFile(), report)
+        val releasedFiles = report.summary?.releasedFiles.orEmpty()
+        val html = LicenseReportHtml.render(report, outcome.files?.let { libraries(it, releasedFiles) }.orEmpty()).toByteArray()
+        Files.write(outputDir.resolve(LicensePackage.HTML_FILE), html)
+        val files = outcome.files ?: return
+        val packaged = LicensePackage.build(files, version, releasedFiles, html)
+        Files.write(outputDir.resolve("$component-$version$ZIP_SUFFIX"), packaged.zip)
+        if (report.status == LicenseReportStatus.DONE && report.mode == LicenseReportMode.FULL && report.summary != null) {
+            publishCoordinates(packaged, releasedFiles.filter { it.declared })
+        }
+    }
+
+    private fun libraries(
+        serviceZip: ByteArray,
+        releasedFiles: List<ReleasedFileSummary>,
+    ): List<FileLibraries> {
+        val entryOf = releasedFiles.mapNotNull { file -> file.folder?.let { it to file.entry } }.toMap()
+        return LicensePackage.licensesXml(serviceZip).mapNotNull { (folder, xml) ->
+            runCatching { FileLibraries(entryOf[folder] ?: folder, LicensesXmlReader.read(xml)) }
+                .onFailure { echo(BuildLog.render(LogLine("Libraries of $folder not shown: ${it.message}", warning = true))) }
+                .getOrNull()
+        }
+    }
+
+    /**
+     * Writes the declared files' license zips to `dms/` and hands their DMS coordinates to the build
+     * as [DMS_COORDINATES_PARAMETER], for the `UploadArtifactsToDMS` step. Only declared files go to
+     * DMS: those are the distribution artifacts the portal matches on (publish design, D3). With
+     * none, the parameter is left unset and the upload step does nothing.
+     */
+    private fun publishCoordinates(
+        packaged: PackagedLicenses,
+        declared: List<ReleasedFileSummary>,
+    ) {
+        val declaredEntries = declared.map { it.entry }.toSet()
+        val declaredZips = packaged.innerZips.filter { it.entry in declaredEntries }
+        val unnamed = declared.filter { it.kind in NAMED_KINDS && declaredZips.any { zip -> zip.entry == it.entry && zip.dmsName == null } }
+        if (unnamed.isNotEmpty()) {
+            val entries = unnamed.joinToString { it.entry }
+            echo(BuildLog.render(LogLine("Not published to DMS, their license zip names clash: $entries", warning = true)))
+        }
+        val toPublish = declaredZips.filter { it.dmsName != null }
+        if (toPublish.isEmpty()) return
+        val dms = Files.createDirectories(outputDir.resolve(DMS_DIR)).toRealPath()
+        val coordinates =
+            toPublish.map { inner ->
+                val name = requireNotNull(inner.dmsName)
+                val file = Files.write(dms.resolve(inner.name), inner.bytes)
+                "${file.toUri().toString().replace(",", "%2C")}?artifactId=${name.artifactId}&classifier=${name.classifier}"
+            }
+        echo(TeamCityMessage.setParameter(DMS_COORDINATES_PARAMETER, coordinates.joinToString(",")))
     }
 
     companion object {
         const val DEFAULT_OUTPUT_DIR = "license-report"
+        private val NAMED_KINDS = setOf("MAVEN", "DOCKER")
         private const val OUTPUT_DIR_OPTION = "--output-dir"
         private const val END_OF_OPTIONS = "--"
         private const val FAIL_ON_PREFIX = "--fail-on-"
@@ -111,6 +176,8 @@ class LicenseRunnerCommand : CliktCommand(name = "license-runner") {
         private const val DEFAULT_TIMEOUT_MINUTES = 30L
         private const val REPORT_FILE = "license-report.json"
         private const val ZIP_SUFFIX = "-licenses.zip"
+        private const val DMS_DIR = "dms"
+        const val DMS_COORDINATES_PARAMETER = "DMS_LICENSES_ARTIFACTS_COORDINATES"
 
         private val jsonMapper: JsonMapper = JsonMapper
             .builder()
@@ -122,6 +189,10 @@ class LicenseRunnerCommand : CliktCommand(name = "license-runner") {
         fun removePreviousOutput(outputDir: Path) {
             if (!Files.isDirectory(outputDir)) return
             Files.deleteIfExists(outputDir.resolve(REPORT_FILE))
+            Files.deleteIfExists(outputDir.resolve(LicensePackage.HTML_FILE))
+            outputDir.resolve(DMS_DIR).takeIf(Files::isDirectory)?.let { dms ->
+                Files.walk(dms).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::delete) }
+            }
             Files.newDirectoryStream(outputDir, "*$ZIP_SUFFIX").use { zips -> zips.forEach(Files::delete) }
         }
 

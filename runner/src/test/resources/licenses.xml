@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<licenseSummary>
+  <dependencies>
+    <dependency>
+      <groupId>generic</groupId>
+      <artifactId>mavenEcjBootstrapAgent.jar</artifactId>
+      <licenses>
+        <!--No license information available. -->
+      </licenses>
+    </dependency>
+    <dependency>
+      <groupId>at.yawk.lz4</groupId>
+      <artifactId>lz4-java</artifactId>
+      <version>1.10.4</version>
+      <licenses>
+        <license>
+          <name>Apache-2.0</name>
+          <url>apache-2.0 - apache-2.0.txt</url>
+        </license>
+      </licenses>
+    </dependency>
+    <dependency>
+      <groupId>at.yawk.lz4</groupId>
+      <artifactId>lz4-java</artifactId>
+      <version>1.11.4</version>
+      <licenses>
+        <license>
+          <name>Apache-2.0</name>
+          <url>apache-2.0 - apache-2.0.txt</url>
+        </license>
+      </licenses>
+    </dependency>
+    <dependency>
+      <groupId>ch.qos.logback</groupId>
+      <artifactId>logback-classic</artifactId>
+      <version>1.5.19</version>
+      <licenses>
+        <license>
+          <name>EPL-1.0</name>
+          <url>epl-1.0 - epl-1.0.txt</url>
+        </license>
+        <license>
+          <name>EPL-2.0</name>
+          <url>epl-2.0 - epl-2.0.txt</url>
+        </license>
+        <license>
+          <name>LGPL-2.1</name>
+          <url>lgpl-2.1 - lgpl-2.1.txt</url>
+        </license>
+      </licenses>
+    </dependency>
+  </dependencies>
+</licenseSummary>

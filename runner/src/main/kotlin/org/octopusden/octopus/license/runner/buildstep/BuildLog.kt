@@ -1,10 +1,11 @@
-package org.octopusden.octopus.license.runner
+package org.octopusden.octopus.license.runner.buildstep
 
 import org.octopusden.octopus.license.core.dto.LicenseReportMode
 import org.octopusden.octopus.license.core.dto.LicenseReportStatus
 import org.octopusden.octopus.license.core.dto.LicenseReportSummary
 import org.octopusden.octopus.license.core.dto.Trust
 import org.octopusden.octopus.license.core.dto.TrustLevel
+import org.octopusden.octopus.license.runner.polling.RunOutcome
 
 /**
  * What the runner prints for an outcome. A warning marks what the Build outcome rules ask a build
@@ -115,8 +116,3 @@ object BuildLog {
                 }
     }
 }
-
-data class LogLine(
-    val text: String,
-    val warning: Boolean = false,
-)

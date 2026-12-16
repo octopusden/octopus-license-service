@@ -120,10 +120,18 @@ class CandidateSelectorTest {
     }
 
     @Test
-    @DisplayName("several declared images with one name: the image matches only the first, the others stay leftovers (D10.9)")
-    fun firstDeclaredImage() {
-        val selector = CandidateSelector(target(listOf(DockerImage("sample/portal", "1.0"), DockerImage("sample/portal", "2.0"))))
+    @DisplayName("several declared images with one name: the image matches the one with its tag, the others stay leftovers (D10.9)")
+    fun declaredImageWithItsTag() {
+        val selector = CandidateSelector(target(listOf(DockerImage("sample/portal", "1.0"), DockerImage("sample/portal", BUILD_VERSION))))
 
-        assertEquals(DockerImage("sample/portal", "1.0"), selector.select(image()).matched)
+        assertEquals(DockerImage("sample/portal", BUILD_VERSION), selector.select(image()).matched)
+    }
+
+    @Test
+    @DisplayName("a declared image with another tag: the built image is read but not DECLARED, and the declared one stays a leftover")
+    fun declaredImageWithAnotherTag() {
+        val selector = CandidateSelector(target(listOf(DockerImage("sample/portal", "1.0"))))
+
+        assertEquals(Selection(setOf(DOCKER_BUILD), skip = null, matched = null), selector.select(image()))
     }
 }

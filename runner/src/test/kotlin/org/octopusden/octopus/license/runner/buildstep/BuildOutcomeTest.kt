@@ -1,4 +1,4 @@
-package org.octopusden.octopus.license.runner
+package org.octopusden.octopus.license.runner.buildstep
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -18,6 +18,7 @@ import org.octopusden.octopus.license.core.dto.Trust
 import org.octopusden.octopus.license.core.dto.TrustLevel
 import org.octopusden.octopus.license.core.dto.Verdict
 import org.octopusden.octopus.license.core.dto.Violation
+import org.octopusden.octopus.license.runner.polling.RunOutcome
 import java.time.Instant
 
 class BuildOutcomeTest {
