@@ -263,7 +263,7 @@ fun main(args: Array<String>) {
             if (LicenseRunnerCommand.failsOnUnreadableArguments(args)) {
                 val reason = "a fail flag was given, but the arguments could not be read"
                 command.echo("ERROR: License check fails the build: $reason")
-                command.echo(TeamCityMessage.buildProblem(BuildProblem.ofNoAnswer(reason)))
+                command.echo(TeamCityMessage.buildProblem(BuildProblem.ofNoAnswer(reason, hasReport = false)))
                 exitProcess(1)
             }
         }

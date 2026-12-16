@@ -23,7 +23,7 @@ class BuildProblemTest {
         val itext = violation("pkg:maven/com.itextpdf/itextpdf@5.5.13.4", licenses = listOf("AGPL-3.0"))
         val problem = BuildProblem.ofViolations(listOf(itext))
 
-        assertEquals("License check: 1 not-allowed library: com.itextpdf:itextpdf:5.5.13.4 (AGPL-3.0)", problem.description)
+        assertEquals("License check: 1 not-allowed library: com.itextpdf:itextpdf:5.5.13.4 (AGPL-3.0)$SEE_REPORT", problem.description)
     }
 
     @Test
@@ -33,7 +33,7 @@ class BuildProblemTest {
 
         assertEquals(
             "License check: 5 not-allowed libraries: com.example:lib1:1.0 (GPL-3.0), com.example:lib2:1.0 (GPL-3.0), " +
-                "com.example:lib3:1.0 (GPL-3.0) and 2 more",
+                "com.example:lib3:1.0 (GPL-3.0) and 2 more$SEE_REPORT",
             problem.description,
         )
     }
@@ -55,7 +55,7 @@ class BuildProblemTest {
             "License check: 1 not-allowed library: com.example:bar:2.0 (GPL-3.0); " +
                 "1 library with no known license: com.example:foo:1.0; " +
                 "1 unidentified file: blob.dll; " +
-                "1 library with disagreeing license sources: left-pad:1.3.0",
+                "1 library with disagreeing license sources: left-pad:1.3.0$SEE_REPORT",
             problem.description,
         )
     }
@@ -76,7 +76,7 @@ class BuildProblemTest {
     ) {
         val problem = BuildProblem.ofViolations(listOf(violation(library)))
 
-        assertEquals("License check: 1 not-allowed library: $name (GPL-3.0)", problem.description)
+        assertEquals("License check: 1 not-allowed library: $name (GPL-3.0)$SEE_REPORT", problem.description)
     }
 
     @Test
@@ -84,21 +84,27 @@ class BuildProblemTest {
     fun noAnswer() {
         assertEquals(
             "License check: nothing was checked, the license service gave no report: connection refused",
-            BuildProblem.ofNoAnswer("the license service gave no report: connection refused\n\tat com.example.Foo").description,
+            BuildProblem
+                .ofNoAnswer("the license service gave no report: connection refused\n\tat com.example.Foo", hasReport = false)
+                .description,
         )
-        val long = BuildProblem.ofNoAnswer("x".repeat(5000)).description
-        assertTrue(long.length <= BuildProblem.MAX_DESCRIPTION_LENGTH && long.endsWith("..."), long)
+        val long = BuildProblem.ofNoAnswer("x".repeat(5000), hasReport = true).description
+        assertTrue(long.length <= BuildProblem.MAX_DESCRIPTION_LENGTH && long.endsWith("...$SEE_REPORT"), long)
     }
 
     @Test
     @DisplayName("the identity depends on the kind of failure only, and is a Java identifier of at most 60 characters, as TeamCity asks")
     fun identities() {
         val violations = BuildProblem.ofViolations(listOf(violation("a"))).identity
-        val noAnswer = BuildProblem.ofNoAnswer("a").identity
+        val noAnswer = BuildProblem.ofNoAnswer("a", hasReport = true).identity
 
         assertEquals(violations, BuildProblem.ofViolations(listOf(violation("b"), violation("c"))).identity)
-        assertEquals(noAnswer, BuildProblem.ofNoAnswer("b").identity)
+        assertEquals(noAnswer, BuildProblem.ofNoAnswer("b", hasReport = false).identity)
         assertTrue(violations != noAnswer)
         listOf(violations, noAnswer).forEach { assertTrue(Regex("[A-Za-z_][A-Za-z0-9_]{0,59}").matches(it), it) }
+    }
+
+    private companion object {
+        const val SEE_REPORT = ". See license-report.html in the build artifacts for details"
     }
 }

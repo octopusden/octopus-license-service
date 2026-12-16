@@ -3,6 +3,7 @@ package org.octopusden.octopus.license.runner.buildstep
 import org.octopusden.octopus.license.core.dto.LicenseDisagreement
 import org.octopusden.octopus.license.core.dto.Verdict
 import org.octopusden.octopus.license.core.dto.Violation
+import org.octopusden.octopus.license.runner.packaging.LicensePackage
 
 /**
  * Why the build fails, short enough for TeamCity's build status; the log has every reason in full.
@@ -17,6 +18,7 @@ data class BuildProblem(
         const val MAX_DESCRIPTION_LENGTH = 1000
         private const val MAX_NAMED = 3
         private const val ELLIPSIS = "..."
+        private const val SEE_REPORT = ". See ${LicensePackage.HTML_FILE} in the build artifacts for details"
         private const val PREFIX = "License check: "
         private const val VIOLATIONS_IDENTITY = "license_check_violations"
         private const val NO_ANSWER_IDENTITY = "license_check_no_answer"
@@ -37,11 +39,17 @@ data class BuildProblem(
                         "libraries with disagreeing license sources",
                     ),
                 )
-            return BuildProblem(VIOLATIONS_IDENTITY, shortened(PREFIX + kinds.joinToString("; ")))
+            return BuildProblem(VIOLATIONS_IDENTITY, shortened(PREFIX + kinds.joinToString("; "), SEE_REPORT))
         }
 
-        fun ofNoAnswer(reason: String) =
-            BuildProblem(NO_ANSWER_IDENTITY, shortened("${PREFIX}nothing was checked, ${reason.lineSequence().first().trim()}"))
+        /** [hasReport] is whether the service sent a report, so there is a readable one to point to. */
+        fun ofNoAnswer(
+            reason: String,
+            hasReport: Boolean,
+        ) = BuildProblem(
+            NO_ANSWER_IDENTITY,
+            shortened("${PREFIX}nothing was checked, ${reason.lineSequence().first().trim()}", if (hasReport) SEE_REPORT else ""),
+        )
 
         private fun counted(
             names: List<String>,
@@ -58,7 +66,12 @@ data class BuildProblem(
             return LibraryName.of(violation.library) + licenses
         }
 
-        private fun shortened(text: String) =
-            if (text.length <= MAX_DESCRIPTION_LENGTH) text else text.take(MAX_DESCRIPTION_LENGTH - ELLIPSIS.length) + ELLIPSIS
+        private fun shortened(
+            text: String,
+            ending: String,
+        ): String {
+            val room = MAX_DESCRIPTION_LENGTH - ending.length
+            return (if (text.length <= room) text else text.take(room - ELLIPSIS.length) + ELLIPSIS) + ending
+        }
     }
 }
