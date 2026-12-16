@@ -28,6 +28,8 @@ val attributes =
         ?.let { mapOf("license-registry" to "$it[license registry]") }
         .orEmpty()
 
+val SKIP_SSL_VERIFICATION = true
+val USE_SYSTEM_PROPERTIES = false
 val MAX_REQUESTS_PER_SECOND = 10.0
 
 val convertOnly = (findProperty("convertOnly") as String?).toBoolean()
@@ -40,7 +42,7 @@ class AttachmentKeepingClient(
     wikiUrl: String,
     username: String,
     password: String,
-) : ConfluenceRestClient(wikiUrl, true, true, MAX_REQUESTS_PER_SECOND, username, password) {
+) : ConfluenceRestClient(wikiUrl, SKIP_SSL_VERIFICATION, USE_SYSTEM_PROPERTIES, MAX_REQUESTS_PER_SECOND, username, password) {
     override fun getAttachments(contentId: String): List<ConfluenceAttachment> = emptyList()
 }
 
