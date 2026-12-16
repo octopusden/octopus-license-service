@@ -7,6 +7,9 @@ object TeamCityMessage {
         value: String,
     ) = "##teamcity[setParameter name='${escape(name)}' value='${escape(value)}']"
 
+    fun buildProblem(problem: BuildProblem) =
+        "##teamcity[buildProblem description='${escape(problem.description)}' identity='${escape(problem.identity)}']"
+
     private fun escape(text: String) =
         text
             .replace("|", "||")

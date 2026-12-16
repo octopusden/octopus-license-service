@@ -19,6 +19,7 @@ import org.octopusden.octopus.license.core.dto.LicenseReportStatus
 import org.octopusden.octopus.license.core.dto.ReleasedFileSummary
 import org.octopusden.octopus.license.runner.buildstep.BuildLog
 import org.octopusden.octopus.license.runner.buildstep.BuildOutcome
+import org.octopusden.octopus.license.runner.buildstep.BuildProblem
 import org.octopusden.octopus.license.runner.buildstep.FailOn
 import org.octopusden.octopus.license.runner.buildstep.LogLine
 import org.octopusden.octopus.license.runner.buildstep.TeamCityMessage
@@ -41,7 +42,8 @@ import kotlin.system.exitProcess
 /**
  * Generates the license report of one component version through the license service and writes
  * the report and its license files to [outputDir]. Exits 0 unless a `--fail-on-*` flag is given and
- * [BuildOutcome] fails the build; the output is written first either way.
+ * [BuildOutcome] fails the build; the output is written first either way. A failure is also reported
+ * as a TeamCity build problem, and still exits 1: that is what stops the later steps of the build.
  */
 class LicenseRunnerCommand : CliktCommand(name = "license-runner") {
     private val url by option("--url", envvar = "LICENSE_SERVICE_URL", help = "License service base URL").required()
@@ -86,6 +88,7 @@ class LicenseRunnerCommand : CliktCommand(name = "license-runner") {
             }
         if (outcome is BuildOutcome.Fail) {
             outcome.reasons.forEach { echo("ERROR: License check fails the build: $it") }
+            echo(TeamCityMessage.buildProblem(outcome.problem))
             throw ProgramResult(1)
         }
     }
@@ -258,7 +261,9 @@ fun main(args: Array<String>) {
             runCatching { LicenseRunnerCommand.removePreviousOutput(LicenseRunnerCommand.outputDirIn(args)) }
             command.echo(BuildLog.render(LogLine("License runner did not run: ${e.message ?: "invalid arguments"}", warning = true)))
             if (LicenseRunnerCommand.failsOnUnreadableArguments(args)) {
-                command.echo("ERROR: License check fails the build: a fail flag was given, but the arguments could not be read")
+                val reason = "a fail flag was given, but the arguments could not be read"
+                command.echo("ERROR: License check fails the build: $reason")
+                command.echo(TeamCityMessage.buildProblem(BuildProblem.ofNoAnswer(reason)))
                 exitProcess(1)
             }
         }

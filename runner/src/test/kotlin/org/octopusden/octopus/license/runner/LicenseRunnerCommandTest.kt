@@ -179,6 +179,7 @@ class LicenseRunnerCommandTest {
 
         assertEquals(0, result.statusCode, result.stderr)
         assertTrue(result.stdout.contains("WARNING: $UNKNOWN_LIBRARY is UNKNOWN"), result.stdout)
+        assertEquals(emptyList<String>(), buildProblems(result.stdout))
     }
 
     @Test
@@ -191,6 +192,8 @@ class LicenseRunnerCommandTest {
 
         assertEquals(1, result.statusCode, result.stdout)
         assertTrue(result.stdout.contains("ERROR: License check fails the build: $UNKNOWN_LIBRARY is UNKNOWN"), result.stdout)
+        val problem = buildProblems(result.stdout).single()
+        assertTrue("1 library with no known license: com.example:foo-core:1.0" in problem, problem)
         assertTrue(Files.exists(outputDir.resolve("license-report.json")))
         assertTrue(Files.exists(outputDir.resolve("$COMPONENT-$VERSION-licenses.zip")))
     }
@@ -206,6 +209,35 @@ class LicenseRunnerCommandTest {
 
         assertEquals(1, release.statusCode, release.stdout)
         assertEquals(0, check.statusCode, check.stdout)
+        assertTrue("nothing was checked" in buildProblems(release.stdout).single(), release.stdout)
+        assertEquals(emptyList<String>(), buildProblems(check.stdout))
+    }
+
+    @Test
+    @DisplayName("a check that fails its build reports the build problem too, so the status says why")
+    fun failingCheckReportsProblem() {
+        answer("/rest/api/1/license-reports", report("RUNNING"))
+        answer("/rest/api/1/license-reports/$REPORT_ID", REPORT_WITH_UNKNOWN.replace("\"mode\":\"FULL\"", "\"mode\":\"CHECK\""))
+
+        val result =
+            LicenseRunnerCommand().test(
+                args(url = serverUrl(), outputDir = workDir.resolve("out")) + "--fail-on-unknown" + "--check-only",
+            )
+
+        assertEquals(1, result.statusCode, result.stdout)
+        assertEquals(1, buildProblems(result.stdout).size, result.stdout)
+    }
+
+    @Test
+    @DisplayName("a runner error that fails a release reports the build problem")
+    fun runnerErrorReportsProblem() {
+        serveDoneReportWithoutSummary()
+        val notADirectory = Files.writeString(workDir.resolve("a-file"), "")
+
+        val result = LicenseRunnerCommand().test(args(url = serverUrl(), outputDir = notADirectory) + "--fail-on-unknown")
+
+        assertEquals(1, result.statusCode, result.stdout)
+        assertTrue("the license runner failed" in buildProblems(result.stdout).single(), result.stdout)
     }
 
     @ParameterizedTest(name = "{0}")
@@ -446,6 +478,8 @@ class LicenseRunnerCommandTest {
             exchange.responseBody.use { it.write(EMPTY_ZIP) }
         }
     }
+
+    private fun buildProblems(stdout: String) = stdout.lines().filter { it.startsWith("##teamcity[buildProblem ") }
 
     private fun serveDoneReportWithoutSummary() {
         answer("/rest/api/1/license-reports", report("RUNNING"))

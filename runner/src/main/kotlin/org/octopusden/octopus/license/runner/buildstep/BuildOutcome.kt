@@ -20,6 +20,7 @@ sealed interface BuildOutcome {
 
     data class Fail(
         val reasons: List<String>,
+        val problem: BuildProblem,
     ) : BuildOutcome
 
     companion object {
@@ -58,11 +59,9 @@ sealed interface BuildOutcome {
             val violations =
                 summary.violations
                     .filter { failOn.covers(it.verdict) && !(mode == LicenseReportMode.CHECK && it.preliminary) }
-                    .map(::reason)
-            val disagreements =
-                if (failOn.disagreement) summary.licenseDisagreements.map(::reason) else emptyList()
-            val reasons = violations + disagreements
-            return if (reasons.isEmpty()) Pass else Fail(reasons)
+            val disagreements = if (failOn.disagreement) summary.licenseDisagreements else emptyList()
+            val reasons = violations.map(::reason) + disagreements.map(::reason)
+            return if (reasons.isEmpty()) Pass else Fail(reasons, BuildProblem.ofViolations(violations, disagreements))
         }
 
         private fun reason(disagreement: LicenseDisagreement): String {
@@ -80,7 +79,7 @@ sealed interface BuildOutcome {
             mode: LicenseReportMode,
             reason: String,
         ) = when (mode) {
-            LicenseReportMode.FULL -> Fail(listOf("No verdicts to check, $reason"))
+            LicenseReportMode.FULL -> Fail(listOf("No verdicts to check, $reason"), BuildProblem.ofNoAnswer(reason))
             LicenseReportMode.CHECK -> Pass
         }
     }
