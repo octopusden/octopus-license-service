@@ -206,7 +206,6 @@ object PublishUserGuide : BuildType({
 
     params {
         param("BUILD_NUMBER", "${DeployToOkdProd.depParamRefs.buildNumber}")
-        param("USER_GUIDE_WIKI_PAGE_ID", "")
         // Environment, not Gradle arguments: a process list on the agent would show the arguments.
         param("env.WIKI_USERNAME", "%WIKI_RELENG_USER%")
         param("env.WIKI_PASSWORD", "%WIKI_RELENG_PASSWORD%")
@@ -226,7 +225,7 @@ object PublishUserGuide : BuildType({
                 "ui.gradleRunner.additional.gradle.cmd.params",
                 """
                 -PWIKI_URL=%WIKI_URL%
-                -PUSER_GUIDE_WIKI_PAGE_ID=%USER_GUIDE_WIKI_PAGE_ID%
+                -POCTOPUS_LICENSE_SERVICE_WIKI_PAGE_ID=%OCTOPUS_LICENSE_SERVICE_WIKI_PAGE_ID%
                 -PLICENSE_REGISTRY_URL=%LICENSE_REGISTRY_URL%
                 """.trimIndent(),
             )

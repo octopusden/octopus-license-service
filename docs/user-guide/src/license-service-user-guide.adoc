@@ -1,4 +1,4 @@
-= Third-Party Licenses: User Guide
+= Third-Party License Control Service
 :license-registry: license registry
 
 [[tldr]]

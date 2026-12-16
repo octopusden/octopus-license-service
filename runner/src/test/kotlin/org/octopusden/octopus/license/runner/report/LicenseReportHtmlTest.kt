@@ -124,6 +124,45 @@ class LicenseReportHtmlTest {
         assertFalse(" href=" in page)
     }
 
+    @Test
+    @DisplayName("trust levels and verdicts are coloured by severity")
+    fun severity() {
+        val libraryCounts = Verdict.entries.associateWith { 1 }
+        val files = TrustLevel.entries.map { FileTrust("file-$it", it, emptyList()) }
+        val page =
+            LicenseReportHtml.render(
+                done.copy(summary = summary.copy(libraryCounts = libraryCounts, trust = Trust(TrustLevel.MEDIUM, emptyList(), files))),
+                emptyList(),
+            )
+
+        assertTrue("<span class=\"badge status-warning\">MEDIUM</span>" in page)
+        mapOf(
+            "HIGH" to "success",
+            "MEDIUM" to "warning",
+            "LOW" to "error",
+            "NONE" to "error",
+            "ALLOWED" to "success",
+            "NOT_ALLOWED" to "error",
+            "UNKNOWN" to "warning",
+            "UNIDENTIFIED" to "warning",
+        ).forEach { (value, severity) ->
+            assertTrue("<td class=\"status-$severity\">$value</td>" in page, "$value should be $severity")
+        }
+    }
+
+    @Test
+    @DisplayName("a file's library list shows its count, and starts open only when it is the only one")
+    fun expansion() {
+        val client = FileLibraries("acme-client.jar", serverLibraries.libraries + serverLibraries.libraries)
+
+        val single = LicenseReportHtml.render(done, listOf(serverLibraries))
+        val several = LicenseReportHtml.render(done, listOf(serverLibraries, client))
+
+        assertTrue("<details open><summary>$SERVER (1)</summary>" in single)
+        assertTrue("<details><summary>$SERVER (1)</summary>" in several)
+        assertTrue("<details><summary>acme-client.jar (2)</summary>" in several)
+    }
+
     private companion object {
         const val SERVER = "com.example.acme:acme-server:zip"
     }
