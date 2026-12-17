@@ -209,8 +209,6 @@ object PublishUserGuide : BuildType({
         // Environment, not Gradle arguments: a process list on the agent would show the arguments.
         param("env.WIKI_USERNAME", "%WIKI_RELENG_USER%")
         param("env.WIKI_PASSWORD", "%WIKI_RELENG_PASSWORD%")
-        param("LICENSE_REGISTRY_URL", "")
-        param("TRUSTED_LIST_URL", "%WIKI_URL%/pages/viewpage.action?pageId=24641600")
     }
 
     steps {
@@ -228,7 +226,7 @@ object PublishUserGuide : BuildType({
                 -PWIKI_URL=%WIKI_URL%
                 -POCTOPUS_LICENSE_SERVICE_WIKI_PAGE_ID=%OCTOPUS_LICENSE_SERVICE_WIKI_PAGE_ID%
                 -PLICENSE_REGISTRY_URL=%LICENSE_REGISTRY_URL%
-                -PTRUSTED_LIST_URL=%TRUSTED_LIST_URL%
+                -PTHIRD_PARTY_TRUSTED_LIST_WIKI_PAGE_ID=%THIRD_PARTY_TRUSTED_LIST_WIKI_PAGE_ID%
                 """.trimIndent(),
             )
         }
