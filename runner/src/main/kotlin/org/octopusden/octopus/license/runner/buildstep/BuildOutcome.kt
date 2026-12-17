@@ -20,6 +20,7 @@ sealed interface BuildOutcome {
 
     data class Fail(
         val reasons: List<String>,
+        val problem: BuildProblem,
     ) : BuildOutcome
 
     companion object {
@@ -30,15 +31,15 @@ sealed interface BuildOutcome {
         ): BuildOutcome {
             if (!failOn.any) return Pass
             return when (outcome) {
-                is RunOutcome.Unavailable -> noAnswer(mode, "the license service gave no report: ${outcome.reason}")
+                is RunOutcome.Unavailable -> noAnswer(mode, "the license service gave no report: ${outcome.reason}", hasReport = false)
                 is RunOutcome.Finished ->
                     when (outcome.report.status) {
                         LicenseReportStatus.EXCLUDED -> Pass
-                        LicenseReportStatus.FAILED -> noAnswer(mode, "the license report FAILED: ${outcome.report.error}")
+                        LicenseReportStatus.FAILED -> noAnswer(mode, "the license report FAILED: ${outcome.report.error}", hasReport = true)
                         LicenseReportStatus.RUNNING -> error("A finished outcome cannot be RUNNING")
                         LicenseReportStatus.DONE ->
                             outcome.report.summary?.let { summary -> judge(failOn, mode, summary) }
-                                ?: noAnswer(mode, "the license report is DONE without a summary")
+                                ?: noAnswer(mode, "the license report is DONE without a summary", hasReport = true)
                     }
             }
         }
@@ -47,22 +48,22 @@ sealed interface BuildOutcome {
             failOn: FailOn,
             mode: LicenseReportMode,
             message: String,
-        ): BuildOutcome = if (failOn.any) noAnswer(mode, "the license runner failed: $message") else Pass
+        ): BuildOutcome = if (failOn.any) noAnswer(mode, "the license runner failed: $message", hasReport = false) else Pass
 
         private fun judge(
             failOn: FailOn,
             mode: LicenseReportMode,
             summary: LicenseReportSummary,
         ): BuildOutcome {
-            if (summary.trust.level == TrustLevel.NONE) return noAnswer(mode, "no released file could be read (trust NONE)")
+            if (summary.trust.level == TrustLevel.NONE) {
+                return noAnswer(mode, "no released file could be read (trust NONE)", hasReport = true)
+            }
             val violations =
                 summary.violations
                     .filter { failOn.covers(it.verdict) && !(mode == LicenseReportMode.CHECK && it.preliminary) }
-                    .map(::reason)
-            val disagreements =
-                if (failOn.disagreement) summary.licenseDisagreements.map(::reason) else emptyList()
-            val reasons = violations + disagreements
-            return if (reasons.isEmpty()) Pass else Fail(reasons)
+            val disagreements = if (failOn.disagreement) summary.licenseDisagreements else emptyList()
+            val reasons = violations.map(::reason) + disagreements.map(::reason)
+            return if (reasons.isEmpty()) Pass else Fail(reasons, BuildProblem.ofViolations(violations, disagreements))
         }
 
         private fun reason(disagreement: LicenseDisagreement): String {
@@ -79,8 +80,9 @@ sealed interface BuildOutcome {
         private fun noAnswer(
             mode: LicenseReportMode,
             reason: String,
+            hasReport: Boolean,
         ) = when (mode) {
-            LicenseReportMode.FULL -> Fail(listOf("No verdicts to check, $reason"))
+            LicenseReportMode.FULL -> Fail(listOf("No verdicts to check, $reason"), BuildProblem.ofNoAnswer(reason, hasReport))
             LicenseReportMode.CHECK -> Pass
         }
     }

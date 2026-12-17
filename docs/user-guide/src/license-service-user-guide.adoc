@@ -6,7 +6,7 @@
 
 The license service lists the *third-party libraries in every component version you ship*, judges each library's license against the {license-registry}, and writes the license files for the delivery.
 
-A step in the TeamCity *Build, RC, Release Checklist and Release* templates runs it, so *you don't set anything up*. Build runs a quick check; RC and later produce the license files and *fail the build on a license that is not allowed*. When a build fails, the log line tells you which library and why, and <<when-the-check-fails,When the Check Fails>> says what to do.
+A step in the TeamCity *Build, RC, Release Checklist and Release* templates runs it, so *you don't set anything up*. Build runs a quick check; RC and later produce the license files and *fail the build on a license that is not allowed*. When a build fails, the build status tells you which library and why, and <<when-the-check-fails,When the Check Fails>> says what to do.
 
 * <<why-it-replaces-the-license-plugins,Why It Replaces the License Plugins>>
 * <<where-the-check-runs,Where the Check Runs>>: the four stages and what fails a build
@@ -106,6 +106,7 @@ Each level below `HIGH` comes with reasons, and each reason says how to fix it. 
 
 *Open `license-report.html`* in the build's `license-report` artifacts. It shows the status and trust level, every library that *isn't allowed* with the files it ships in, and every third-party library with its licenses.
 
+* *Build status:* a failed check shows as `License check: ...` with the reason, such as `+License check: 1 not-allowed library: com.example:lib:1.0 (AGPL-3.0)+`. It names up to three libraries of each kind and counts the rest, then points to `license-report.html` for the details. TeamCity also lists `Exit code 1` for the same failure.
 * *Build log:* one `WARNING:` line per library that isn't allowed. A line starting with `ERROR: License check fails the build:` says *why the build failed*. A violation marked `+(preliminary: ...)+` comes from the quick check and never fails a build.
 * *Build artifacts:* `license-report.json` holds the same report as data. From RC on, `<component>-<version>-licenses.zip` holds the license files: one zip per released file, the readable report, and `NOT-CHECKED.txt` for files that couldn't be read.
 * *DMS:* Release Checklist and Release *publish one license zip per declared distribution artifact*, for explicit external components only. The Delivery Portal will include them in the delivered distribution; that part is not live yet.
@@ -113,7 +114,7 @@ Each level below `HIGH` comes with reasons, and each reason says how to fix it. 
 [[when-the-check-fails]]
 == When the Check Fails
 
-RC, Release Checklist and Release fail on a *license that is not allowed*, and when *nothing could be checked*, so nothing ships unchecked.
+RC, Release Checklist and Release fail on a *license that is not allowed*, and when *nothing could be checked*, so nothing ships unchecked. The build status starts with `License check:`; the messages below are in the build log.
 
 [cols="2,2,3",options="header"]
 |===

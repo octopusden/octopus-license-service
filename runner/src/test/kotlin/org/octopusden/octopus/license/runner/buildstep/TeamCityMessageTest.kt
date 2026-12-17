@@ -22,4 +22,13 @@ class TeamCityMessageTest {
             TeamCityMessage.setParameter("P", "a|b'c[d]e\nf\rg"),
         )
     }
+
+    @Test
+    @DisplayName("buildProblem writes the description, escaped, and the identity")
+    fun buildProblem() {
+        assertEquals(
+            "##teamcity[buildProblem description='it|'s |[x|]' identity='some_id']",
+            TeamCityMessage.buildProblem(BuildProblem("some_id", "it's [x]")),
+        )
+    }
 }
