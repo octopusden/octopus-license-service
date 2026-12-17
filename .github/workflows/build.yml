@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   run-build-and-deploy:
-    uses: octopusden/octopus-base/.github/workflows/common-java-gradle-build.yml@v3.4.1
+    uses: octopusden/octopus-base/.github/workflows/common-java-gradle-build.yml@68431038e3163255699e1433e08237a1b110e7e7
     with:
       flow-type: hybrid
       java-version: '25'

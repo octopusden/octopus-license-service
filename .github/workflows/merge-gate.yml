@@ -14,7 +14,7 @@ jobs:
     uses: ./.github/workflows/build.yml
 
   quality:
-    uses: octopusden/octopus-base/.github/workflows/common-java-gradle-quality-gates.yml@v3.4.1
+    uses: octopusden/octopus-base/.github/workflows/common-java-gradle-quality-gates.yml@68431038e3163255699e1433e08237a1b110e7e7
     with:
       java-version: '25'
 
@@ -22,7 +22,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: octopusden/octopus-base/.github/workflows/common-java-gradle-security-reports.yml@v3.4.1
+    uses: octopusden/octopus-base/.github/workflows/common-java-gradle-security-reports.yml@68431038e3163255699e1433e08237a1b110e7e7
     with:
       java-version: '25'
       codeql-category: /license-service-codeql
