@@ -1,5 +1,6 @@
 = Third-Party License Control Service
 :license-registry: license registry
+:trusted-list: Trusted List and Block List of ThirdParty Licenses
 
 [[tldr]]
 == TL;DR
@@ -8,6 +9,8 @@ The license service lists the *third-party libraries in every component version 
 
 A step in the TeamCity *Build, RC, Release Checklist and Release* templates runs it, so *you don't set anything up*. Build runs a quick check; RC and later produce the license files and *fail the build on a license that is not allowed*. When a build fails, the build status tells you which library and why, and <<when-the-check-fails,When the Check Fails>> says what to do.
 
+* <<overview,Overview>>: which licenses you may ship, and who to ask
+* <<disclaimer,Disclaimer>>: what stays your responsibility
 * <<why-it-replaces-the-license-plugins,Why It Replaces the License Plugins>>
 * <<where-the-check-runs,Where the Check Runs>>: the four stages and what fails a build
 * <<how-the-license-list-is-built,How the License List Is Built>>: sources, verdicts and trust levels
@@ -15,6 +18,21 @@ A step in the TeamCity *Build, RC, Release Checklist and Release* templates runs
 * <<when-the-check-fails,When the Check Fails>>: each failure and its fix
 * <<what-is-skipped,What Is Skipped>>: components the service leaves out
 * <<known-gaps,Known Gaps>>
+
+[[overview]]
+== Overview
+
+If you own a component, use this guide to make sure it ships only third-party libraries with allowed licenses.
+
+* The {trusted-list} page says which licenses you may ship and under which conditions.
+* *Consult the F1/RDPA team* if you have any doubt or question about a license.
+
+[[disclaimer]]
+== Disclaimer
+
+*The component owner is responsible for license control.* The service helps you with it, but *cannot fully replace your own check* of the licenses your component ships.
+
+The license rules apply to every third-party library you ship, in any language, including the ones the service can't see. <<known-gaps,Known Gaps>> lists what it misses.
 
 [[why-it-replaces-the-license-plugins]]
 == Why It Replaces the License Plugins

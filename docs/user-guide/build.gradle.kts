@@ -20,13 +20,18 @@ fun stringProperty(name: String): String = project.property(name) as String
 fun environmentVariable(name: String): String =
     providers.environmentVariable(name).orNull ?: error("Environment variable $name is not set")
 
-// Overrides the plain-text default in the document header. The license registry is internal, so
-// the publishing build supplies its link and the public copy keeps plain text.
+fun optionalProperty(name: String): String? = (findProperty(name) as String?)?.takeIf { it.isNotBlank() }
+
+// Override the plain-text defaults in the document header. These pages are internal, so the
+// publishing build supplies their links and the public copy keeps plain text.
 val attributes =
-    (findProperty("LICENSE_REGISTRY_URL") as String?)
-        ?.takeIf { it.isNotBlank() }
-        ?.let { mapOf("license-registry" to "$it[license registry]") }
-        .orEmpty()
+    buildMap<String, String> {
+        optionalProperty("LICENSE_REGISTRY_URL")?.let { put("license-registry", "$it[license registry]") }
+        optionalProperty("THIRD_PARTY_TRUSTED_LIST_WIKI_PAGE_ID")?.let { pageId ->
+            val url = "${stringProperty("WIKI_URL")}/pages/viewpage.action?pageId=$pageId"
+            put("trusted-list", "$url[Trusted List and Block List of ThirdParty Licenses]")
+        }
+    }
 
 val SKIP_SSL_VERIFICATION = true
 val USE_SYSTEM_PROPERTIES = false
