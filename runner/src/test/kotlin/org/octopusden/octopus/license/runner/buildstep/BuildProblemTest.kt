@@ -60,6 +60,33 @@ class BuildProblemTest {
         )
     }
 
+    @Test
+    @DisplayName("long names and license lists are cut one by one, so every kind keeps its count and the status fits TeamCity's limit")
+    fun longNamesKeepCounts() {
+        val long = "x".repeat(3000)
+        val libraries = (1..5).map { "pkg:maven/com.example/$long$it@1.0" }
+        val problem =
+            BuildProblem.ofViolations(
+                listOf(Verdict.NOT_ALLOWED, Verdict.UNKNOWN, Verdict.UNIDENTIFIED).flatMap { verdict ->
+                    libraries.map { violation(it, verdict, List(50) { "GPL-3.0" }) }
+                },
+                libraries.map { LicenseDisagreement(it, Verdict.ALLOWED, emptyMap(), listOf("app.jar")) },
+            )
+
+        val kinds = problem.description.removeSuffix(SEE_REPORT).split("; ")
+        assertEquals(
+            listOf(
+                "License check: 5 not-allowed libraries",
+                "5 libraries with no known license",
+                "5 unidentified files",
+                "5 libraries with disagreeing license sources",
+            ),
+            kinds.map { it.substringBeforeLast(": com.example") },
+        )
+        assertTrue(kinds.all { it.endsWith("... and 2 more") }, problem.description)
+        assertTrue(problem.description.length <= TEAMCITY_LIMIT, "${problem.description.length}")
+    }
+
     @ParameterizedTest
     @CsvSource(
         "pkg:npm/%40scope/name@1.2.3, @scope/name:1.2.3",
@@ -89,7 +116,7 @@ class BuildProblemTest {
                 .description,
         )
         val long = BuildProblem.ofNoAnswer("x".repeat(5000), hasReport = true).description
-        assertTrue(long.length <= BuildProblem.MAX_DESCRIPTION_LENGTH && long.endsWith("...$SEE_REPORT"), long)
+        assertTrue(long.length <= TEAMCITY_LIMIT && long.endsWith("...$SEE_REPORT"), long)
     }
 
     @Test
@@ -105,6 +132,7 @@ class BuildProblemTest {
     }
 
     private companion object {
+        const val TEAMCITY_LIMIT = 4000
         const val SEE_REPORT = ". See license-report.html in the build artifacts for details"
     }
 }

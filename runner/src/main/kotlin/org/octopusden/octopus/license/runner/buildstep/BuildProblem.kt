@@ -15,8 +15,9 @@ data class BuildProblem(
     val description: String,
 ) {
     companion object {
-        const val MAX_DESCRIPTION_LENGTH = 1000
         private const val MAX_NAMED = 3
+        private const val MAX_NAME_LENGTH = 120
+        private const val MAX_REASON_LENGTH = 1000
         private const val ELLIPSIS = "..."
         private const val SEE_REPORT = ". See ${LicensePackage.HTML_FILE} in the build artifacts for details"
         private const val PREFIX = "License check: "
@@ -39,17 +40,17 @@ data class BuildProblem(
                         "libraries with disagreeing license sources",
                     ),
                 )
-            return BuildProblem(VIOLATIONS_IDENTITY, shortened(PREFIX + kinds.joinToString("; "), SEE_REPORT))
+            return BuildProblem(VIOLATIONS_IDENTITY, PREFIX + kinds.joinToString("; ") + SEE_REPORT)
         }
 
         /** [hasReport] is whether the service sent a report, so there is a readable one to point to. */
         fun ofNoAnswer(
             reason: String,
             hasReport: Boolean,
-        ) = BuildProblem(
-            NO_ANSWER_IDENTITY,
-            shortened("${PREFIX}nothing was checked, ${reason.lineSequence().first().trim()}", if (hasReport) SEE_REPORT else ""),
-        )
+        ): BuildProblem {
+            val shortReason = shortened(reason.lineSequence().first().trim(), MAX_REASON_LENGTH)
+            return BuildProblem(NO_ANSWER_IDENTITY, "${PREFIX}nothing was checked, $shortReason${if (hasReport) SEE_REPORT else ""}")
+        }
 
         private fun counted(
             names: List<String>,
@@ -58,7 +59,8 @@ data class BuildProblem(
         ): String? {
             if (names.isEmpty()) return null
             val more = if (names.size > MAX_NAMED) " and ${names.size - MAX_NAMED} more" else ""
-            return "${names.size} ${if (names.size == 1) one else many}: ${names.take(MAX_NAMED).joinToString(", ")}$more"
+            val named = names.take(MAX_NAMED).joinToString(", ") { shortened(it, MAX_NAME_LENGTH) }
+            return "${names.size} ${if (names.size == 1) one else many}: $named$more"
         }
 
         private fun nameWithLicenses(violation: Violation): String {
@@ -68,10 +70,7 @@ data class BuildProblem(
 
         private fun shortened(
             text: String,
-            ending: String,
-        ): String {
-            val room = MAX_DESCRIPTION_LENGTH - ending.length
-            return (if (text.length <= room) text else text.take(room - ELLIPSIS.length) + ELLIPSIS) + ending
-        }
+            maxLength: Int,
+        ) = if (text.length <= maxLength) text else text.take(maxLength - ELLIPSIS.length) + ELLIPSIS
     }
 }
