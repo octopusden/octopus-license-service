@@ -8,7 +8,7 @@ workflow = '.github/workflows/common-java-gradle-release.yml'
 ref = caller_job.fetch('uses').match(/\Aoctopusden\/octopus-base\/#{Regexp.escape(workflow)}@(v\d+\.\d+\.\d+)\z/)
 abort 'Expected a versioned Gradle release workflow' unless ref
 if ARGV == ['--ref']
-  puts "ref=#{ref[1]}"
+  puts ref[1]
   exit
 end
 
@@ -39,7 +39,7 @@ abort 'Package-only uploads must check for existing packages first' unless
   steps[upload].fetch('if').include?("steps.ghp-presence.outputs.missing == 'true'")
 
 routing = steps.find { |s| s['name'] == 'Prepare publication routing init script' }.fetch('run')
-init = routing[/<<'GRADLE'\n(.*?)\nGRADLE$/m, 1] or abort 'Missing routing script'
+init = routing[/<<'GRADLE'\n(.*?)\nGRADLE$/m, 1] || abort('Missing routing script')
 version = '0.0.0-test'
 url = "https://maven.pkg.github.com/#{inputs.fetch('github-packages-repository')}"
 Dir.mktmpdir do |dir|

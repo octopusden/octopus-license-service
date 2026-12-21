@@ -37,20 +37,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Read the octopus-base version used by release.yml
-        id: base
-        run: ruby .github/test/package_release.rb --ref >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           repository: octopusden/octopus-base
-          ref: ${{ steps.base.outputs.ref }}
+          ref: main
+          fetch-depth: 0
           path: .octopus-base-helper
           persist-credentials: false
+      - name: Select the release tag only if its commit is on octopus-base main
+        run: |
+          tag=$(ruby .github/test/package_release.rb --ref)
+          cd .octopus-base-helper
+          sha=$(git rev-parse --verify "refs/tags/$tag^{commit}")
+          git merge-base --is-ancestor "$sha" HEAD
+          git switch --detach "$sha"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           cache-read-only: true
       - name: Check publication routing, retries and registration order
