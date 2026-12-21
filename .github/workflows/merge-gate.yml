@@ -30,6 +30,32 @@ jobs:
       # binary. Re-enable once the shared workflow installs Trivy from its GitHub release.
       enable-trivy: false
 
+  package-release:
+    name: Package-only release test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read the octopus-base version used by release.yml
+        id: base
+        run: ruby .github/test/package_release.rb --ref >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: octopusden/octopus-base
+          ref: ${{ steps.base.outputs.ref }}
+          path: .octopus-base-helper
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Check publication routing, retries and registration order
+        run: ruby .github/test/package_release.rb .octopus-base-helper
+
   user-guide:
     name: user guide build
     runs-on: ubuntu-latest
@@ -60,7 +86,7 @@ jobs:
   gate-merge:
     name: gate/merge
     if: ${{ always() }}
-    needs: [ build, quality, security, user-guide ]
+    needs: [ build, quality, security, package-release, user-guide ]
     runs-on: ubuntu-latest
     steps:
       - uses: octopusden/octopus-base/.github/actions/merge-gate@v3.7.0
