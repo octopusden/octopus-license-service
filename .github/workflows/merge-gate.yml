@@ -14,7 +14,7 @@ jobs:
     uses: ./.github/workflows/build.yml
 
   quality:
-    uses: octopusden/octopus-base/.github/workflows/common-java-gradle-quality-gates.yml@v3.4.1
+    uses: octopusden/octopus-base/.github/workflows/common-java-gradle-quality-gates.yml@v3.7.0
     with:
       java-version: '25'
 
@@ -22,13 +22,44 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: octopusden/octopus-base/.github/workflows/common-java-gradle-security-reports.yml@v3.4.1
+    uses: octopusden/octopus-base/.github/workflows/common-java-gradle-security-reports.yml@v3.7.0
     with:
       java-version: '25'
       codeql-category: /license-service-codeql
       # Trivy cannot install while get.trivy.dev does not resolve, and this repository has no cached
       # binary. Re-enable once the shared workflow installs Trivy from its GitHub release.
       enable-trivy: false
+
+  package-release:
+    name: Package-only release test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: octopusden/octopus-base
+          ref: main
+          fetch-depth: 0
+          path: .octopus-base-helper
+          persist-credentials: false
+      - name: Select the release tag only if its commit is on octopus-base main
+        run: |
+          tag=$(ruby .github/test/package_release.rb --ref)
+          cd .octopus-base-helper
+          sha=$(git rev-parse --verify "refs/tags/$tag^{commit}")
+          git merge-base --is-ancestor "$sha" HEAD
+          git switch --detach "$sha"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: true
+      - name: Check publication routing, retries and registration order
+        run: ruby .github/test/package_release.rb .octopus-base-helper
 
   user-guide:
     name: user guide build
@@ -60,9 +91,9 @@ jobs:
   gate-merge:
     name: gate/merge
     if: ${{ always() }}
-    needs: [ build, quality, security, user-guide ]
+    needs: [ build, quality, security, package-release, user-guide ]
     runs-on: ubuntu-latest
     steps:
-      - uses: octopusden/octopus-base/.github/actions/merge-gate@v3.4.1
+      - uses: octopusden/octopus-base/.github/actions/merge-gate@v3.7.0
         with:
           needs: ${{ toJson(needs) }}
